@@ -1,5 +1,17 @@
 # CHANGELOG – ALCHEMIST
 
+## 0.41.0 – Freie Sicht, Wegweiser und Spurensuche
+- **Freie Sicht:** Stationsfenster und Sprechblasen verdecken nichts Wichtiges mehr. Das Bild rückt zur Seite oder wird kleiner, damit Figur, Station, Kunde und Rätselstein sichtbar bleiben.
+- **Wegweiser:** Oben links steht immer, was sich als Nächstes lohnt, mit einem kurzen Grund. Ein Tipp öffnet weitere offene Ziele. Gewächshaus, Lagerhaus und Werkstatt zeigen als Liste, was noch fehlt. Gesperrte Orte sagen, warum. Rätsel werden nicht verraten.
+- **Kürzere Wege:** Neue Wege gehst du zu Fuß. Bekannte Zwischenorte werden mit einer kurzen Blende übersprungen. Über die Leiste im Fenster wechselst du direkt zur nächsten Station.
+- **Spurensuche „Vier Gläser“** (ab Tag 8): Ein alter Mann stellt eine Frage. Spuren im Laden, im Dorf, im Nebel und im Briefkasten ergeben erst zusammen eine Antwort. Die Akte bestätigt immer nur zwei richtige Zeilen auf einmal. Zwei Ausgänge mit bleibender Folge.
+- **Spurensuche „Die Kerze vor der Tür“** (ab Tag 14) mit eigener Lösung und zwei Ausgängen.
+- **Zwei neue Stammkunden:** Noor, die Nachtwache, und Celia, die Liebesbriefe für andere schreibt. Jeweils mit Wunsch, Entscheidung und Andenken.
+- **Lichterabend:** ab Tag 10 alle sechs Tage nach Feierabend auf dem Dorfplatz. Freiwillig, ohne Zeitdruck und ohne Verlust.
+- **Begegnungen:** Eine Seite zeigt, wen du kennst, was du weißt und wie es weitergeht.
+- Fünf neue Kundenwünsche, vier neue kleine Ereignisse.
+- **Behoben:** Als Datei geöffnet, konnte der Browser beim Neuladen selten einen leeren Speicher liefern; das Spiel begann dann von vorn. Jetzt lädt es noch einmal.
+
 ## 0.40.0 – Testbericht umgesetzt
 - Die lange Nacht: Im ersten Kapitel führt der Weg zum Hof wirklich im Kreis, zurück auf die Lichtung. Danach ist er frei.
 - Mira wartet nicht mehr zugleich im hellen Hof, während sie nachts mit dir im Wald ist.

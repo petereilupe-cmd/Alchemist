@@ -133,3 +133,15 @@ Eigene Entscheidungen: Die Katze blinzelt nicht mehr, sie atmet nur. Lose Blätt
 
 Eigene Entscheidungen: Der Kreis gilt nur im ersten Kapitel, weil man ab dem zweiten Zutaten aus dem Laden brauchen kann.
 Kundenzahl an Tag 1 und 2 und Dorians frühes Geschenk bleiben unverändert.
+
+## 0.41.0 – Überarbeitung nach dem Browser-Playtest
+| Punkt | Stand |
+|---|---|
+| 1 Fenster verdecken nichts | **geprüft** im Browser: 1180×820, 390×844, 844×390, alle Stationen, Beete, Dorf, Waldorte und Rätselsteine. Ausnahme: Der Skilltree ist bewusst ein Vollbild |
+| 2 Nächstes Ziel, fehlende Voraussetzungen | **geprüft**: automatisch in 12 Lagen, sichtbar am Computer und am Handy |
+| 3 Laufwege | **geprüft**, gemessen: Kessel → Markt 5,9 → 1,8 s, zurück 2,6 s, Wechsel über die Leiste 0,3–1,2 s |
+| 4 Spurensuche | **geprüft**: beide Fälle mit echten Klicks bis zum Ende; alle vier Ausgänge automatisch |
+| 5 Abwechslung | Lichterabend mit echten Klicks **geprüft**; Noor und Celia automatisch geprüft, nicht über alle Tage von Hand gespielt |
+| Alte Stände | **geprüft**: Stände aus 0.36.0 und 0.40.0 laden mit Fortschritt |
+
+Entscheidungen: Neue Wege bleiben zu Fuß, weil sie Stimmung tragen; nur bekannte Zwischenorte entfallen. Der Lichterabend kostet nie Ruf. Die Akte bestätigt nur Paare, damit Raten nichts verrät. Ruben nutzt vorläufig eine umgefärbte Figur.

@@ -42,7 +42,7 @@ function save(){
  if(!checkSaveAuthority())return false;
  try{
   s.brewBatch=selectedBatch;s.lastAt=Date.now();s.revision=saveSession+"-"+(++saveSequence);
-  const raw=JSON.stringify(s);localStorage.setItem(KEY,raw);lastSavedRaw=raw;storageOK=true;
+  const raw=JSON.stringify(s);localStorage.setItem(KEY,raw);lastSavedRaw=raw;storageOK=true;rememberSaved();
  }catch(e){storageOK=false}
  if($("saveText"))$("saveText").textContent=storageOK?(TRAINING_MODE?"Übungsstand gespeichert":"Lokal gespeichert"):"Speichern nicht möglich";
  return storageOK;

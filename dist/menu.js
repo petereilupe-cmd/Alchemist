@@ -10,7 +10,7 @@
  const slotName=i=>{try{return localStorage.getItem(nameKey(i))||"Spielstand "+i}catch{return "Spielstand "+i}};
  function el(tag,props){return Object.assign(document.createElement(tag),props||{})}
  function page(name){for(const [id,n] of [["startHome","home"],["slotPage","slots"],["modePage","mode"],["settingsPage","settings"]])$(id).hidden=n!==name;if(name==="slots")renderSlots();if(name==="settings")renderSettings()}
- function go(i,mode){const q=new URLSearchParams({play:"1",slot:String(i),v:"0.40.0"});if(mode)q.set("traffic",mode);start(String(q))}
+ function go(i,mode){const q=new URLSearchParams({play:"1",slot:String(i),v:"0.41.0"});if(mode)q.set("traffic",mode);start(String(q))}
  // Online startet das Spiel in derselben Seite, offline in game.html.
  function start(q){if(window.alchStart)window.alchStart(q);else location.href="game.html?"+q}
  // Welten werden über ihren Namen geöffnet. Gleicher Name = gleiche Welt (nur auf diesem Gerät).

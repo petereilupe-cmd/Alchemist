@@ -8,7 +8,7 @@ const CaseUI=(()=>{
  const area=()=>world?.inForest?world.forestArea||"clearing":null;
  const enabled=()=>!TRAINING_MODE&&!introActive()&&!safePractice();
  // Niemand tritt ein, solange Dorian auf Hilfe wartet. Noor braucht erst Vertrauen.
- const offered=()=>enabled()?Case.offer(shop,id=>!MissionUI.waiting()&&(id!=="kerze"||Folk.person("noor").step>=3)):null;
+ const offered=()=>enabled()&&!MissionUI.waiting()&&!Mission.visiting(shop)?Case.offer(shop,id=>(id!=="kerze"||Folk.person("noor").step>=3)):null;
  const current=()=>st().open||offered()||Case.visiting(shop);
  const hostName=()=>{const id=current();return id?CASES[id].person:""};
  let host=null,said="";

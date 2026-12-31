@@ -1,5 +1,5 @@
 "use strict";
-const GAME_VERSION="0.40.0"; // wird von build.cjs gesetzt
+const GAME_VERSION="0.41.0"; // wird von build.cjs gesetzt
 const $=id=>document.getElementById(id);
 const M=[
  {name:"Mondmoos",icon:"🌿",type:"Leben",xp:0,glow:"#8cdba8"},

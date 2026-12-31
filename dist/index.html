@@ -6,15 +6,15 @@
    page itself never runs the simulation or writes a game save. */
 (()=>{const q=new URLSearchParams(location.search);if(q.get("menu")==="1")return;const tester=document.documentElement.dataset.defaultMode==="test";if(q.get("test")==="1"||q.get("tutorial")==="1"||q.get("play")==="1"||tester){document.documentElement.classList.add("routing");if(tester&&!q.has("test")&&!q.has("tutorial")&&!q.has("play"))q.set("test","1");q.set("v","0.36.0");location.replace("game.html?"+q.toString())}})();
 </script>
-<link rel="stylesheet" href="tokens.css?v=0.40.0"><link rel="stylesheet" href="menu.css?v=0.40.0"><link rel="stylesheet" href="look.css?v=0.40.0"><link rel="icon" type="image/webp" href="assets/celebration-recipe.webp"></head>
+<link rel="stylesheet" href="tokens.css?v=0.41.0"><link rel="stylesheet" href="menu.css?v=0.41.0"><link rel="stylesheet" href="look.css?v=0.41.0"><link rel="icon" type="image/webp" href="assets/celebration-recipe.webp"></head>
 <body>
 <main class="start">
  <div class="start-heading"><div class="mark" aria-hidden="true">✦</div><h1>ALCHEMIST</h1><p class="subtitle">From Matter to Mastery</p></div>
  <section class="start-panel" id="startHome" aria-label="Hauptmenü">
   <button class="menu-main" id="playButton">Spielen</button>
   <button class="menu-button" id="settingsButton">Einstellungen</button>
-  <a class="menu-button" href="game.html?tutorial=1&v=0.40.0">Übungsladen</a>
-  <a class="menu-button test-entry" href="game.html?test=1&v=0.40.0">Testmodus <span>QA · separater Stand</span></a>
+  <a class="menu-button" href="game.html?tutorial=1&v=0.41.0">Übungsladen</a>
+  <a class="menu-button test-entry" href="game.html?test=1&v=0.41.0">Testmodus <span>QA · separater Stand</span></a>
  </section>
  <section class="start-panel slots-panel" id="slotPage" hidden>
   <div class="panel-head"><h2>Deine Welt</h2><button class="back" data-back="home" aria-label="Zurück zum Hauptmenü">×</button></div>
@@ -37,10 +37,10 @@
   <div id="soundOptions"></div>
   <p class="detail">Die Einstellungen gelten für deine normalen Läden und den Übungsladen. Der Testmodus hat eigene Klangeinstellungen.</p>
  </section>
- <footer><span>Version 0.40.0</span><span>Lokale Spielstände</span></footer>
+ <footer><span>Version 0.41.0</span><span>Lokale Spielstände</span></footer>
 </main>
-<script src="audio-prefs.js?v=0.40.0"></script>
-<script src="menu.js?v=0.40.0"></script>
-<script src="icons.js?v=0.40.0"></script>
-<script src="look.js?v=0.40.0"></script>
+<script src="audio-prefs.js?v=0.41.0"></script>
+<script src="menu.js?v=0.41.0"></script>
+<script src="icons.js?v=0.41.0"></script>
+<script src="look.js?v=0.41.0"></script>
 </body></html>
