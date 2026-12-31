@@ -3,9 +3,9 @@
 //   node build.cjs           -> dist/ (offline spielbar) und online/ (Fassung für den Link)
 // Die Einzeldateien in dist/ sind die Quelle; Paket und online/ entstehen immer neu.
 const fs=require('node:fs'),path=require('node:path');
-const VERSION='0.37.0';
+const VERSION='0.38.0';
 const root=path.join(__dirname,'dist'),online=path.join(__dirname,'online');
-const scripts=['economy.js','enterprise.js','village.js','characters.js','workshop.js','expedition.js','story.js','night.js','ambience.js','puzzle-draw.js','keepsakes.js','traces.js','places.js','world.js','world-draw.js','tutorial.js','campaign.js','business.js','celebration.js','story-ui.js','expedition-ui.js','night-ui.js','talk.js','find.js','recipes.js','folk.js','savegame.js','brewing.js','daygoals.js','progress.js','day.js','production.js','upgrades.js','skilltree.js','customers.js','panels.js','hud.js','testmode.js','game.js','mobile.js','desktop.js','audio-prefs.js','soundscape.js'];
+const scripts=['economy.js','enterprise.js','village.js','characters.js','workshop.js','expedition.js','story.js','night.js','mission.js','ambience.js','puzzle-draw.js','keepsakes.js','traces.js','places.js','world.js','world-draw.js','tutorial.js','campaign.js','business.js','celebration.js','story-ui.js','expedition-ui.js','night-ui.js','talk.js','find.js','recipes.js','folk.js','mission-ui.js','savegame.js','brewing.js','daygoals.js','progress.js','day.js','production.js','upgrades.js','skilltree.js','customers.js','panels.js','hud.js','testmode.js','game.js','mobile.js','desktop.js','audio-prefs.js','soundscape.js'];
 const read=f=>fs.readFileSync(path.join(root,f),'utf8');
 function stamp(){
  for(const f of ['game.html','index.html','menu.js']){const old=read(f),now=old.replace(/(alchemist-|\bv=?|Version |v:")0\.\d+\.\d+/g,'$1'+VERSION);if(now!==old)fs.writeFileSync(path.join(root,f),now)}

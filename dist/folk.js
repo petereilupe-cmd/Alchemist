@@ -67,7 +67,7 @@ const Folk=(()=>{
   const q=shop.queue.find(x=>x.uid===uid);if(!q?.wish||shop.evening||avail(id)<1||!arrived(uid)||!nearOrder(uid))return false;
   const w=wishOf(q),result=judge(w.want,id),full=customerValue(ITEMS[id]),gold=result==="perfect"?Math.round(full*1.3):result==="fitting"?full:Math.ceil(full/2);
   if(bag(id)>0)changeBag(id,-1);else shop.stock[id]--;
-  shop.queue=shop.queue.filter(x=>x.uid!==uid);s.gold+=gold;amountLedger("income",gold);amountLedger("served",1);s.sold++;s.xp+=5;s.rp+=result==="perfect"?4:2;shop.rep+=result==="perfect"?2:result==="fitting"?1:0;
+  shop.queue=shop.queue.filter(x=>x.uid!==uid);s.gold+=gold;amountLedger("income",gold);amountLedger("served",1);s.sold++;s.xp+=5;s.rp+=result==="perfect"?4:2;shop.rep+=result==="perfect"?has("vase")?3:2:result==="fitting"?1:0;
   shop.served++;shop.daySales++;shop.dayRevenue+=gold;shop.revenue+=gold;shop.dayProductSales[id]=(shop.dayProductSales[id]||0)+1;if(result==="perfect")shop.dayWish=shop.day;
   remember(q.name,id);if(uid===selectedUid){world?.clearCustomer?.();selectedUid=null}closeDrawer();
   world?.particle?.(world.npc?.get(uid)?.x??590,world.npc?.get(uid)?.y??412,"+"+gold+" ◈");window.alchemistPlayEffect?.("sale");
@@ -148,7 +148,7 @@ const PEOPLE={
   {wait:3,text:w=>w.choice===0?"T-a-r-e-k. Das habe ich an deinen Türrahmen geschrieben. Und am Hafen habe ich ein Schild gelesen: Die zahlen besser für Fernaufträge. Ich habe dich eingetragen!":"Kein Brief ist mehr falsch gelandet. Der Hafenmeister war so verblüfft, dass er dir jetzt mehr für Fernaufträge zahlt.",gift:w=>{Folk.keep("harbour");if(w.choice===0)Folk.keep("name");return ["▣ Tareks Kontakt: Fernaufträge bringen 10 % mehr Gold"]}}
  ]}
 };
-const KEEPSAKES={bell:"Ilvis Glocke",drawing:"Ilvis Bild",bread:"Yaras Brotkorb",harbour:"Tareks Kontakt",name:"Tareks Name am Türrahmen",cat:"Die graue Katze",glove:"Ein gerahmter Handschuh"};
+const KEEPSAKES={bell:"Ilvis Glocke",drawing:"Ilvis Bild",bread:"Yaras Brotkorb",harbour:"Tareks Kontakt",name:"Tareks Name am Türrahmen",cat:"Die graue Katze",glove:"Ein gerahmter Handschuh",vase:"Die Frostglocke im Topf"};
 const EVENTS=[
  {id:"cat",name:"Die graue Katze",src:"",text:"Eine graue Katze sitzt vor dem Kessel. Sie sieht hinein, als hätte sie dort etwas bestellt.",options:[{label:"Platz am Feuer anbieten",reply:"Sie dreht sich dreimal im Kreis. Beim zweiten Mal tritt sie auf dein Rezeptbuch."},{label:"Die Tür öffnen",reply:"Sie geht. Langsam. Es war ihre Idee, das ist wichtig."}],
   later:[{text:"Die Katze ist zurück. Sie hat eine Maus mitgebracht und legt sich ans Feuer, als hätte sie nie woanders gewohnt.",give:()=>{Folk.keep("cat");return ["♟ Die graue Katze wohnt jetzt bei dir"]}},{text:"Vor der Tür liegt ein Bündel Mondmoos mit kleinen Zahnabdrücken.",give:()=>{s.materials[0]=(s.materials[0]||0)+4;return ["+4 Mondmoos"]}}]},
@@ -162,8 +162,10 @@ const EVENTS=[
 ];
 // --- Dorf: Jeder sagt etwas anderes, je nachdem, was gerade passiert ist. ---
 function villageLines(name){
- const done=shop.story?.done||[],night=shop.night?.done||[],rain=Ambience.rainy(shop),a=shop.story?.active,L=[],add=(ok,t)=>{if(ok)L.push(t)};
+ const ilvi=Mission.done(shop)?shop.mission.flower:null,done=shop.story?.done||[],night=shop.night?.done||[],rain=Ambience.rainy(shop),a=shop.story?.active,L=[],add=(ok,t)=>{if(ok)L.push(t)};
  if(name==="Mira"){
+  add(ilvi==="whole","Im Glockenhain ist es jetzt so still, dass ich dort niesen musste. Nur damit etwas passiert.");
+  add(ilvi==="blossom","Im Glockenhain läutet eine Blume. Ich läute nicht zurück. Ich nicke.");
   add(night.length>=3,"Ich zähle nur noch Tage, die schön waren. Heute zählt.");
   add(night.length===1||night.length===2,"Sag niemandem, dass ich nachts Licht brauche. Ich sage es nur dir, weil du auch welches brauchst.");
   add(a?.id==="lantern","Die Laterne? Geh nur. Ich warte hier. Ich warte gern. Es ist nur … geh bald.");
@@ -186,6 +188,7 @@ function villageLines(name){
   add(true,"Nebelkristall schmeckt nach Metall. Frag nicht, warum ich das weiß.");
  }
  if(name==="Nahla"){
+  add(!!ilvi,"Dorian hat bei mir gekauft und nur einmal gezählt. Einmal! Ich habe ihm vor Schreck Rabatt gegeben.");
   add(rain,"Kundschaft? Bei dem Wetter? Dann verkaufe ich heute eben Regen. Der ist frisch.");
   add(gardenState().built,"Du baust selbst an? Gut. Dann kaufst du bei mir nur noch, was sich nicht gießen lässt.");
   add(shop.day%2===0,"Glutstein immer unten in die Tasche. Oben brennt er dir ein Loch in die Laune.");
@@ -194,6 +197,7 @@ function villageLines(name){
   add(Folk.has("bread"),"Yara hat wieder gelacht. Beim Backen! Man hört es bis hierher.");
  }
  if(name==="Bran"){
+  add(!!ilvi,"Dorian wollte ein Schloss für Ilvis Tür. Dann hat er es umgetauscht. Gegen ein Fenster, das leichter aufgeht.");
   add(villageState().annex>0,"Das Lagerhaus hält. Wenn es knarrt, ist es zufrieden.");
   add(shop.rep>=8&&!villageState().annex,"Du brauchst Platz. Ich sehe das an deinem Rucksack. Komm abends, dann reden wir.");
   add(rain,"Regen zeigt jedes Loch im Dach. Ehrlichster Lehrling, den ich je hatte.");

@@ -27,3 +27,13 @@ html body .drawer,html body .drawer .drawer-head,html body .drawer .drawer-body,
 @media (orientation:landscape) and (max-height:500px){#drawer.drawer{position:fixed!important;top:54px!important;bottom:2px!important;height:auto!important;max-height:none!important;z-index:95!important}#drawer .caption,#drawer .eyebrow{display:none}#drawer .drawer-head{padding-top:4px;padding-bottom:4px}}
 body:has(#drawer:not([hidden])) .gift-chip{display:none}
 .gift-chip{right:auto!important;left:10px!important;bottom:calc(215px + env(safe-area-inset-bottom))!important}
+/* Fundstücke der Mission: unsichtbare Tippflächen über der Zeichnung */
+.missionHit{position:absolute;transform:translate(-50%,-100%);z-index:6;background:none;border:0;padding:0;border-radius:12px;cursor:pointer}.missionHit[hidden]{display:none}.missionHit:focus-visible{outline:3px solid var(--gold)}
+.mission-chip{bottom:calc(215px + env(safe-area-inset-bottom))!important;max-width:min(300px,calc(100vw - 20px));white-space:normal}
+.stir-row{display:flex;gap:18px;align-items:stretch;margin:12px 0}.stir-track{position:relative;flex:0 0 58px;height:170px;border:2px solid var(--brass);border-radius:12px;background:linear-gradient(#3b5a63,#1b2a2c 50%,#4a2c18)}
+.stir-goal{position:absolute;left:3px;right:3px;height:30%;transform:translateY(-50%);border-radius:8px;background:#f0cf7e55;border:2px solid var(--gold)}#stirSpoon{position:absolute;left:-8px;right:-8px;height:8px;margin-top:-4px;border-radius:5px;background:var(--bright);box-shadow:0 0 12px var(--gold)}
+.stir-notes{list-style:none;margin:0;padding:0;display:grid;align-content:space-evenly;gap:8px;color:var(--mute)}.stir-notes .now{color:var(--gold);font-weight:700}.stir-notes .done{color:var(--good)}
+@media(max-width:759px){.in-shop-scene .mission-chip{top:calc(150px + env(safe-area-inset-top))!important;bottom:auto!important}body:not(.in-shop-scene) .mission-chip{top:calc(112px + env(safe-area-inset-top))!important;bottom:auto!important}}
+@media (orientation:landscape) and (max-height:500px){.mission-chip{top:62px!important;bottom:auto!important}}
+/* Handy quer: Das Fenster braucht die volle Höhe. Die untere Leiste lag sonst über seinem Hauptknopf. */
+@media (orientation:landscape) and (max-height:500px){body.mobile-ui.drawer-open .mobile-nav{display:none!important}.stir-track{height:92px}.stir-row{margin:6px 0}.stir-card h3,.stir-card p{margin:2px 0}}

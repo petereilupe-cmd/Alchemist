@@ -10,6 +10,7 @@ function processAction(a){if(a==="reloadSave"){location.reload?.();return}if(!ch
  if(type.startsWith("test")){
   if(!TEST_MODE)return;
   if(type==="testopen"){openDrawer("test");return}
+  if(type==="testmission"){MissionUI.test();return}
   if(type==="teststart"){testStart(id);return}
   if(type==="testunlockall"){testUnlockAll();return}
   if(type==="testdelete"){$("modalBody").innerHTML='<h2>Test-Spielstand löschen?</h2><p>Nur der Testmodus wird auf Tag 1 zurückgesetzt. Dein normales Spiel und der Übungsladen bleiben unverändert.</p>'+uiButton("testdeleteconfirm","Test-Spielstand löschen",false,"secondary");openGameModal();return}

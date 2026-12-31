@@ -17,9 +17,11 @@ const Ambience=(()=>{
   if(area==="ruins"){for(let i=0;i<18;i++){const y=((t/(26+i%5*6)+i*97)%1080)-30,x=(i*331)%1500+Math.sin(t/600+i)*40;c.fillStyle=i%2?"#b98a3ecc":"#7d9a4ccc";c.beginPath();c.ellipse(x,y,7,3.5,t/500+i,0,Math.PI*2);c.fill()}}
   if(area==="grotto"){c.fillStyle="#c9f2ffcc";for(let i=0;i<9;i++){const p=(t/1500+i*.37)%1;c.beginPath();c.ellipse(140+(i*173)%1260,40+p*p*520,2,6,0,0,Math.PI*2);c.fill()}}
   if(area==="mirror"){for(let i=0;i<30;i++){const x=(i*211)%1500+Math.sin(t/2600+i)*30,y=1000-((t/(70+i%7*9)+i*83)%1020);c.fillStyle="rgba(200,215,255,"+(.25+.3*Math.abs(Math.sin(i+t/900)))+")";c.beginPath();c.arc(x,y,2,0,Math.PI*2);c.fill()}}
+  else if(area==="frost")snow(c,t);
   else if(rainy(shop)&&area!=="grotto")rain(c,t);
   c.restore();
  }
+ function snow(c,t){c.fillStyle="#eef8fd";for(let i=0;i<90;i++){const k=1+i%3,y=((t/(34-k*8)+i*131)%1100)-40,x=(i*211)%1560+Math.sin(t/1400+i)*26;c.globalAlpha=.25+k*.17;c.beginPath();c.arc(x,y,k*1.15,0,Math.PI*2);c.fill()}c.globalAlpha=1}
  // Regen für alle Orte unter freiem Himmel: Streifen in drei Tiefen, Aufschlag und Ringe am Boden.
  function rain(c,t,glass=false){
   c.save();c.fillStyle=glass?"rgba(40,60,90,.10)":"rgba(34,50,78,.24)";c.fillRect(0,0,1536,1024);c.lineCap="round";

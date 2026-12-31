@@ -3,6 +3,7 @@
 const FOREST_CHAIN=["clearing","mist","ruins","grotto","mirror"];
 // Das nächste Ziel der laufenden Geschichte, unabhängig vom eigenen Standort.
 function forestGoal(shop){
+ if(Mission.active(shop))return null;
  if(Night.active(shop))return Night.nextStation(shop);
  const q=Story.active(shop),a=Story.state(shop).active;if(!q||!a)return storyOffer()?"forestKeeper":null;
  if(Expedition.required(shop))return Expedition.primaryNode(shop);
@@ -12,7 +13,9 @@ function forestGoal(shop){
 }
 // Führt das Ziel in ein anderes Gebiet, liegt die Spur am Weg dorthin.
 function forestTrace(shop,area){
+ if(Mission.active(shop))return Mission.trace(shop,area);
  const goal=forestGoal(shop);if(!goal)return null;
+ if(area==="frost")return FOREST_AREAS.frost[0];
  const target=forestAreaOf(goal),here=FOREST_CHAIN.indexOf(area),there=FOREST_CHAIN.indexOf(target);if(here<0||there<0)return null;
  if(here===there)return FOREST_AREAS[area].find(st=>st.id===goal)||null;
  const next=FOREST_CHAIN[here+(there>here?1:-1)];

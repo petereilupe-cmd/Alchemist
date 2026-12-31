@@ -86,9 +86,14 @@ FOREST_AREAS.grotto.push(forestStation("nightSteps","Nasse Spuren","∴",840,600
 FOREST_AREAS.ruins.push(forestStation("nightHandle","Etwas Glänzendes","⚿",540,750,540,540,"Zwischen den Strichen"));
 FOREST_AREAS.grotto.push(forestStation("nightDoor","Tür im Wasser","▯",1150,520,1180,340,"Eine Tür, wo keine war"),forestStation("forestGrottoToMirror","Der zweite Laden","↗",1180,585,1215,560,"Durch das Wasser"));
 FOREST_AREAS.mirror=[forestStation("forestMirrorBack","Zurück zur Grotte","↟",768,900,768,955,"Hinaus durch das Wasser"),forestStation("nightBox","Spieluhr","♪",505,720,505,625,"Es klimpert leise"),forestStation("nightDiary","Laborbuch","❏",1080,740,1100,640,"Deine Schrift")];
+// Der Glockenhain liegt neben dem Nebelpfad. Er öffnet sich erst mit Ilvis Lied und bleibt danach begehbar.
+FOREST_PORTALS.forestMistToFrost={to:"frost",spawn:[768,850]};FOREST_PORTALS.forestFrostBack={to:"mist",spawn:[400,660]};
+FOREST_AREAS.mist.push(forestStation("forestMistToFrost","Glockenhain","❄",320,640,255,600,"Wo der Nebel aufgegangen ist"));
+FOREST_AREAS.frost=[forestStation("forestFrostBack","Zum Nebelpfad","↟",768,900,768,955,"Zurück durch den Nebel")];
 const forestAreaOf=id=>Object.keys(FOREST_AREAS).find(area=>FOREST_AREAS[area].some(st=>st.id===id));
-function forestRoutePortal(from,to){const order=Object.keys(FOREST_AREAS),i=order.indexOf(from),j=order.indexOf(to);return i===j?null:i<j?["forestToMist","forestMistToRuins","forestRuinsToGrotto","forestGrottoToMirror"][i]:[null,"forestMistBack","forestRuinsBack","forestGrottoBack","forestMirrorBack"][i]}
+function forestRoutePortal(from,to){if(from==="frost"&&to!=="frost")return "forestFrostBack";if(to==="frost"&&from!=="frost")return from==="mist"?"forestMistToFrost":forestRoutePortal(from,"mist");const order=Object.keys(FOREST_AREAS),i=order.indexOf(from),j=order.indexOf(to);return i===j?null:i<j?["forestToMist","forestMistToRuins","forestRuinsToGrotto","forestGrottoToMirror"][i]:[null,"forestMistBack","forestRuinsBack","forestGrottoBack","forestMirrorBack"][i]}
 const FOREST_HOST_HOME={x:918,y:560},FOREST_HOST_ENTRANCE={x:1210,y:630};
+const frostPoint=p=>({x:clamp(p.x,300,1240),y:clamp(p.y,455,920)}); // nicht auf den zugefrorenen Teich
 const forestPoint=p=>({x:clamp(p.x,270,1240),y:clamp(p.y,320,920)});
 const CHILD_MAPS={garden:{entry:"greenhouse",exit:"gardenExit",first:"plot0",stations:GARDEN_STATIONS},village:{entry:"village",exit:"villageExit",first:"villageBoard",stations:VILLAGE_STATIONS},annex:{entry:"annex",exit:"annexExit",first:"reserve",stations:ANNEX_STATIONS},forest:{entry:"forest",exit:"forestExit",first:"forestKeeper",stations:Object.values(FOREST_AREAS).flat()}};
 const childForStation=id=>Object.values(CHILD_MAPS).find(a=>a.stations.some(s=>s.id===id));

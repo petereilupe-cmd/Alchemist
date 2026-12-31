@@ -1174,5 +1174,53 @@ eachGame("0.37 Tagesziel nach Wetter und Gerücht: zählt nur Passendes, bleibt 
  shop.dayProductSales[1]=g.target;assert(m.fits(ITEMS[1]));assert(goalInfo().met);const no=ITEMS.find(r=>!m.fits(r));shop.dayProductSales[1]=0;shop.dayProductSales[no.id]=9;assert(!goalInfo().met);
  shop.day=14;chooseDayGoal(14,20);assert.notEqual(shop.dayGoal.kind,"mood");
 `);
+// 0.38: Missionstag "Ilvi und die Frostglocke"
+const ilvi=`{s.onboarding.step=INTRO_COUNT;shop.day=20;shop.story.done=["lantern"];const Mis=Mission,m=()=>shop.mission;
+ const toGrove=c=>{assert(Mis.start(shop,c));assert(Mis.read(shop));for(const k of Mis.MELODY)Mis.ring(shop,k);assert(m().open)};
+ const toKettle=(how,c=0)=>{toGrove(c);assert.equal(Mis.touch(shop,m().silent),"found");assert(Mis.take(shop,how))};
+ const cook=()=>{Mis.pick(shop,"ember");Mis.tone(shop,m().flower==="whole"?"Ruhe":"Impuls");assert.equal(Mis.brew(shop),"ok")};
+`;
+for(const how of ["whole","blossom"])for(const choice of [0,1])eachGame(`0.38 Ilvi: Weg ${how}/${choice} bis zum Besuch Tage später`,ilvi+`
+ const stock=JSON.stringify([shop.inventory,shop.gold]);toKettle("${how}",${choice});cook();assert.equal(JSON.stringify([shop.inventory,shop.gold]),stock,"Mission kostet keinen Vorrat");
+ assert(Mis.finish(shop));assert(Mis.heal(shop));assert.equal(Mis.heal(shop),null,"Belohnung nur einmal");assert(Mis.done(shop)&&!Mis.active(shop));assert(!Mis.start(shop,0),"nur einmal");
+ assert(!Mis.visiting(shop));shop.day+=2;assert(Mis.visiting(shop)&&Mis.visited(shop));assert(!Mis.visiting(shop));shop.day+=4;assert.equal(Mis.visiting(shop),"${how}"==="blossom");
+}`);
+eachGame("0.38 Ilvi: Fehler kosten nie den Fortschritt und führen nie in eine Sackgasse",ilvi+`
+ Mis.start(shop,0);assert.equal(Mis.ring(shop,"tief"),"wrong");assert.equal(Mis.ring(shop,"hoch"),"next");assert.equal(Mis.ring(shop,"mittel"),"wrong");assert.equal(Mis.ring(shop,"x"),null);
+ for(const k of Mis.MELODY)Mis.ring(shop,k);assert(m().open);for(let i=0;i<Mis.BELLS.length;i++)if(i!==m().silent){assert.equal(Mis.touch(shop,i),"broken");assert.equal(Mis.touch(shop,i),null)}
+ assert.equal(Mis.touch(shop,m().silent),"found");assert(!Mis.take(shop,"x"));assert(Mis.take(shop,"whole"));assert.equal(Mis.brew(shop),null);
+ for(const k of ["moss","salt"])for(const t of ["Ruhe","Fluss","Impuls"]){Mis.pick(shop,k);Mis.tone(shop,t);assert.equal(Mis.brew(shop),"mix")}
+ Mis.pick(shop,"ember");for(const t of ["Fluss","Impuls"]){Mis.tone(shop,t);assert.equal(Mis.brew(shop),"mode")}Mis.tone(shop,"Ruhe");assert.equal(Mis.brew(shop),"ok");
+}`);
+eachGame("0.38 Ilvi: die stille Blume wechselt, ist immer erreichbar und wird nie verraten",ilvi+`
+ const seen=new Set();for(let d=1;d<=16;d++){shop.day=d;shop.mission=Mis.fresh();toGrove(0);seen.add(m().silent);assert.equal(Mis.trace(shop,"frost"),null)}assert(seen.size>=4);
+ for(const [x,y] of Mis.BELLS){assert(frostPoint({x,y:y+20}).x===x);assert(Number.isFinite(y))}
+}`);
+eachGame("0.38 Ilvi: Umrühren trifft nur auf dem Ton, Danebenliegen kostet nichts",ilvi+`
+ toKettle("blossom");assert.equal(Mis.stir(shop,.86),null);cook();assert.equal(Mis.stir(shop,.14),"miss");assert.equal(m().stir,0);for(const k of Mis.MELODY)assert.equal(Mis.stir(shop,Mis.TARGET[k]),k);assert.equal(m().stir,3);assert.equal(Mis.stir(shop,.5),null);
+ for(const k of Mis.MELODY){let hit=0;for(let t=0;t<2900;t+=20)if(Math.abs(Mis.spoon(t)-Mis.TARGET[k])<=.15)hit+=20;assert(hit>=350,k+" muss mit der Hand zu schaffen sein: "+hit)}
+}`);
+eachGame("0.38 Ilvi: jede Stufe übersteht Speichern, kaputte Angaben werden geheilt",ilvi+`
+ const again=()=>{const a=JSON.stringify(m()),b=Mis.normalize(JSON.parse(a));delete b.hint;const c=JSON.parse(a);delete c.hint;assert.equal(JSON.stringify(b),JSON.stringify({...c}));};
+ toGrove(1);again();Mis.touch(shop,(m().silent+1)%8);again();Mis.take(shop,"whole");again();cook();again();Mis.finish(shop);again();Mis.heal(shop);again();
+ for(const x of [null,1,"x",[],{stage:"quatsch"}])assert.equal(Mis.normalize(x).stage,"");
+ for(const stage of ["home","brewing","ready","done"]){const r=Mis.normalize({stage});assert.equal(r.stage,"forest");assert(r.open)}
+ const n=Mis.normalize({stage:"forest",silent:2,broken:[2,3,3,99,"x"],tune:["tief"],help:9,stir:-4});assert.equal(JSON.stringify([n.broken,n.tune,n.help,n.stir]),"[[3],[],3,0]");
+ shop.mission=Mis.normalize({stage:"brewing",flower:"whole"});shop.devices.brew=null;Mis.repair(shop);assert.equal(m().stage,"home","verlorener Kessel: noch einmal brauen");
+ shop.devices.brew={kind:"quest",questId:"ilvi",end:1};Mis.repair(shop);assert.equal(shop.devices.brew,null);
+}`);
+eachGame("0.38 Ilvi: Zeit steht, keine andere Geschichte beginnt, der Tag endet nicht; danach geht alles weiter",ilvi+`
+ shop.open=true;shop.evening=false;Mis.start(shop,0);assert(storyPause());const day=shop.day,left=shop.dayElapsed;lastWall=Date.now();for(let i=0;i<5;i++){advance(1000);tick()}assert.equal(shop.dayElapsed,left);
+ assert.equal(Story.next(shop)||null,null);assert.equal(Night.offer(shop)||null,null);endDay();assert.equal(shop.day,day);assert(!shop.evening);
+ assert(Expedition.allowed(shop,"frost")===false);for(const k of Mis.MELODY)Mis.ring(shop,k);assert(Expedition.allowed(shop,"frost"));assert(!Expedition.allowed(shop,"mirror"));
+ Mis.take(shop,"blossom");cook();Mis.finish(shop);Mis.heal(shop);assert(Expedition.allowed(shop,"frost"),"Glockenhain bleibt");assert(!storyPause());
+}`);
+eachGame("0.38 Glockenhain: Wege hin und zurück aus jedem Waldort",ilvi+`
+ for(const from of Object.keys(FOREST_AREAS))for(const to of Object.keys(FOREST_AREAS)){let a=from,n=0;while(a!==to&&n++<9){const id=forestRoutePortal(a,to);assert(FOREST_AREAS[a].some(z=>z.id===id),from+">"+to+" "+a+" "+id);a=FOREST_PORTALS[id].to}assert.equal(a,to)}
+}`);
+test("0.38 alter Spielstand ohne Mission lädt und bietet sie erst nach Dorians Geschichte an",()=>{
+ const g=createGame();g.run(`delete shop.mission;save()`);const h=createGame({local:g.local});h.run(`assert.equal(Mission.stage(shop),"");assert(!MissionUI.waiting());s.onboarding.step=INTRO_COUNT;shop.story.done=["lantern"];shop.evening=false;assert(!MissionUI.waiting());Folk.person("dorian").step=6;assert(MissionUI.waiting());shop.evening=true;assert(!MissionUI.waiting())`)});
+test("0.38 Gespräch über Ilvi: jede Zeile der Mission hat eine englische Fassung",()=>{const {missing}=require('./lang-audit.cjs');assert.equal([...missing].filter(([,f])=>/^mission/.test(f)).length,0)});
+
 console.log(`\n${results.filter(x=>x[1]).length}/${results.length} QA scenarios passed.`);
 if(results.some(x=>!x[1]))process.exitCode=1;

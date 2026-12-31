@@ -7,9 +7,10 @@
 - `style.css` enthält Schichten aus vielen Versionen.
 
 ## Nächste Schritte nach Nutzen
-1. Ein besonderer Missionstag aus der Spielvision: Jemand ist krank, die seltene Zutat wächst im Wald, das einmalige Rezept braust du selbst. Dorian und Ilvi bieten sich als Auslöser an.
-2. Weitere Stammkunden nach demselben Schema (`PEOPLE` in folk.js).
-3. Eigene Grafik für den Laden hinter der Tür.
+1. Gemalte Fassungen aus `bilder/fertig/` einbauen (Auftrag in `bilder/AUFTRAG.md`).
+2. Einen zweiten Missionstag mit anderem Ort und anderem Rätsel (erster: Ilvi, 0.38.0).
+3. Weitere Stammkunden nach demselben Schema (`PEOPLE` in folk.js).
+4. Eigene Grafik für den Laden hinter der Tür.
 
 ## Bewusst offen
 Gilden, Kämpfe und das Ende der Geschichte entscheidet der Autor.

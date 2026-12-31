@@ -56,7 +56,7 @@ const Night=(()=>{
  const active=shop=>state(shop).active?current(shop):null;
  const started=shop=>!!(state(shop).active||state(shop).done.length);
  const unlockDay=shop=>state(shop).done.length?state(shop).doneDay+2:22;
- const offer=(shop,all=false)=>{const q=current(shop),x=state(shop);if(!q||x.active)return null;if(all)return q;return shop.story?.done?.includes("heart")&&shop.day>=unlockDay(shop)?q:null};
+ const offer=(shop,all=false)=>{const q=current(shop),x=state(shop);if(!q||x.active||Mission.active(shop))return null;if(all)return q;return shop.story?.done?.includes("heart")&&shop.day>=unlockDay(shop)?q:null};
  function accept(shop,id,all=false){const q=offer(shop,all);if(q?.id!==id)return false;state(shop).active={id,found:[],order:[],solved:false,attempts:0,correct:0};return true}
  const needs=(shop,k)=>{const q=active(shop);return !!(q&&q.evidence[k]&&!state(shop).active.found.includes(k))};
  const blocked=(shop,k)=>{const n=active(shop)?.evidence[k]?.needs;return !!n&&!state(shop).active.found.includes(n)};
@@ -106,7 +106,7 @@ const Night=(()=>{
  }
  function circle(c,shop,t){
   const x=560,y=690,a=state(shop).active;
-const ring=[...Array(10).keys()].map(i=>[x+Math.cos(i*Math.PI/5)*165,y+Math.sin(i*Math.PI/5)*80,i]).sort((p,q)=>p[1]-q[1]);for(const [px,py,i] of ring)Puzzles.stone(c,px,py+8,58+(i*7)%20,null,false,t);
+const ring=[...Array(10).keys()].map(i=>[x+Math.cos(i*Math.PI/5)*165,y+Math.sin(i*Math.PI/5)*80,i]).sort((p,q)=>p[1]-q[1]);for(const [px,py,i] of ring)Puzzles.stone(c,px,py+8,66+(i*7)%20,["☾","✦","◈","≋","☼"][i%5],false,t);
   for(let i=0;i<5;i++){const w=-Math.PI/2+i*Math.PI*2/5,item=a?.order?.[i];if(!item)continue;c.font="bold 36px AlchText,sans-serif";c.textAlign="center";c.strokeStyle="#140f16";c.lineWidth=5;c.fillStyle="#fff1c9";const ix=x+Math.cos(w)*100,iy=y+Math.sin(w)*46+12;c.strokeText(items[item].icon,ix,iy);c.fillText(items[item].icon,ix,iy)}
  }
  function shade(c,x,y,t,patient){
@@ -198,5 +198,5 @@ const ring=[...Array(10).keys()].map(i=>[x+Math.cos(i*Math.PI/5)*165,y+Math.sin(
   c.restore();
  }
  const positions={nightHandle:[545,690],nightDoor:[1090,470],nightDiary:[1080,720],nightLamp:[450,700],nightMarks:[450,650],nightSteps:[800,610],nightBox:[505,690],nightCircle:[560,670]};
- return {items,answer,chapters,endings,stations,fresh,normalize,state,current,active,started,unlockDay,offer,accept,needs,examine,allFound,blocked,mirrorOpen,carried,answer_,actors,ground,needsCircle,place,clearCircle,ready,option,meets,affordable,decide,ending,giftLeft,takeGift,visible,marked,label,nextStation,draw,echo,dark};
+ return {darkness,items,answer,chapters,endings,stations,fresh,normalize,state,current,active,started,unlockDay,offer,accept,needs,examine,allFound,blocked,mirrorOpen,carried,answer_,actors,ground,needsCircle,place,clearCircle,ready,option,meets,affordable,decide,ending,giftLeft,takeGift,visible,marked,label,nextStation,draw,echo,dark};
 })();

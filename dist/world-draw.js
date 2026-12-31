@@ -61,13 +61,13 @@ class ShopWorld extends WorldCore{
   for(let [key,d] of Object.entries(shop.devices||{}).filter(([,d])=>!!d)){if(key==="refine"&&!shop.up?.refinery)continue;let st=STATIONS.find(x=>x.id===key),pct=clamp((Date.now()-d.start)/(d.end-d.start),0,1);c.fillStyle="#1d140ded";c.fillRect(st.lx-66,st.ly+29,132,15);c.fillStyle=pct===1?"#eac56e":"#95e0b5";c.fillRect(st.lx-62,st.ly+33,124*pct,7);if(pct===1){c.font="bold 22px AlchText,sans-serif";c.fillStyle="#ffdda0";c.textAlign="center";c.fillText("✦ Bereit",st.lx,st.ly+68)}}
   const target=this.destination?STATIONS.find(s=>s.id===this.destination):this.customerApproach;if(target){c.save();c.strokeStyle=this.customerDestination!==null?"#9ff4cbe0":"#f7d58ec0";c.lineWidth=3;c.beginPath();c.ellipse(target.x,target.y+4,29+Math.sin(t/300)*4,14,0,0,Math.PI*2);c.stroke();if(this.customerDestination!==null){c.setLineDash([6,7]);c.beginPath();c.ellipse(target.x,target.y+4,42,19,0,0,Math.PI*2);c.stroke()}c.restore()}
   let actors=this.advanceInteriorActors(shop,customers,dt);
-  actors.sort((a,b)=>a.y-b.y).forEach(p=>{const selected=!p.exit&&!p.clerk&&p.uid!==undefined&&p.uid===this.selectedCustomer,hovered=!p.exit&&!p.clerk&&p.uid!==undefined&&p.uid===this.hoverCustomer;
+  actors.sort((a,b)=>a.y-b.y).forEach(p=>{if(p.prop){p.prop(c,t);return}const selected=!p.exit&&!p.clerk&&p.uid!==undefined&&p.uid===this.selectedCustomer,hovered=!p.exit&&!p.clerk&&p.uid!==undefined&&p.uid===this.hoverCustomer;
    if(p.clerk){c.save();c.strokeStyle="#c2dda2";c.fillStyle="#a5d59a32";c.lineWidth=2;c.beginPath();c.ellipse(p.x,p.y-2,30,12,0,0,Math.PI*2);c.fill();c.stroke();c.restore()}
    if(selected||hovered){c.save();c.fillStyle=selected?"#e6c87735":"#c5edcd25";c.strokeStyle=selected?"#ffe1a0":"#badac2";c.lineWidth=selected?3:2;c.beginPath();c.ellipse(p.x,p.y-2,33,12,0,0,Math.PI*2);c.fill();c.stroke();if(selected){c.globalAlpha=.55+.3*Math.sin(t/280);c.beginPath();c.ellipse(p.x,p.y-2,42,16,0,0,Math.PI*2);c.stroke()}c.restore()}
    this.drawSprite(p,p.color||"#517e54",p===this.player,t);this.drawStaffWork(c,p,t);
   });
   this.staffNameRects=[];
-  actors.forEach(p=>{const selected=!p.exit&&!p.clerk&&p.uid!==undefined&&p.uid===this.selectedCustomer,hovered=!p.exit&&!p.clerk&&p.uid!==undefined&&p.uid===this.hoverCustomer;
+  actors.filter(p=>!p.prop).forEach(p=>{const selected=!p.exit&&!p.clerk&&p.uid!==undefined&&p.uid===this.selectedCustomer,hovered=!p.exit&&!p.clerk&&p.uid!==undefined&&p.uid===this.hoverCustomer;
    if(p!==this.player&&!p.exit){if(!p.clerk&&!this.customerSignGeometry(p).visible)return;c.save();c.font="bold 16px AlchText,sans-serif";c.textAlign="center";let name=p.clerk?(p.staffName||"Helfer"):p.name;let w=c.measureText(name).width+14,sign=p.clerk?null:this.customerSignGeometry(p),nameX=sign?.x??p.x,nameY=sign?sign.top+43:p.y-128;if(p.clerk)[nameX,nameY]=this.staffLabelAnchor(p,w);c.fillStyle=p.clerk?"#4a3320f0":selected?"#5a4120f5":hovered?"#3a281af0":"#1d140de6";c.fillRect(nameX-w/2,nameY,w,20);if(selected||hovered){c.strokeStyle=selected?"#f6cf83":"#b3dcc1";c.lineWidth=1.5;c.strokeRect(nameX-w/2,nameY,w,20)}c.fillStyle=selected?"#fff1c8":"#e9ddbd";c.fillText(name,nameX,nameY+15);
     if(!p.clerk&&!p.guest){let text=(sign.dir?sign.dir+" ":"")+this.orderText(p),bw=sign.bw,ready=!p.wish&&avail(p.item)>=p.qty;let left=sign.x-bw/2,top=sign.top,signX=sign.x;
      c.fillStyle=ready?"#d1ebbd":selected?"#ffe3a2":"#f2dfb6";c.fillRect(left,top,bw,31);c.strokeStyle=ready?"#659254":"#8f794b";c.lineWidth=2;c.strokeRect(left,top,bw,31);c.beginPath();c.moveTo(signX-6,top+31);c.lineTo(signX+6,top+31);c.lineTo(signX,top+37);c.fill();c.fillStyle="#2b271a";c.font="bold 19px AlchText,sans-serif";c.fillText(text,signX,top+21,bw-10);const q=customers.find(q=>q.uid===p.uid);if(patienceWarning(q)){c.fillStyle="#a2412a";c.fillRect(left,top-23,bw,21);c.fillStyle="#fff1d2";c.font="bold 17px AlchText,sans-serif";c.fillText("⚠ Noch "+Math.ceil(q.patience/1000)+" s",signX,top-7,bw-8)}}
@@ -83,7 +83,7 @@ c.restore()}
   customers.forEach((q,i)=>{if(!this.npc.has(q.uid))this.npc.set(q.uid,{uid:q.uid,x:768,y:978,dir:"north",moving:true,color:q.color,name:q.name,item:q.item,qty:q.qty,wish:q.wish,path:[]});let p=this.npc.get(q.uid);p.target=CUSTOMER_TARGETS[Math.min(i,CUSTOMER_TARGETS.length-1)];p.name=q.name;p.qty=q.qty;p.item=q.item;this.walkNpc(p,p.target,dt)});
   this.departures.forEach(p=>{this.walkNpc(p,{x:768,y:984},dt)});this.departures=this.departures.filter(p=>dist(p,{x:768,y:984})>8);
   let actors=[...this.npc.values(),...this.departures];if(!this.inCourtyard)actors.push(this.player);
-  const guest=typeof Find!=="undefined"?Find.actor(this,dt):null;if(guest){actors.push(guest);this.guestActor=guest}else this.guestActor=null;
+  const guest=typeof Find!=="undefined"?Find.actor(this,dt):null;if(guest){actors.push(guest);this.guestActor=guest}else this.guestActor=null;actors.push(...MissionUI.actors(this,dt));
   const staff=Enterprise.roster(shop).filter(p=>p.role!=="garden"),staffIds=new Set(staff.map(p=>p.id));
   for(const id of this.staffActors.keys())if(!staffIds.has(id))this.staffActors.delete(id);
   this.clerkActor=null;
@@ -164,20 +164,22 @@ c.restore()}
  }
  syncForestArt(){const stage=Forest.shown(this.getShop()),area=this.forestArea||"clearing",key=area==="clearing"?String(stage):area;if(this.forestArt&&this.forestArt.dataset.stage!==key){this.forestArt.dataset.stage=key;this.forestArt.src=area==="clearing"?Forest.art(stage):"assets/forest-"+area+".webp";this.forestArt.alt=Expedition.areas[area].name;if(area==="clearing"&&stage<3){this.forestNextArt=new Image();this.forestNextArt.src=Forest.art(stage+1)}}}
  drawForest(t,dt){
-  const c=this.ctx,shop=this.getShop(),q=this.forestArea==="clearing"&&!Night.active(shop)?forestHostQuest(shop):null;this.syncForestArt();
+  const c=this.ctx,shop=this.getShop(),q=this.forestArea==="clearing"&&!Night.active(shop)&&!Mission.active(shop)?forestHostQuest(shop):null;this.syncForestArt();
   this.advanceInteriorActors(shop,this.getCustomers(),dt);c.clearRect(0,0,WORLD_W,WORLD_H);
   if(!this.forestArt?.complete||!this.forestArt.naturalWidth){c.fillStyle="#3c4830";c.fillRect(0,0,WORLD_W,WORLD_H)}
   
   for(const st of this.currentStations()){if(!Night.marked(shop,st.id)&&!Story.target(shop,st.id)&&!(Expedition.required(shop)&&Expedition.primaryNode(shop)===st.id))continue;Puzzles.trail(c,t,st.x,st.y)}
   const trace=forestTrace(shop,this.forestArea||"clearing");if(trace)Puzzles.trail(c,t,trace.x,trace.y,Night.active(shop)?"#b9c8ff":"#f5d992");
-  const wasReady=this.forestHostReady(q),people=[this.player],host=this.forestArea==="clearing"?this.advanceForestHost(q,dt):null;if(host)people.push(host);people.push(...Night.actors(shop,this.forestArea||"clearing",this.player,dt),...Puzzles.actors(shop,this.forestArea||"clearing"));if(wasReady!==this.forestHostReady(q)){refreshStory();if(drawer==="forestKeeper")renderDrawer(true)}
+  const wasReady=this.forestHostReady(q),people=[this.player],host=this.forestArea==="clearing"?this.advanceForestHost(q,dt):null;if(host)people.push(host);people.push(...Night.actors(shop,this.forestArea||"clearing",this.player,dt),...Puzzles.actors(shop,this.forestArea||"clearing"),...Mission.actors(shop,this.forestArea||"clearing"));if(wasReady!==this.forestHostReady(q)){refreshStory();if(drawer==="forestKeeper")renderDrawer(true)}
   if(this.forestArea==="mist")this.drawOpenGate(c,t,shop);
   Puzzles.ground(c,t,shop,this.forestArea||"clearing");
   Night.ground(c,t,shop,this.forestArea||"clearing");
+  Mission.ground(c,t,shop,this.forestArea||"clearing");
   Ambience.ground(c,t,shop,this.forestArea||"clearing");
   people.sort((a,b)=>a.y-b.y).forEach(p=>p.prop?p.prop(c,t):this.drawSprite(p,p.color||"#517e54",p===this.player,t));
   Ambience.air(c,t,shop,this.forestArea||"clearing");
   Night.draw(c,t,shop,this.forestArea||"clearing",this.player);
+  Mission.draw(c,t,shop,this.forestArea||"clearing",this.player,this);
   if(this.destination){let st=this.currentStations().find(s=>s.id===this.destination);if(st){c.strokeStyle="#e9c882";c.lineWidth=3;c.beginPath();c.ellipse(st.x,st.y+4,30,14,0,0,Math.PI*2);c.stroke()}}
   this.particles=this.particles.filter(p=>t-p.time<p.life);for(const p of this.particles){let f=clamp((t-p.time)/p.life,0,1);c.globalAlpha=1-f;c.fillStyle=p.color;c.strokeStyle="#192316";c.lineWidth=4;c.font="bold 26px AlchText,sans-serif";c.textAlign="center";c.strokeText(p.text,p.x,p.y-80-f*55);c.fillText(p.text,p.x,p.y-80-f*55)}c.globalAlpha=1;
  }

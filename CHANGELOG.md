@@ -1,5 +1,14 @@
 # CHANGELOG – ALCHEMIST
 
+## 0.38.0 – Missionstag mit Ilvi
+- **Missionstag „Ilvi und die Frostglocke“:** Dorians Tochter ist im Frostschlaf. Spuren suchen, ihr Lied auf Klanghalmen spielen, die stille Blume finden, einmaliges Elixier brauen, Ilvi wecken. Zwei Entscheidungen, Folgen sofort und Tage später.
+- **Neuer Ort Glockenhain:** Winterwald mit versunkener Glocke. Öffnet sich mit Ilvis Lied und bleibt danach begehbar.
+- **Rühren statt warten:** Beim Missionselixier rührst du Ilvis drei Töne in den Kessel. Treffer sparen Zeit, Fehler kosten nichts.
+- Während der Mission steht die Ladenzeit still; keine andere Geschichte beginnt, der Tag endet nicht.
+- Runenstein und Mauer mit neu gemalten Bildern.
+- Handy quer: Die untere Leiste liegt nicht mehr über dem Hauptknopf eines Fensters.
+- Bilderordner `bilder/` mit Auftrag, damit Bilder über GitHub neu gemalt werden können.
+
 ## 0.37.0 – Überholung
 - **Skilltree** statt Ausbau-Liste: Alle 27 Verbesserungen und die Gildenausstattung wachsen als Baum mit fünf Ästen. Gekaufte Äste bekommen Saft und Blätter. Die Zeit steht, solange er offen ist.
 - **Stammkunden mit Geschichte:** Dorian (und Ilvi), Yara, Tarek. Je sechs Begegnungen, eine Entscheidung, eine Rezeptrolle mit Grund und ein sichtbares Andenken im Laden.

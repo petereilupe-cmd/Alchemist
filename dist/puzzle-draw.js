@@ -6,10 +6,10 @@ const Puzzles=(()=>{
  const glow=(c,x,y,r,rgb,a)=>{const g=c.createRadialGradient(x,y,1,x,y,r);g.addColorStop(0,"rgba("+rgb+","+a+")");g.addColorStop(1,"rgba("+rgb+",0)");c.fillStyle=g;c.fillRect(x-r,y-r,r*2,r*2)};
  function sign(c,text,x,y,size,color,light=0){c.save();if(light)glow(c,x,y,size*1.5,"255,214,120",light);c.font="bold "+size+"px AlchText,sans-serif";c.textAlign="center";c.fillStyle=color;c.fillText(text,x,y+size*.36);c.restore()}
  // Ein Zeichenstein steht auf (x,y); das Zeichen sitzt in der Fassung.
- function stone(c,x,y,h,text,light,t=0){const im=art("stone"),w=h*132/214;c.save();c.fillStyle="#0007";c.beginPath();c.ellipse(x,y,w*.55,h*.07,0,0,Math.PI*2);c.fill();
+ function stone(c,x,y,h,text,light,t=0){const im=art("stone"),w=h*264/550;c.save();c.fillStyle="#0007";c.beginPath();c.ellipse(x,y,w*.55,h*.07,0,0,Math.PI*2);c.fill();
   if(im)c.drawImage(im,x-w/2,y-h,w,h);else{c.fillStyle="#57564e";c.beginPath();c.moveTo(x-w*.45,y);c.lineTo(x-w*.3,y-h*.8);c.lineTo(x,y-h);c.lineTo(x+w*.35,y-h*.75);c.lineTo(x+w*.42,y);c.fill()}
-  if(text)sign(c,text,x+w*.04,y-h*.52,h*.27,light?"#ffe9a8":"#b8c7bd",light?.35+Math.sin(t/500)*.08:.08);c.restore()}
- function wall(c,x,y){const im=art("wall");c.save();c.fillStyle="#0006";c.beginPath();c.ellipse(x,y,160,16,0,0,Math.PI*2);c.fill();if(im)c.drawImage(im,x-150,y-148);else{c.fillStyle="#4d4a40";c.fillRect(x-146,y-140,292,140)}c.restore()}
+  if(text)sign(c,text,x+w*.075,y-h*.53,h*.25,light?"#ffe9a8":"#b8c7bd",light?.35+Math.sin(t/500)*.08:.08);c.restore()}
+ function wall(c,x,y){const im=art("wall");c.save();c.fillStyle="#0006";c.beginPath();c.ellipse(x,y,160,16,0,0,Math.PI*2);c.fill();if(im)c.drawImage(im,x-150,y-140,300,142);else{c.fillStyle="#4d4a40";c.fillRect(x-146,y-140,292,140)}c.restore()}
  // Kreidestriche in Fünferbündeln auf der Mauer.
  function chalk(c,x,y,count){c.save();c.lineCap="round";for(let k=0;k<count;k++){const g=Math.floor(k/5),i=k%5,gx=x-122+(g%5)*50,gy=y-104+Math.floor(g/5)*48;c.strokeStyle=k>=44?"#fff":"#e9e5d6";c.lineWidth=k>=44?4:3;c.beginPath();if(i<4){c.moveTo(gx+i*9,gy);c.lineTo(gx+i*9-2+(k%3),gy+30)}else{c.moveTo(gx-6,gy+25);c.lineTo(gx+34,gy+5)}c.stroke()}c.restore()}
  const flow=(c,t,pts,rgb,width=6)=>{c.save();c.lineCap=c.lineJoin="round";for(const [w,a] of [[width*3,.16],[width,.55]]){c.strokeStyle="rgba("+rgb+","+a+")";c.lineWidth=w;c.beginPath();pts.forEach((p,i)=>i?c.lineTo(...p):c.moveTo(...p));c.stroke()}
@@ -54,5 +54,5 @@ const Puzzles=(()=>{
  }
  // Eine Spur statt eines Wegweisers: Leuchtkäfer sammeln sich dort, wo es weitergeht.
  function trail(c,t,x,y,color="#f5d992"){c.save();for(let i=0;i<9;i++){const a=t/1400+i*2.4,r=18+(i*13)%34;c.globalAlpha=.35+.6*Math.max(0,Math.sin(t/420+i*1.9));c.fillStyle=color;c.beginPath();c.arc(x+Math.cos(a)*r,y-38-((t/60+i*17)%64)+Math.sin(a*1.7)*6,2.4,0,Math.PI*2);c.fill()}c.restore()}
- return {actors,ground,trail,stone,wall,chalk,glow,sign,STONES};
+ return {art,actors,ground,trail,stone,wall,chalk,glow,sign,STONES};
 })();

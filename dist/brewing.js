@@ -54,7 +54,7 @@ function brewBlockReason(q=clamp(selectedBatch,1,maxBatch())){
 }
 function canStartMix(q=1){const mix=currentMix();return !!mix&&canCraft(mix,q)}
 const knownMix=r=>!!r&&template(r.id);
-function brewJobLabel(d){if(!d)return "";if(d.kind==="quest")return Story.byId(d.questId)?.recipe||"Sonderelixier";if(d.kind==="experiment"||d.kind==="base"&&!knownMix(baseRecipe(d.id)))return "Unbekanntes Gebräu";return ITEMS[d.id]?.name||"Gebräu"}
+function brewJobLabel(d){if(!d)return "";if(d.questId==="ilvi")return "Heimweg";if(d.kind==="quest")return Story.byId(d.questId)?.recipe||"Sonderelixier";if(d.kind==="experiment"||d.kind==="base"&&!knownMix(baseRecipe(d.id)))return "Unbekanntes Gebräu";return ITEMS[d.id]?.name||"Gebräu"}
 function useByproduct(kind){
  if(TRAINING_MODE||drawer!=="bag"||!Object.hasOwn(BYPRODUCTS,kind))return false;
  if(kind==="slag"){if(shop.byproducts.slag<2)return false;shop.byproducts.slag-=2;s.materials[2]++;change("Schlacke verwertet: +1 Glutstein",null,null,true)}

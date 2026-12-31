@@ -1,7 +1,7 @@
 
 // ----- economy.js -----
 "use strict";
-const GAME_VERSION="0.37.0"; // wird von build.cjs gesetzt
+const GAME_VERSION="0.38.0"; // wird von build.cjs gesetzt
 const $=id=>document.getElementById(id);
 const M=[
  {name:"Mondmoos",icon:"🌿",type:"Leben",xp:0,glow:"#8cdba8"},
@@ -156,12 +156,14 @@ function refreshVillageStations(){if(!world||TRAINING_MODE)return;let v=villageS
 // A name identifies the same character throughout the world and every portrait.
 // IDs and name strings in old saves are accepted, without changing save data.
 const Characters=(()=>{
- const unique=["mira","lior","sorella","orven","nadir","selene","esra","vey","lyra","cassian","aurelia","aster","maelis","solan","nahla","bran","marek","yara","dorian","elara","tarek","iris","niam","rhea","finn","amara","silas","leif","sven","noor","ari","celia","kaze"];
+ const unique=["mira","lior","sorella","orven","nadir","selene","esra","vey","lyra","cassian","aurelia","aster","maelis","solan","nahla","bran","marek","yara","dorian","elara","tarek","iris","niam","rhea","finn","amara","silas","leif","sven","noor","ari","celia","kaze","ilvi"];
  const roster=Object.freeze(Object.fromEntries([...unique.map(id=>[id,"assets/characters/"+id+".webp"]),["lina","assets/customer-0.webp"],["eda","assets/characters/eda.webp"],["jorin","assets/clerk.webp"],["elin","assets/customer-2.webp"],["varek","assets/customer-1.webp"]]));
  const key=name=>String(name||"").split("·")[0].trim().toLowerCase();
  const src=name=>roster[key(name)]||"assets/customer-0.webp";
  const actor=p=>src(p.staffName||p.name||p.characterId);
- return Object.freeze({roster,key,src,actor});
+ // Kleine Figuren bekommen für Gespräche ein eigenes Brustbild.
+ const face=name=>key(name)==="ilvi"?"assets/characters/ilvi-face.webp":src(name);
+ return Object.freeze({face,roster,key,src,actor});
 })();
 
 
@@ -239,7 +241,7 @@ const Workshop=(()=>{
 // Three connected exploration areas. The evidence and apparatus state are saved
 // with their chapter, not with the camera or the transient world actor.
 const Expedition=(()=>{
- const areas={clearing:{name:"Waldlichtung",chapter:null},mist:{name:"Nebelpfad",chapter:"lantern"},ruins:{name:"Wurzelarchiv",chapter:"roots"},grotto:{name:"Quellgrotte",chapter:"heart"},mirror:{name:"Der zweite Laden",chapter:"night"}};
+ const areas={clearing:{name:"Waldlichtung",chapter:null},mist:{name:"Nebelpfad",chapter:"lantern"},ruins:{name:"Wurzelarchiv",chapter:"roots"},grotto:{name:"Quellgrotte",chapter:"heart"},mirror:{name:"Der zweite Laden",chapter:"night"},frost:{name:"Glockenhain",chapter:"ilvi"}};
  const chapters={
   lantern:{area:"mist",title:"Das Siegel der Wegwächter",goal:"Entziffere die drei Wegzeichen. Richte die Zeichensteine aus und prüfe sie am Tor.",console:"forestMistGate",resolution:"Unter dem Siegel liegt ein alter Lichtleiter. Sein blasser Schein weist zurück zur Quelle: Die Laterne war nicht zerstört, sondern vom Waldweg getrennt.",nodes:[
    {id:"forestMistWest",name:"Nachtstein",clue:"Das erste Zeichen spendet Licht, ohne zu wärmen. Es folgt niemals dem Tageslicht.",desc:"Moos verdeckt eine Zeile unter der Drehscheibe."},
@@ -279,7 +281,7 @@ const Expedition=(()=>{
  const status=shop=>shop.story?.active?.expedition;
  const active=shop=>chapters[shop.story?.active?.id];
  const required=shop=>!!(active(shop)&&shop.story.active.stage==="gather"&&status(shop)&&!status(shop).solved);
- const allowed=(shop,area)=>area==="mirror"?!!shop.night?.door:!!areas[area]&&(!areas[area].chapter||shop.story?.done?.includes(areas[area].chapter)||shop.story?.active?.id===areas[area].chapter||!!(shop.night?.active||shop.night?.done?.length));
+ const allowed=(shop,area)=>Mission.active(shop)?Mission.allowed(shop,area):area==="frost"?Mission.done(shop):area==="mirror"?!!shop.night?.door:!!areas[area]&&(!areas[area].chapter||shop.story?.done?.includes(areas[area].chapter)||shop.story?.active?.id===areas[area].chapter||!!(shop.night?.active||shop.night?.done?.length));
  function visit(shop,area){if(!allowed(shop,area))return false;let x=Story.state(shop);x.visited??=["clearing"];if(!x.visited.includes(area))x.visited.push(area);return true}
  const at=(shop,id)=>required(shop)&&(nodes[id]||consoles[id])?.chapter===shop.story.active.id;
  function record(shop,id){const x=status(shop);if(!at(shop,id)||!nodes[id]||x.evidence.includes(id))return false;x.evidence.push(id);return true}
@@ -318,7 +320,7 @@ const Story=(()=>{
  function normalize(raw){const x=fresh();x.done=quests.filter(q=>raw?.done?.includes?.(q.id)).map(q=>q.id);x.announced=quests.filter(q=>raw?.announced?.includes?.(q.id)).map(q=>q.id);for(const id of x.done){const archived=raw?.archive?.[id];if(archived){const ep=Expedition.normalize(id,archived);if(ep.solved&&!ep.legacy)x.archive[id]=ep}}x.visited=Object.keys(Expedition.areas).filter(area=>area==="clearing"||raw?.visited?.includes?.(area)||x.done.includes(Expedition.areas[area].chapter));const a=raw?.active,q=byId(a?.id);if(q&&!x.done.includes(q.id)){x.active={id:q.id,stage:["gather","brewing","ready"].includes(a.stage)?a.stage:"gather",found:Object.fromEntries(q.gather.map(([k,n])=>[k,Math.min(n,Math.max(0,Math.floor(Number(a.found?.[k])||0)))])),mode:["Ruhe","Fluss","Impuls"].includes(a.mode)?a.mode:null,hint:!!a.hint,investigated:q.gather.filter(([k])=>a.investigated?.includes?.(k)||Number(a.found?.[k])>0).map(([k])=>k),ritual:Math.min(q.ritual.length,Math.max(0,Number.isInteger(a.ritual)?a.ritual:(["brewing","ready"].includes(a.stage)?q.ritual.length:0))),expedition:Expedition.normalize(q.id,a.expedition)};if(x.active.expedition.solved&&!x.active.expedition.legacy)x.active.investigated=q.gather.map(([k])=>k)}return x}
  const state=shop=>shop.story||(shop.story=fresh());
  const active=shop=>byId(state(shop).active?.id);
- const next=(shop,all=false)=>{const x=state(shop),q=quests.find(q=>!x.done.includes(q.id));return !x.active&&q&&(all||shop.day>=q.day)?q:null};
+ const next=(shop,all=false)=>{const x=state(shop),q=quests.find(q=>!x.done.includes(q.id));return !x.active&&!Mission.active(shop)&&q&&(all||shop.day>=q.day)?q:null};
  const unlocked=(shop,all=false)=>all||shop.day>=quests[0].day||!!active(shop)||state(shop).done.length>0;
  function accept(shop,id,all=false){const q=next(shop,all);if(q?.id!==id)return false;state(shop).active={id,stage:"gather",found:{},mode:null,hint:false,investigated:[],ritual:0,expedition:Expedition.fresh()};return true}
  const needed=(shop,k)=>active(shop)?.gather.find(([id])=>id===k)?.[1]||0;
@@ -418,7 +420,7 @@ const Night=(()=>{
  const active=shop=>state(shop).active?current(shop):null;
  const started=shop=>!!(state(shop).active||state(shop).done.length);
  const unlockDay=shop=>state(shop).done.length?state(shop).doneDay+2:22;
- const offer=(shop,all=false)=>{const q=current(shop),x=state(shop);if(!q||x.active)return null;if(all)return q;return shop.story?.done?.includes("heart")&&shop.day>=unlockDay(shop)?q:null};
+ const offer=(shop,all=false)=>{const q=current(shop),x=state(shop);if(!q||x.active||Mission.active(shop))return null;if(all)return q;return shop.story?.done?.includes("heart")&&shop.day>=unlockDay(shop)?q:null};
  function accept(shop,id,all=false){const q=offer(shop,all);if(q?.id!==id)return false;state(shop).active={id,found:[],order:[],solved:false,attempts:0,correct:0};return true}
  const needs=(shop,k)=>{const q=active(shop);return !!(q&&q.evidence[k]&&!state(shop).active.found.includes(k))};
  const blocked=(shop,k)=>{const n=active(shop)?.evidence[k]?.needs;return !!n&&!state(shop).active.found.includes(n)};
@@ -468,7 +470,7 @@ const Night=(()=>{
  }
  function circle(c,shop,t){
   const x=560,y=690,a=state(shop).active;
-const ring=[...Array(10).keys()].map(i=>[x+Math.cos(i*Math.PI/5)*165,y+Math.sin(i*Math.PI/5)*80,i]).sort((p,q)=>p[1]-q[1]);for(const [px,py,i] of ring)Puzzles.stone(c,px,py+8,58+(i*7)%20,null,false,t);
+const ring=[...Array(10).keys()].map(i=>[x+Math.cos(i*Math.PI/5)*165,y+Math.sin(i*Math.PI/5)*80,i]).sort((p,q)=>p[1]-q[1]);for(const [px,py,i] of ring)Puzzles.stone(c,px,py+8,66+(i*7)%20,["☾","✦","◈","≋","☼"][i%5],false,t);
   for(let i=0;i<5;i++){const w=-Math.PI/2+i*Math.PI*2/5,item=a?.order?.[i];if(!item)continue;c.font="bold 36px AlchText,sans-serif";c.textAlign="center";c.strokeStyle="#140f16";c.lineWidth=5;c.fillStyle="#fff1c9";const ix=x+Math.cos(w)*100,iy=y+Math.sin(w)*46+12;c.strokeText(items[item].icon,ix,iy);c.fillText(items[item].icon,ix,iy)}
  }
  function shade(c,x,y,t,patient){
@@ -560,7 +562,118 @@ const ring=[...Array(10).keys()].map(i=>[x+Math.cos(i*Math.PI/5)*165,y+Math.sin(
   c.restore();
  }
  const positions={nightHandle:[545,690],nightDoor:[1090,470],nightDiary:[1080,720],nightLamp:[450,700],nightMarks:[450,650],nightSteps:[800,610],nightBox:[505,690],nightCircle:[560,670]};
- return {items,answer,chapters,endings,stations,fresh,normalize,state,current,active,started,unlockDay,offer,accept,needs,examine,allFound,blocked,mirrorOpen,carried,answer_,actors,ground,needsCircle,place,clearCircle,ready,option,meets,affordable,decide,ending,giftLeft,takeGift,visible,marked,label,nextStation,draw,echo,dark};
+ return {darkness,items,answer,chapters,endings,stations,fresh,normalize,state,current,active,started,unlockDay,offer,accept,needs,examine,allFound,blocked,mirrorOpen,carried,answer_,actors,ground,needsCircle,place,clearCircle,ready,option,meets,affordable,decide,ending,giftLeft,takeGift,visible,marked,label,nextStation,draw,echo,dark};
+})();
+
+
+// ----- mission.js -----
+"use strict";
+// Missionstag "Ilvi und die Frostglocke": Regeln und Zeichnung. Texte und Bedienung stehen in mission-ui.js.
+// Ablauf: Dorian bringt Ilvi -> Wald (Fäustling, Klanghalme, stille Blume) -> einmaliges Elixier brauen -> Übergabe -> Folgen Tage später.
+const Mission=(()=>{
+ const STAGES=["","forest","home","brewing","ready","done"],MELODY=["hoch","tief","mittel"],REWARD=Object.freeze({gold:260,rp:35,rep:4,xp:45});
+ const BELLS=[[400,535],[590,495],[960,495],[1150,565],[1060,735],[860,800],[600,800],[330,790]];
+ const STALKS=[{id:"mittel",x:595,y:735,h:185},{id:"hoch",x:935,y:745,h:130},{id:"tief",x:765,y:655,h:240}];
+ const MITTEN=[610,660],BED=[1265,790],DOORSTEP={x:768,y:978},WATCH={x:1130,y:770},GARDEN=[960,495];
+ const DURATION=24000,VISIT_AFTER=2,VISIT_EVERY=4;
+ const fresh=()=>({stage:"",day:0,note:false,tune:[],tuneWrong:0,open:false,counted:false,silent:0,broken:[],flower:null,mix:null,mode:null,wrong:0,help:0,choice:null,stir:0,doneDay:0,visits:0,nextVisit:0});
+ const int=(v,max=1e6)=>Math.max(0,Math.min(max,Math.floor(Number(v)||0)));
+ function normalize(raw){
+  const m=fresh();if(!raw||typeof raw!=="object"||!STAGES.includes(raw.stage))return m;
+  m.stage=raw.stage;for(const k of ["day","tuneWrong","wrong","doneDay","visits","nextVisit"])m[k]=int(raw[k]);m.help=int(raw.help,3);m.stir=int(raw.stir,3);m.silent=int(raw.silent,BELLS.length-1);
+  for(const k of ["note","open","counted"])m[k]=!!raw[k];
+  m.tune=(Array.isArray(raw.tune)?raw.tune:[]).filter((x,i)=>x===MELODY[i]).slice(0,2);m.broken=[...new Set((Array.isArray(raw.broken)?raw.broken:[]).map(Number).filter(i=>BELLS[i]&&i!==m.silent))];
+  m.flower=["whole","blossom"].includes(raw.flower)?raw.flower:null;m.mix=MIX[raw.mix]?raw.mix:null;m.mode=["Ruhe","Fluss","Impuls"].includes(raw.mode)?raw.mode:null;m.choice=raw.choice===0||raw.choice===1?raw.choice:null;
+  // Ohne Blume kann niemand am Kessel stehen: zurück in den Wald statt in eine Sackgasse.
+  if(["home","brewing","ready","done"].includes(m.stage)&&!m.flower)Object.assign(m,{stage:"forest",open:true});
+  if(m.stage==="forest")m.flower=null;return m;
+ }
+ // Drei Dinge liegen bereit. Nur eines passt zu kalten Händen. Nichts davon kostet Vorrat.
+ const MIX={moss:{name:"Mondmoos",icon:"🌿",info:"beruhigt"},salt:{name:"Sternensalz",icon:"❇",info:"klärt"},ember:{name:"Glutstein",icon:"◆",info:"wärmt"}};
+ const state=shop=>shop.mission||(shop.mission=fresh());
+ const stage=shop=>shop.mission?.stage||"";
+ const active=shop=>!["","done"].includes(stage(shop));
+ const searching=shop=>stage(shop)==="forest";
+ const done=shop=>stage(shop)==="done";
+ function start(shop,choice){if(stage(shop))return false;shop.mission=Object.assign(fresh(),{stage:"forest",day:shop.day,choice:choice===0||choice===1?choice:null,silent:(shop.day*5+3)%BELLS.length});return true}
+ // Während der Suche ist nur der Weg offen, den Ilvi gegangen ist.
+ const allowed=(shop,area)=>area==="clearing"||area==="mist"||area==="frost"&&state(shop).open;
+ function read(shop){const m=state(shop);if(!searching(shop)||m.note)return false;m.note=true;m.help=0;return true}
+ function ring(shop,id){
+  const m=state(shop);if(!searching(shop)||m.open||!STALKS.some(s=>s.id===id))return null;
+  if(MELODY[m.tune.length]!==id){m.tune=id===MELODY[0]?[id]:[];m.tuneWrong++;return "wrong"}
+  m.tune.push(id);if(m.tune.length<MELODY.length)return "next";m.tune=[];m.open=true;m.help=0;return "open";
+ }
+ const bells=shop=>BELLS.map((p,i)=>i).filter(i=>!state(shop).broken.includes(i));
+ function touch(shop,i){const m=state(shop);if(!searching(shop)||!m.open||!bells(shop).includes(i))return null;if(i===m.silent)return "found";m.broken.push(i);m.wrong++;return "broken"}
+ function take(shop,how){const m=state(shop);if(!searching(shop)||!m.open||!["whole","blossom"].includes(how))return false;Object.assign(m,{flower:how,stage:"home",wrong:0,help:0});return true}
+ const rightMode=shop=>state(shop).flower==="whole"?"Ruhe":"Impuls";
+ const pick=(shop,k)=>{const m=state(shop);if(m.stage!=="home"||!MIX[k])return false;m.mix=k;m.hint=null;return true};
+ const tone=(shop,k)=>{const m=state(shop);if(m.stage!=="home"||!["Ruhe","Fluss","Impuls"].includes(k))return false;m.mode=k;m.hint=null;return true};
+ function brew(shop){const m=state(shop);if(m.stage!=="home"||!m.mix||!m.mode)return null;if(m.mix!=="ember"){m.wrong++;m.hint="mix";return "mix"}if(m.mode!==rightMode(shop)){m.wrong++;m.hint="mode";return "mode"}m.hint=null;m.stir=0;m.stage="brewing";return "ok"}
+ // Umrühren: Der Löffel pendelt zwischen tief (0) und hoch (1). Wer Ilvis Töne trifft, ist schneller fertig. Danebenliegen kostet nichts.
+ const TARGET={hoch:.86,tief:.14,mittel:.5},spoon=t=>.5+.5*Math.sin(t/2900*Math.PI*2);
+ function stir(shop,pos){const m=state(shop);if(m.stage!=="brewing"||m.stir>=3)return null;const id=MELODY[m.stir];if(Math.abs(pos-TARGET[id])>.15)return "miss";m.stir++;return id}
+ function finish(shop){const m=state(shop);if(m.stage!=="brewing")return false;m.stage="ready";return true}
+ function heal(shop){const m=state(shop);if(m.stage!=="ready")return null;m.stage="done";m.doneDay=shop.day;m.nextVisit=shop.day+VISIT_AFTER;return REWARD}
+ const visiting=shop=>{const m=state(shop);return m.stage==="done"&&shop.day>=m.nextVisit&&(m.flower==="blossom"||m.visits===0)};
+ function visited(shop){const m=state(shop);if(!visiting(shop))return false;m.visits++;m.nextVisit=shop.day+VISIT_EVERY;return true}
+ // Kessel-Auftrag und Missionsstand müssen beim Laden zusammenpassen.
+ function repair(shop){const d=shop.devices?.brew,mine=d?.kind==="quest"&&d.questId==="ilvi";if(mine&&stage(shop)!=="brewing")shop.devices.brew=null;if(!mine&&stage(shop)==="brewing")state(shop).stage="home"}
+ // Wohin die Leuchtkäfer zeigen: nur zum Fäustling und zu den Wegen, nie zur Lösung.
+ function trace(shop,area){
+  const m=state(shop),at=id=>FOREST_AREAS[area]?.find(s=>s.id===id)||null;
+  if(!searching(shop)){if(!active(shop))return null;return at({clearing:"forestExit",mist:"forestMistBack",frost:"forestFrostBack"}[area])}
+  if(area==="clearing")return m.note?at("forestToMist"):{x:MITTEN[0],y:MITTEN[1]};
+  if(area==="mist")return m.open?at("forestMistToFrost"):null;return null;
+ }
+
+ // ---------- Zeichnung ----------
+ let steps={x:0,y:0,way:0,n:0,rest:0,said:0};
+ const art=(c,name,x,y,h,rot=0,alpha=1)=>{const im=Puzzles.art(name);if(!im)return false;const w=h*im.naturalWidth/im.naturalHeight;c.save();c.translate(x,y);c.rotate(rot);c.globalAlpha=alpha;c.imageSmoothingEnabled=true;c.drawImage(im,-w/2,-h,w,h);c.restore();return true};
+ const shadow=(c,x,y,rx)=>{c.save();c.fillStyle="#0007";c.beginPath();c.ellipse(x,y,rx,rx*.28,0,0,Math.PI*2);c.fill();c.restore()};
+ const waves=(c,x,y,f,rgb="190,232,255")=>{c.save();c.lineWidth=2.5;for(let i=0;i<3;i++){const r=14+f*38+i*11;c.strokeStyle="rgba("+rgb+","+(.75*(1-f)*(1-i*.25))+")";for(const s of [0,Math.PI]){c.beginPath();c.arc(x,y,r,s-.6,s+.6);c.stroke()}}c.restore()};
+ // Jede Blume läutet reihum, eine nie. Man muss eine Weile hinsehen.
+ const chime=(i,t)=>{const p=((t+i*1310)%5200)/900;return p<1?p:null};
+ let struck={id:"",t:-1e9};
+ const strike=id=>{struck={id,t:typeof performance!=="undefined"?performance.now():0}};
+ function footprints(c,from,to,n,ghost){for(let i=0;i<n;i++){const f=(i+.5)/n,x=from[0]+(to[0]-from[0])*f,y=from[1]+(to[1]-from[1])*f+Math.sin(f*5)*16,a=Math.atan2(to[1]-from[1],to[0]-from[0])+Math.PI/2,s=i%2?1:-1;c.save();c.translate(x+(ghost?26:0),y+(ghost?22:0));c.rotate(a);c.fillStyle=ghost?"rgba(205,232,245,.30)":"rgba(16,24,30,.55)";c.beginPath();c.ellipse(s*8,-5,5,9,0,0,Math.PI*2);c.fill();c.beginPath();c.ellipse(s*8,9,4,4,0,0,Math.PI*2);c.fill();c.restore()}}
+ function bell(c,i,t,shop){
+  const [x,y]=BELLS[i],p=i===state(shop).silent?null:chime(i,t),rot=p===null?0:Math.sin(p*Math.PI*6)*.09*(1-p),h=112+(i*7)%16;
+  shadow(c,x,y,24);art(c,"frostglocke",x,y+4,h,rot);if(p!==null)waves(c,x-14,y-h*.72,p);
+ }
+ function actors(shop,area,t){
+  if(searching(shop)){const m=state(shop);
+   if(area==="clearing"&&!m.note)return [{y:MITTEN[1],prop:c=>{shadow(c,...MITTEN,20);art(c,"faeustling",MITTEN[0],MITTEN[1]+2,46,.5)}}];
+   if(area==="mist"&&!m.open)return STALKS.map(s=>({y:s.y,prop:(c,t)=>{const f=(t-struck.t)/900,on=struck.id===s.id&&f>=0&&f<1;shadow(c,s.x,s.y,30);art(c,"klanghalm",s.x,s.y+4,s.h,on?Math.sin(f*22)*.06*(1-f):Math.sin(t/1700+s.x)*.012);if(on)waves(c,s.x,s.y-s.h*.9,f,"255,222,140");else if(m.tune.includes(s.id))Puzzles.glow(c,s.x,s.y-s.h*.9,34,"255,214,120",.55)}}));
+   if(area==="frost"&&m.open)return bells(shop).map(i=>({y:BELLS[i][1],prop:(c,t)=>bell(c,i,t,shop)}));
+  }
+  // Was stehen blieb, blüht weiter. Nur wenn du sie nicht ausgegraben hast.
+  if(stage(shop)&&area==="frost"&&state(shop).flower==="blossom"&&!Night.active(shop))return [{y:GARDEN[1],prop:(c,t)=>{shadow(c,...GARDEN,26);art(c,"frostglocke",GARDEN[0],GARDEN[1]+4,122,Math.sin(t/900)*.03);if((t%6000)<900)waves(c,GARDEN[0]-14,GARDEN[1]-88,(t%6000)/900)}}];
+  return [];
+ }
+ function ground(c,t,shop,area){
+  if(!searching(shop))return;const m=state(shop);
+  if(area==="clearing"){footprints(c,[770,880],MITTEN,9);if(m.note){footprints(c,[MITTEN[0]+30,MITTEN[1]+10],[1130,800],15);footprints(c,[MITTEN[0]+30,MITTEN[1]+10],[1130,800],15,true)}}
+  if(area==="frost"){c.save();for(const i of m.broken){const [x,y]=BELLS[i];for(let k=0;k<9;k++){c.fillStyle=k%2?"#d8f1fbcc":"#8dbbd6cc";c.fillRect(x+Math.cos(k*2.3+i)*22,y+Math.sin(k*1.7+i)*9-4,5,4)}}c.restore()}
+ }
+ // Der Nebel zählt mit, und immer einen Schritt zu viel.
+ function count(player,world){
+  const d=Math.hypot(player.x-steps.x,player.y-steps.y);steps.x=player.x;steps.y=player.y;const now=performance.now();
+  if(d>120){steps.way=0;steps.n=0;steps.said=0;return}
+  if(d>.4){steps.way+=d;steps.rest=now;if(steps.way>62){steps.way=0;steps.n++;steps.said=steps.n;world.particle(player.x,player.y+58,String(steps.n),"#cfd8e2")}}
+  else if(steps.said&&now-steps.rest>1100){world.particle(player.x+(player.x>768?-92:92),player.y+20,String(steps.said+1),"#8fc6ea");steps.said=0;steps.n=0}
+ }
+ function draw(c,t,shop,area,player,world){
+  if(!searching(shop))return;
+  const lights=[[player.x,player.y-40,270]];if(area==="mist"&&!state(shop).open)for(const s of STALKS)lights.push([s.x,s.y-s.h*.6,150]);if(area==="frost")for(const i of bells(shop))lights.push([BELLS[i][0],BELLS[i][1]-50,140]);if(area==="clearing"&&!state(shop).note)lights.push([...MITTEN,130]);
+  Night.darkness(c,t,lights,.46);
+  c.save();for(let i=0;i<9;i++){const x=((t/(30+i*6)+i*263)%2200)-330,y=250+(i*173)%760,g=c.createRadialGradient(x,y,10,x,y,300);g.addColorStop(0,"rgba(196,210,226,.24)");g.addColorStop(1,"rgba(196,210,226,0)");c.fillStyle=g;c.fillRect(x-300,y-300,600,600)}c.restore();
+  if(world)count(player,world);
+ }
+ // Im Laden: Ilvi liegt unter Dorians Decke, bis sie aufwacht.
+ function bed(c,t){const [x,y]=BED,b=Math.sin(t/1300)*.8;shadow(c,x,y-4,86);art(c,"bett",x,y,80+b);if((t%4200)<1500){const f=(t%4200)/1500;c.save();c.globalAlpha=Math.sin(f*Math.PI)*.8;c.fillStyle="#cfeaf8";c.font="bold 24px AlchText,sans-serif";c.textAlign="center";c.fillText("♪",x-58+Math.sin(f*4)*8,y-80-f*40);c.restore()}}
+ return {STAGES,MELODY,REWARD,BELLS,STALKS,MITTEN,BED,DOORSTEP,WATCH,MIX,DURATION,VISIT_EVERY,fresh,normalize,state,stage,active,searching,done,start,allowed,read,ring,bells,touch,take,rightMode,pick,tone,brew,stir,spoon,TARGET,finish,heal,visiting,visited,repair,trace,actors,ground,draw,bed,strike};
 })();
 
 
@@ -584,9 +697,11 @@ const Ambience=(()=>{
   if(area==="ruins"){for(let i=0;i<18;i++){const y=((t/(26+i%5*6)+i*97)%1080)-30,x=(i*331)%1500+Math.sin(t/600+i)*40;c.fillStyle=i%2?"#b98a3ecc":"#7d9a4ccc";c.beginPath();c.ellipse(x,y,7,3.5,t/500+i,0,Math.PI*2);c.fill()}}
   if(area==="grotto"){c.fillStyle="#c9f2ffcc";for(let i=0;i<9;i++){const p=(t/1500+i*.37)%1;c.beginPath();c.ellipse(140+(i*173)%1260,40+p*p*520,2,6,0,0,Math.PI*2);c.fill()}}
   if(area==="mirror"){for(let i=0;i<30;i++){const x=(i*211)%1500+Math.sin(t/2600+i)*30,y=1000-((t/(70+i%7*9)+i*83)%1020);c.fillStyle="rgba(200,215,255,"+(.25+.3*Math.abs(Math.sin(i+t/900)))+")";c.beginPath();c.arc(x,y,2,0,Math.PI*2);c.fill()}}
+  else if(area==="frost")snow(c,t);
   else if(rainy(shop)&&area!=="grotto")rain(c,t);
   c.restore();
  }
+ function snow(c,t){c.fillStyle="#eef8fd";for(let i=0;i<90;i++){const k=1+i%3,y=((t/(34-k*8)+i*131)%1100)-40,x=(i*211)%1560+Math.sin(t/1400+i)*26;c.globalAlpha=.25+k*.17;c.beginPath();c.arc(x,y,k*1.15,0,Math.PI*2);c.fill()}c.globalAlpha=1}
  // Regen für alle Orte unter freiem Himmel: Streifen in drei Tiefen, Aufschlag und Ringe am Boden.
  function rain(c,t,glass=false){
   c.save();c.fillStyle=glass?"rgba(40,60,90,.10)":"rgba(34,50,78,.24)";c.fillRect(0,0,1536,1024);c.lineCap="round";
@@ -607,10 +722,10 @@ const Puzzles=(()=>{
  const glow=(c,x,y,r,rgb,a)=>{const g=c.createRadialGradient(x,y,1,x,y,r);g.addColorStop(0,"rgba("+rgb+","+a+")");g.addColorStop(1,"rgba("+rgb+",0)");c.fillStyle=g;c.fillRect(x-r,y-r,r*2,r*2)};
  function sign(c,text,x,y,size,color,light=0){c.save();if(light)glow(c,x,y,size*1.5,"255,214,120",light);c.font="bold "+size+"px AlchText,sans-serif";c.textAlign="center";c.fillStyle=color;c.fillText(text,x,y+size*.36);c.restore()}
  // Ein Zeichenstein steht auf (x,y); das Zeichen sitzt in der Fassung.
- function stone(c,x,y,h,text,light,t=0){const im=art("stone"),w=h*132/214;c.save();c.fillStyle="#0007";c.beginPath();c.ellipse(x,y,w*.55,h*.07,0,0,Math.PI*2);c.fill();
+ function stone(c,x,y,h,text,light,t=0){const im=art("stone"),w=h*264/550;c.save();c.fillStyle="#0007";c.beginPath();c.ellipse(x,y,w*.55,h*.07,0,0,Math.PI*2);c.fill();
   if(im)c.drawImage(im,x-w/2,y-h,w,h);else{c.fillStyle="#57564e";c.beginPath();c.moveTo(x-w*.45,y);c.lineTo(x-w*.3,y-h*.8);c.lineTo(x,y-h);c.lineTo(x+w*.35,y-h*.75);c.lineTo(x+w*.42,y);c.fill()}
-  if(text)sign(c,text,x+w*.04,y-h*.52,h*.27,light?"#ffe9a8":"#b8c7bd",light?.35+Math.sin(t/500)*.08:.08);c.restore()}
- function wall(c,x,y){const im=art("wall");c.save();c.fillStyle="#0006";c.beginPath();c.ellipse(x,y,160,16,0,0,Math.PI*2);c.fill();if(im)c.drawImage(im,x-150,y-148);else{c.fillStyle="#4d4a40";c.fillRect(x-146,y-140,292,140)}c.restore()}
+  if(text)sign(c,text,x+w*.075,y-h*.53,h*.25,light?"#ffe9a8":"#b8c7bd",light?.35+Math.sin(t/500)*.08:.08);c.restore()}
+ function wall(c,x,y){const im=art("wall");c.save();c.fillStyle="#0006";c.beginPath();c.ellipse(x,y,160,16,0,0,Math.PI*2);c.fill();if(im)c.drawImage(im,x-150,y-140,300,142);else{c.fillStyle="#4d4a40";c.fillRect(x-146,y-140,292,140)}c.restore()}
  // Kreidestriche in Fünferbündeln auf der Mauer.
  function chalk(c,x,y,count){c.save();c.lineCap="round";for(let k=0;k<count;k++){const g=Math.floor(k/5),i=k%5,gx=x-122+(g%5)*50,gy=y-104+Math.floor(g/5)*48;c.strokeStyle=k>=44?"#fff":"#e9e5d6";c.lineWidth=k>=44?4:3;c.beginPath();if(i<4){c.moveTo(gx+i*9,gy);c.lineTo(gx+i*9-2+(k%3),gy+30)}else{c.moveTo(gx-6,gy+25);c.lineTo(gx+34,gy+5)}c.stroke()}c.restore()}
  const flow=(c,t,pts,rgb,width=6)=>{c.save();c.lineCap=c.lineJoin="round";for(const [w,a] of [[width*3,.16],[width,.55]]){c.strokeStyle="rgba("+rgb+","+a+")";c.lineWidth=w;c.beginPath();pts.forEach((p,i)=>i?c.lineTo(...p):c.moveTo(...p));c.stroke()}
@@ -655,7 +770,7 @@ const Puzzles=(()=>{
  }
  // Eine Spur statt eines Wegweisers: Leuchtkäfer sammeln sich dort, wo es weitergeht.
  function trail(c,t,x,y,color="#f5d992"){c.save();for(let i=0;i<9;i++){const a=t/1400+i*2.4,r=18+(i*13)%34;c.globalAlpha=.35+.6*Math.max(0,Math.sin(t/420+i*1.9));c.fillStyle=color;c.beginPath();c.arc(x+Math.cos(a)*r,y-38-((t/60+i*17)%64)+Math.sin(a*1.7)*6,2.4,0,Math.PI*2);c.fill()}c.restore()}
- return {actors,ground,trail,stone,wall,chalk,glow,sign,STONES};
+ return {art,actors,ground,trail,stone,wall,chalk,glow,sign,STONES};
 })();
 
 
@@ -674,6 +789,8 @@ const Keepsakes=(()=>{
   if(keep.includes("bell")){const x=688,y=458,sw=Math.sin(t/1600)*.08;c.translate(x,y);c.rotate(sw);c.fillStyle="#6b4720";c.fillRect(-3,-26,6,8);c.fillStyle="#c08a35";c.beginPath();c.moveTo(-14,2);c.quadraticCurveTo(-11,-20,0,-20);c.quadraticCurveTo(11,-20,14,2);c.fill();c.fillStyle="#f1cf78";c.fillRect(-7,-14,3,12);c.fillStyle="#8a5d23";c.fillRect(-15,1,30,4);c.fillStyle="#f1cf78";c.beginPath();c.arc(0,7,3,0,Math.PI*2);c.fill()}
   c.restore();c.save();
   if(keep.includes("bread")){const x=810,y=462;c.fillStyle="#6b4522";c.beginPath();c.ellipse(x,y,30,11,0,0,Math.PI);c.fill();c.fillStyle="#8d6132";c.fillRect(x-30,y-6,60,7);for(const [dx,dy] of [[-15,-9],[3,-12],[17,-8]]){c.fillStyle="#8a5527";c.beginPath();c.ellipse(x+dx,y+dy,13,8,0,0,Math.PI*2);c.fill();c.fillStyle="#d59a4e";c.beginPath();c.ellipse(x+dx,y+dy-2,11,6,0,0,Math.PI*2);c.fill();c.fillStyle="#f0cb8a";c.fillRect(x+dx-5,y+dy-5,3,2);c.fillRect(x+dx+1,y+dy-5,3,2)}}
+  // Die Frostglocke läutet, sobald jemand mit einem Anliegen im Laden steht.
+  if(keep.includes("vase")){const im=Puzzles.art("glockenvase"),x=915,y=470,call=(shop.queue||[]).some(q=>q.wish),h=78;if(im){const w=h*im.naturalWidth/im.naturalHeight;c.save();c.translate(x,y);c.rotate(call?Math.sin(t/110)*.04:0);c.drawImage(im,-w/2,-h,w,h);c.restore();if(call){const f=(t%1400)/1400;c.globalAlpha=1-f;c.fillStyle="#cfeaf8";c.font="bold 22px AlchText,sans-serif";c.textAlign="center";c.fillText("♪",x-8,y-h-f*22);c.globalAlpha=1}}}
   const frame=(x,y,fn)=>{c.fillStyle="#2a1a0e";c.fillRect(x-25,y-21,50,42);c.fillStyle="#a87a3a";c.fillRect(x-23,y-19,46,38);c.fillStyle="#ead9ae";c.fillRect(x-18,y-14,36,28);fn(x,y)};
   if(keep.includes("drawing"))frame(415,150,(x,y)=>{c.fillStyle="#7a5230";c.fillRect(x-10,y-4,6,14);c.beginPath();c.arc(x-7,y-7,4,0,Math.PI*2);c.fill();c.strokeStyle="#5f8fb0";c.lineWidth=2;c.beginPath();for(let k=0;k<3;k++){c.moveTo(x,y-7+k*6);c.quadraticCurveTo(x+7,y-13+k*6,x+15,y-6+k*6)}c.stroke()});
   if(keep.includes("glove"))frame(478,150,(x,y)=>{c.fillStyle="#5b3a52";c.fillRect(x-7,y-2,14,13);for(let k=0;k<4;k++)c.fillRect(x-7+k*4,y-11+(k===0||k===3?2:0),3,10);c.fillRect(x+7,y+1,4,6)});
@@ -699,6 +816,7 @@ const Keepsakes=(()=>{
 const FOREST_CHAIN=["clearing","mist","ruins","grotto","mirror"];
 // Das nächste Ziel der laufenden Geschichte, unabhängig vom eigenen Standort.
 function forestGoal(shop){
+ if(Mission.active(shop))return null;
  if(Night.active(shop))return Night.nextStation(shop);
  const q=Story.active(shop),a=Story.state(shop).active;if(!q||!a)return storyOffer()?"forestKeeper":null;
  if(Expedition.required(shop))return Expedition.primaryNode(shop);
@@ -708,7 +826,9 @@ function forestGoal(shop){
 }
 // Führt das Ziel in ein anderes Gebiet, liegt die Spur am Weg dorthin.
 function forestTrace(shop,area){
+ if(Mission.active(shop))return Mission.trace(shop,area);
  const goal=forestGoal(shop);if(!goal)return null;
+ if(area==="frost")return FOREST_AREAS.frost[0];
  const target=forestAreaOf(goal),here=FOREST_CHAIN.indexOf(area),there=FOREST_CHAIN.indexOf(target);if(here<0||there<0)return null;
  if(here===there)return FOREST_AREAS[area].find(st=>st.id===goal)||null;
  const next=FOREST_CHAIN[here+(there>here?1:-1)];
@@ -823,9 +943,14 @@ FOREST_AREAS.grotto.push(forestStation("nightSteps","Nasse Spuren","∴",840,600
 FOREST_AREAS.ruins.push(forestStation("nightHandle","Etwas Glänzendes","⚿",540,750,540,540,"Zwischen den Strichen"));
 FOREST_AREAS.grotto.push(forestStation("nightDoor","Tür im Wasser","▯",1150,520,1180,340,"Eine Tür, wo keine war"),forestStation("forestGrottoToMirror","Der zweite Laden","↗",1180,585,1215,560,"Durch das Wasser"));
 FOREST_AREAS.mirror=[forestStation("forestMirrorBack","Zurück zur Grotte","↟",768,900,768,955,"Hinaus durch das Wasser"),forestStation("nightBox","Spieluhr","♪",505,720,505,625,"Es klimpert leise"),forestStation("nightDiary","Laborbuch","❏",1080,740,1100,640,"Deine Schrift")];
+// Der Glockenhain liegt neben dem Nebelpfad. Er öffnet sich erst mit Ilvis Lied und bleibt danach begehbar.
+FOREST_PORTALS.forestMistToFrost={to:"frost",spawn:[768,850]};FOREST_PORTALS.forestFrostBack={to:"mist",spawn:[400,660]};
+FOREST_AREAS.mist.push(forestStation("forestMistToFrost","Glockenhain","❄",320,640,255,600,"Wo der Nebel aufgegangen ist"));
+FOREST_AREAS.frost=[forestStation("forestFrostBack","Zum Nebelpfad","↟",768,900,768,955,"Zurück durch den Nebel")];
 const forestAreaOf=id=>Object.keys(FOREST_AREAS).find(area=>FOREST_AREAS[area].some(st=>st.id===id));
-function forestRoutePortal(from,to){const order=Object.keys(FOREST_AREAS),i=order.indexOf(from),j=order.indexOf(to);return i===j?null:i<j?["forestToMist","forestMistToRuins","forestRuinsToGrotto","forestGrottoToMirror"][i]:[null,"forestMistBack","forestRuinsBack","forestGrottoBack","forestMirrorBack"][i]}
+function forestRoutePortal(from,to){if(from==="frost"&&to!=="frost")return "forestFrostBack";if(to==="frost"&&from!=="frost")return from==="mist"?"forestMistToFrost":forestRoutePortal(from,"mist");const order=Object.keys(FOREST_AREAS),i=order.indexOf(from),j=order.indexOf(to);return i===j?null:i<j?["forestToMist","forestMistToRuins","forestRuinsToGrotto","forestGrottoToMirror"][i]:[null,"forestMistBack","forestRuinsBack","forestGrottoBack","forestMirrorBack"][i]}
 const FOREST_HOST_HOME={x:918,y:560},FOREST_HOST_ENTRANCE={x:1210,y:630};
+const frostPoint=p=>({x:clamp(p.x,300,1240),y:clamp(p.y,455,920)}); // nicht auf den zugefrorenen Teich
 const forestPoint=p=>({x:clamp(p.x,270,1240),y:clamp(p.y,320,920)});
 const CHILD_MAPS={garden:{entry:"greenhouse",exit:"gardenExit",first:"plot0",stations:GARDEN_STATIONS},village:{entry:"village",exit:"villageExit",first:"villageBoard",stations:VILLAGE_STATIONS},annex:{entry:"annex",exit:"annexExit",first:"reserve",stations:ANNEX_STATIONS},forest:{entry:"forest",exit:"forestExit",first:"forestKeeper",stations:Object.values(FOREST_AREAS).flat()}};
 const childForStation=id=>Object.values(CHILD_MAPS).find(a=>a.stations.some(s=>s.id===id));
@@ -929,8 +1054,8 @@ class WorldCore{
   requestAnimationFrame(()=>{if(this.sceneRevision===revision)this.camera()});
  }
  childScene(){return this.inGarden?"garden":this.inVillage?"village":this.inAnnex?"annex":this.inForest?"forest":null}
- exteriorClamp(p){return (this.inGarden?gardenPoint:this.inVillage?villagePoint:this.inAnnex?annexPoint:this.inForest?forestPoint:exteriorPoint)(p)}
- currentStations(){if(this.inForest)return FOREST_AREAS[this.forestArea||"clearing"].filter(st=>(!FOREST_PORTALS[st.id]||Expedition.allowed(this.getShop(),FOREST_PORTALS[st.id].to))&&(!Night.stations[st.id]||Night.visible(this.getShop(),st.id))&&(!Night.dark(this.getShop())||!!Night.stations[st.id]||!!FOREST_PORTALS[st.id]||st.id==="forestExit"||!Night.active(this.getShop())&&!!Story.active(this.getShop())));const child=CHILD_MAPS[this.childScene()];return child?(TRAINING_MODE&&this.inVillage?child.stations.filter(st=>["market","villageExit"].includes(st.id)):child.stations):this.inCourtyard?COURTYARD_STATIONS.filter(s=>(s.id!=="visitor"||this.visitorAvailable)&&(s.id!=="forest"||(!TRAINING_MODE&&storyEnabled()))&&(!TRAINING_MODE||!["greenhouse","annex","forest"].includes(s.id))):STATIONS}
+ exteriorClamp(p){return (this.inGarden?gardenPoint:this.inVillage?villagePoint:this.inAnnex?annexPoint:this.inForest?(this.forestArea==="frost"?frostPoint:forestPoint):exteriorPoint)(p)}
+ currentStations(){if(this.inForest)return FOREST_AREAS[this.forestArea||"clearing"].filter(st=>(!Mission.active(this.getShop())||!!FOREST_PORTALS[st.id]||st.id==="forestExit")&&(!FOREST_PORTALS[st.id]||Expedition.allowed(this.getShop(),FOREST_PORTALS[st.id].to))&&(!Night.stations[st.id]||Night.visible(this.getShop(),st.id))&&(!Night.dark(this.getShop())||!!Night.stations[st.id]||!!FOREST_PORTALS[st.id]||st.id==="forestExit"||!Night.active(this.getShop())&&!!Story.active(this.getShop())));const child=CHILD_MAPS[this.childScene()];return child?(TRAINING_MODE&&this.inVillage?child.stations.filter(st=>["market","villageExit"].includes(st.id)):child.stations):this.inCourtyard?COURTYARD_STATIONS.filter(s=>(s.id!=="visitor"||this.visitorAvailable)&&(s.id!=="forest"||(!TRAINING_MODE&&storyEnabled()))&&(!TRAINING_MODE||!["greenhouse","annex","forest"].includes(s.id))):STATIONS}
  renderStations(){
   const visible=this.currentStations();this.validLabels.clear();document.body.classList.toggle("in-shop-scene",!this.inCourtyard);
   const label=st=>st.id==="visitor"?this.visitorLabel:Night.label(this.getShop(),st.id)||Expedition.stationLabel(this.getShop(),st.id)||st.name;
@@ -1114,7 +1239,7 @@ class WorldCore{
   }
   if(this.nearExterior(id)){const next=this.pendingChildStation;this.onStation(id,false);this.pendingChildStation=null;if(next&&this.childScene())this.goto(next);}
  }
- use(){if(this.inCourtyard){const near=this.near();if(near.d<=98){this.cancelRoute();this.keys.clear();this.finishExteriorStation(near.s.id)}else this.goto(near.s.id);return}const npc=this.nearCustomer();if(npc){this.cancelRoute();this.keys.clear();this.selectCustomer(npc.uid);this.onCustomerInteract(npc.uid,true);return}const near=this.near();if(near.d<=98){this.cancelRoute();this.onStation(near.s.id,true)}else if(this.customerDestination!==null){this.onNear("Du läufst zu "+(this.customerInfo(this.customerDestination)?.name||"deinem Kunden")+" …")}else if(this.destination){this.onNear("Du läufst zu "+(STATIONS.find(x=>x.id===this.destination)?.name||"deinem Ziel")+" …")}else if(this.selectedCustomer!==null){this.gotoCustomer(this.selectedCustomer)}else{this.goto(near.s.id)}}
+ use(){if(MissionUI.use())return;if(this.inCourtyard){const near=this.near();if(near.d<=98){this.cancelRoute();this.keys.clear();this.finishExteriorStation(near.s.id)}else this.goto(near.s.id);return}const npc=this.nearCustomer();if(npc){this.cancelRoute();this.keys.clear();this.selectCustomer(npc.uid);this.onCustomerInteract(npc.uid,true);return}const near=this.near();if(near.d<=98){this.cancelRoute();this.onStation(near.s.id,true)}else if(this.customerDestination!==null){this.onNear("Du läufst zu "+(this.customerInfo(this.customerDestination)?.name||"deinem Kunden")+" …")}else if(this.destination){this.onNear("Du läufst zu "+(STATIONS.find(x=>x.id===this.destination)?.name||"deinem Ziel")+" …")}else if(this.selectedCustomer!==null){this.gotoCustomer(this.selectedCustomer)}else{this.goto(near.s.id)}}
  contextTarget(){if(this.player.moving||this.path.length||this.destination||this.customerDestination!==null)return null;const customer=this.nearCustomer();if(customer)return {customer};const near=this.near();return near?.d<=98?{station:near.s}:null}
  setCameraMode(overview,zoom=this.cameraZoom){this.cameraOverview=!!overview;this.cameraZoom=zoom>1?1.3:1;this.cameraPeek=false;clearTimeout(this.cameraPeekTimer);this.camera()}
  setCameraZoom(value){const z=value>1?1.3:1;if(z===this.cameraZoom&&!this.cameraOverview&&!this.cameraPeek)return;this.cameraZoom=z;this.cameraOverview=false;this.cameraPeek=false;clearTimeout(this.cameraPeekTimer);this.camera()}
@@ -1256,13 +1381,13 @@ class ShopWorld extends WorldCore{
   for(let [key,d] of Object.entries(shop.devices||{}).filter(([,d])=>!!d)){if(key==="refine"&&!shop.up?.refinery)continue;let st=STATIONS.find(x=>x.id===key),pct=clamp((Date.now()-d.start)/(d.end-d.start),0,1);c.fillStyle="#1d140ded";c.fillRect(st.lx-66,st.ly+29,132,15);c.fillStyle=pct===1?"#eac56e":"#95e0b5";c.fillRect(st.lx-62,st.ly+33,124*pct,7);if(pct===1){c.font="bold 22px AlchText,sans-serif";c.fillStyle="#ffdda0";c.textAlign="center";c.fillText("✦ Bereit",st.lx,st.ly+68)}}
   const target=this.destination?STATIONS.find(s=>s.id===this.destination):this.customerApproach;if(target){c.save();c.strokeStyle=this.customerDestination!==null?"#9ff4cbe0":"#f7d58ec0";c.lineWidth=3;c.beginPath();c.ellipse(target.x,target.y+4,29+Math.sin(t/300)*4,14,0,0,Math.PI*2);c.stroke();if(this.customerDestination!==null){c.setLineDash([6,7]);c.beginPath();c.ellipse(target.x,target.y+4,42,19,0,0,Math.PI*2);c.stroke()}c.restore()}
   let actors=this.advanceInteriorActors(shop,customers,dt);
-  actors.sort((a,b)=>a.y-b.y).forEach(p=>{const selected=!p.exit&&!p.clerk&&p.uid!==undefined&&p.uid===this.selectedCustomer,hovered=!p.exit&&!p.clerk&&p.uid!==undefined&&p.uid===this.hoverCustomer;
+  actors.sort((a,b)=>a.y-b.y).forEach(p=>{if(p.prop){p.prop(c,t);return}const selected=!p.exit&&!p.clerk&&p.uid!==undefined&&p.uid===this.selectedCustomer,hovered=!p.exit&&!p.clerk&&p.uid!==undefined&&p.uid===this.hoverCustomer;
    if(p.clerk){c.save();c.strokeStyle="#c2dda2";c.fillStyle="#a5d59a32";c.lineWidth=2;c.beginPath();c.ellipse(p.x,p.y-2,30,12,0,0,Math.PI*2);c.fill();c.stroke();c.restore()}
    if(selected||hovered){c.save();c.fillStyle=selected?"#e6c87735":"#c5edcd25";c.strokeStyle=selected?"#ffe1a0":"#badac2";c.lineWidth=selected?3:2;c.beginPath();c.ellipse(p.x,p.y-2,33,12,0,0,Math.PI*2);c.fill();c.stroke();if(selected){c.globalAlpha=.55+.3*Math.sin(t/280);c.beginPath();c.ellipse(p.x,p.y-2,42,16,0,0,Math.PI*2);c.stroke()}c.restore()}
    this.drawSprite(p,p.color||"#517e54",p===this.player,t);this.drawStaffWork(c,p,t);
   });
   this.staffNameRects=[];
-  actors.forEach(p=>{const selected=!p.exit&&!p.clerk&&p.uid!==undefined&&p.uid===this.selectedCustomer,hovered=!p.exit&&!p.clerk&&p.uid!==undefined&&p.uid===this.hoverCustomer;
+  actors.filter(p=>!p.prop).forEach(p=>{const selected=!p.exit&&!p.clerk&&p.uid!==undefined&&p.uid===this.selectedCustomer,hovered=!p.exit&&!p.clerk&&p.uid!==undefined&&p.uid===this.hoverCustomer;
    if(p!==this.player&&!p.exit){if(!p.clerk&&!this.customerSignGeometry(p).visible)return;c.save();c.font="bold 16px AlchText,sans-serif";c.textAlign="center";let name=p.clerk?(p.staffName||"Helfer"):p.name;let w=c.measureText(name).width+14,sign=p.clerk?null:this.customerSignGeometry(p),nameX=sign?.x??p.x,nameY=sign?sign.top+43:p.y-128;if(p.clerk)[nameX,nameY]=this.staffLabelAnchor(p,w);c.fillStyle=p.clerk?"#4a3320f0":selected?"#5a4120f5":hovered?"#3a281af0":"#1d140de6";c.fillRect(nameX-w/2,nameY,w,20);if(selected||hovered){c.strokeStyle=selected?"#f6cf83":"#b3dcc1";c.lineWidth=1.5;c.strokeRect(nameX-w/2,nameY,w,20)}c.fillStyle=selected?"#fff1c8":"#e9ddbd";c.fillText(name,nameX,nameY+15);
     if(!p.clerk&&!p.guest){let text=(sign.dir?sign.dir+" ":"")+this.orderText(p),bw=sign.bw,ready=!p.wish&&avail(p.item)>=p.qty;let left=sign.x-bw/2,top=sign.top,signX=sign.x;
      c.fillStyle=ready?"#d1ebbd":selected?"#ffe3a2":"#f2dfb6";c.fillRect(left,top,bw,31);c.strokeStyle=ready?"#659254":"#8f794b";c.lineWidth=2;c.strokeRect(left,top,bw,31);c.beginPath();c.moveTo(signX-6,top+31);c.lineTo(signX+6,top+31);c.lineTo(signX,top+37);c.fill();c.fillStyle="#2b271a";c.font="bold 19px AlchText,sans-serif";c.fillText(text,signX,top+21,bw-10);const q=customers.find(q=>q.uid===p.uid);if(patienceWarning(q)){c.fillStyle="#a2412a";c.fillRect(left,top-23,bw,21);c.fillStyle="#fff1d2";c.font="bold 17px AlchText,sans-serif";c.fillText("⚠ Noch "+Math.ceil(q.patience/1000)+" s",signX,top-7,bw-8)}}
@@ -1278,7 +1403,7 @@ c.restore()}
   customers.forEach((q,i)=>{if(!this.npc.has(q.uid))this.npc.set(q.uid,{uid:q.uid,x:768,y:978,dir:"north",moving:true,color:q.color,name:q.name,item:q.item,qty:q.qty,wish:q.wish,path:[]});let p=this.npc.get(q.uid);p.target=CUSTOMER_TARGETS[Math.min(i,CUSTOMER_TARGETS.length-1)];p.name=q.name;p.qty=q.qty;p.item=q.item;this.walkNpc(p,p.target,dt)});
   this.departures.forEach(p=>{this.walkNpc(p,{x:768,y:984},dt)});this.departures=this.departures.filter(p=>dist(p,{x:768,y:984})>8);
   let actors=[...this.npc.values(),...this.departures];if(!this.inCourtyard)actors.push(this.player);
-  const guest=typeof Find!=="undefined"?Find.actor(this,dt):null;if(guest){actors.push(guest);this.guestActor=guest}else this.guestActor=null;
+  const guest=typeof Find!=="undefined"?Find.actor(this,dt):null;if(guest){actors.push(guest);this.guestActor=guest}else this.guestActor=null;actors.push(...MissionUI.actors(this,dt));
   const staff=Enterprise.roster(shop).filter(p=>p.role!=="garden"),staffIds=new Set(staff.map(p=>p.id));
   for(const id of this.staffActors.keys())if(!staffIds.has(id))this.staffActors.delete(id);
   this.clerkActor=null;
@@ -1359,20 +1484,22 @@ c.restore()}
  }
  syncForestArt(){const stage=Forest.shown(this.getShop()),area=this.forestArea||"clearing",key=area==="clearing"?String(stage):area;if(this.forestArt&&this.forestArt.dataset.stage!==key){this.forestArt.dataset.stage=key;this.forestArt.src=area==="clearing"?Forest.art(stage):"assets/forest-"+area+".webp";this.forestArt.alt=Expedition.areas[area].name;if(area==="clearing"&&stage<3){this.forestNextArt=new Image();this.forestNextArt.src=Forest.art(stage+1)}}}
  drawForest(t,dt){
-  const c=this.ctx,shop=this.getShop(),q=this.forestArea==="clearing"&&!Night.active(shop)?forestHostQuest(shop):null;this.syncForestArt();
+  const c=this.ctx,shop=this.getShop(),q=this.forestArea==="clearing"&&!Night.active(shop)&&!Mission.active(shop)?forestHostQuest(shop):null;this.syncForestArt();
   this.advanceInteriorActors(shop,this.getCustomers(),dt);c.clearRect(0,0,WORLD_W,WORLD_H);
   if(!this.forestArt?.complete||!this.forestArt.naturalWidth){c.fillStyle="#3c4830";c.fillRect(0,0,WORLD_W,WORLD_H)}
   
   for(const st of this.currentStations()){if(!Night.marked(shop,st.id)&&!Story.target(shop,st.id)&&!(Expedition.required(shop)&&Expedition.primaryNode(shop)===st.id))continue;Puzzles.trail(c,t,st.x,st.y)}
   const trace=forestTrace(shop,this.forestArea||"clearing");if(trace)Puzzles.trail(c,t,trace.x,trace.y,Night.active(shop)?"#b9c8ff":"#f5d992");
-  const wasReady=this.forestHostReady(q),people=[this.player],host=this.forestArea==="clearing"?this.advanceForestHost(q,dt):null;if(host)people.push(host);people.push(...Night.actors(shop,this.forestArea||"clearing",this.player,dt),...Puzzles.actors(shop,this.forestArea||"clearing"));if(wasReady!==this.forestHostReady(q)){refreshStory();if(drawer==="forestKeeper")renderDrawer(true)}
+  const wasReady=this.forestHostReady(q),people=[this.player],host=this.forestArea==="clearing"?this.advanceForestHost(q,dt):null;if(host)people.push(host);people.push(...Night.actors(shop,this.forestArea||"clearing",this.player,dt),...Puzzles.actors(shop,this.forestArea||"clearing"),...Mission.actors(shop,this.forestArea||"clearing"));if(wasReady!==this.forestHostReady(q)){refreshStory();if(drawer==="forestKeeper")renderDrawer(true)}
   if(this.forestArea==="mist")this.drawOpenGate(c,t,shop);
   Puzzles.ground(c,t,shop,this.forestArea||"clearing");
   Night.ground(c,t,shop,this.forestArea||"clearing");
+  Mission.ground(c,t,shop,this.forestArea||"clearing");
   Ambience.ground(c,t,shop,this.forestArea||"clearing");
   people.sort((a,b)=>a.y-b.y).forEach(p=>p.prop?p.prop(c,t):this.drawSprite(p,p.color||"#517e54",p===this.player,t));
   Ambience.air(c,t,shop,this.forestArea||"clearing");
   Night.draw(c,t,shop,this.forestArea||"clearing",this.player);
+  Mission.draw(c,t,shop,this.forestArea||"clearing",this.player,this);
   if(this.destination){let st=this.currentStations().find(s=>s.id===this.destination);if(st){c.strokeStyle="#e9c882";c.lineWidth=3;c.beginPath();c.ellipse(st.x,st.y+4,30,14,0,0,Math.PI*2);c.stroke()}}
   this.particles=this.particles.filter(p=>t-p.time<p.life);for(const p of this.particles){let f=clamp((t-p.time)/p.life,0,1);c.globalAlpha=1-f;c.fillStyle=p.color;c.strokeStyle="#192316";c.lineWidth=4;c.font="bold 26px AlchText,sans-serif";c.textAlign="center";c.strokeText(p.text,p.x,p.y-80-f*55);c.fillText(p.text,p.x,p.y-80-f*55)}c.globalAlpha=1;
  }
@@ -1903,7 +2030,7 @@ const Campaign=(()=>{
 const estate=()=>Enterprise.state(shop),gardenState=()=>estate().garden;
 const customerCapacity=()=>introActive()||guidedPractice()?1:Enterprise.capacity(shop);
 const rolePower=role=>Enterprise.power(shop,role);
-const storyPause=()=>!!(world?.inForest||drawer==="story"||typeof $("nightCinema")?.hidden==="boolean"&&!$("nightCinema").hidden||typeof $("forestCinema")?.hidden==="boolean"&&!$("forestCinema").hidden||drawer==="visitor"||drawer==="research"||Talk.dialogue());
+const storyPause=()=>!!(world?.inForest||Mission.active(shop)||drawer==="story"||typeof $("nightCinema")?.hidden==="boolean"&&!$("nightCinema").hidden||typeof $("forestCinema")?.hidden==="boolean"&&!$("forestCinema").hidden||drawer==="visitor"||drawer==="research"||Talk.dialogue());
 const customerBreak=()=>storyPause()||estate().paused||!!world?.inCourtyard;
 const targetForDay=rep=>Math.min(5,2+Math.floor(rep/55));
 function toggleCustomerBreak(){if(TRAINING_MODE||introActive()||shop.evening)return false;estate().paused=!estate().paused;if(!estate().paused)shop.spawnTimer=Math.max(shop.spawnTimer,12000);change(estate().paused?"Ladenpause: Neue Kunden, Wartezeiten und Geschäftsuhr pausieren.":"Ladenpause beendet. Willkommen zurück!");return true}
@@ -2012,7 +2139,7 @@ const Celebration=(()=>{
 const storyTestAll=()=>!!s.campaign.testUnlockAll;
 const storyEnabled=()=>!TRAINING_MODE&&!introActive()&&Story.unlocked(shop,TEST_MODE&&s.campaign.testUnlockAll);
 const storyOffer=()=>storyEnabled()?Story.next(shop,TEST_MODE&&s.campaign.testUnlockAll):null;
-const storyCard=()=>{if(!storyEnabled())return "";const q=Story.active(shop)||storyOffer(),a=Story.state(shop).active;return `<article class="story-card"><span class="eyebrow">WALDGESCHICHTEN</span><h3>${q?q.title:Night.active(shop)?.title||Night.offer(shop,storyTestAll())?.title||"Die alte Waldlichtung"}</h3><p>${a?({gather:Expedition.required(shop)?Expedition.active(shop).goal:"Untersuche die Lichtung und sichere die besonderen Zutaten.",brewing:"Das Sonderelixier ist im Kessel.",ready:Story.nextRitual(shop)?"Vollende das Ritual an der Lichtung.":"Berichte "+q.person+" von deiner Arbeit."})[a.stage]:q?"Ein besonderer Brief von "+q.person+" ist angekommen.":Night.active(shop)?Night.active(shop).goal:Night.offer(shop,storyTestAll())?"Eine Nachricht von "+Night.offer(shop,storyTestAll()).person+" ist angekommen.":"Der Wald verändert sich mit deinen Geschichten. Sammle freigeschaltete Zutaten jeden Tag aufs Neue."}</p>${uiButton("story",q?(a?"Sonderauftrag ansehen":"Brief lesen"):"Waldchronik ansehen",false,"block secondary")}</article>`};
+const storyCard=()=>{if(!storyEnabled()||Mission.active(shop))return "";const q=Story.active(shop)||storyOffer(),a=Story.state(shop).active;return `<article class="story-card"><span class="eyebrow">WALDGESCHICHTEN</span><h3>${q?q.title:Night.active(shop)?.title||Night.offer(shop,storyTestAll())?.title||"Die alte Waldlichtung"}</h3><p>${a?({gather:Expedition.required(shop)?Expedition.active(shop).goal:"Untersuche die Lichtung und sichere die besonderen Zutaten.",brewing:"Das Sonderelixier ist im Kessel.",ready:Story.nextRitual(shop)?"Vollende das Ritual an der Lichtung.":"Berichte "+q.person+" von deiner Arbeit."})[a.stage]:q?"Ein besonderer Brief von "+q.person+" ist angekommen.":Night.active(shop)?Night.active(shop).goal:Night.offer(shop,storyTestAll())?"Eine Nachricht von "+Night.offer(shop,storyTestAll()).person+" ist angekommen.":"Der Wald verändert sich mit deinen Geschichten. Sammle freigeschaltete Zutaten jeden Tag aufs Neue."}</p>${uiButton("story",q?(a?"Sonderauftrag ansehen":"Brief lesen"):"Waldchronik ansehen",false,"block secondary")}</article>`};
 function refreshStory(){
  nightAnnounce();
  const enabled=storyEnabled(),q=storyOffer(),x=Story.state(shop);
@@ -2047,13 +2174,14 @@ function storyHTML(){
  if(drawer==="forestKeeper"&&q&&!world.forestHostReady(q))return header+'<p class="story-card">'+q.person+' ist auf dem Weg zur Lichtung. Einen Moment …</p>';
  let main="";
  if(q&&a&&Expedition.required(shop))return header+expeditionHTML(true)+'<details class="story-card"><summary>Der Brief von '+q.person+'</summary>'+storyDialogue(q,q.letter)+'</details>'+storyHarvestHTML();
+ if(Mission.active(shop))return header+MissionUI.card();
  if(q&&!a){main=`<article class="story-card"><h3>${q.title}</h3>${storyDialogue(q,q.letter)}<p class="story-clue">${q.intro}</p><p>Einmalige Rezeptur: <b>${q.recipe}</b></p><p>${rewardText(q.reward)}</p>${storyPrimary("storyaccept:"+q.id,"Auftrag annehmen")}</article>`}
  if(q&&a){
   const atKeeper=near("forestKeeper");
   main=`<article class="story-card"><h3>${q.title}</h3><p class="story-phase">${a.stage==="gather"?"1. Untersuchen & Zutaten sichern":a.stage==="brewing"?"2. Sonderelixier brauen":Story.nextRitual(shop)?"3. Ritual · "+(a.ritual+1)+"/"+q.ritual.length:"4. "+q.person+" berichten"}</p><p><b>${q.recipe}</b> · einmalige Rezeptrolle</p>${a.stage==="gather"?'<p>'+q.intro+'</p>'+storyProgress(q)+uiButton("storyjournal","Fundjournal",false,"block secondary")+`<div class="delivery-item"><span class="symbol">${M[q.raw].icon}</span><div><strong>${M[q.raw].name}</strong><small>${Math.min(q.qty,s.materials[q.raw])}/${q.qty} im Rohstoffvorrat</small></div>${s.materials[q.raw]<q.qty?(Story.gathered(shop)?'<small>Fehlt</small>':uiButton("go:market","Zum Markt",false,"small secondary")):'<span class="order-ready">✓</span>'}</div><p class="story-clue">${q.clue}</p>${storyNextAction(q)}`:a.stage==="brewing"?'<p>Deine Rezeptur arbeitet im Kessel. Hole sie nach Ablauf ab.</p>'+storyPrimary("go:brew","Zum Kessel"): (Story.nextRitual(shop)?'<p>Das Sonderelixier ist bereit. Führe die Schritte an der Lichtung in der richtigen Reihenfolge aus.</p><ol class="ritual-progress">'+q.ritual.map((step,i)=>'<li class="'+(i<a.ritual?"completed":i===a.ritual?"current":"")+'">'+(i<a.ritual?"✓ ":i===a.ritual?"Jetzt: ":"")+step.label+'</li>').join("")+'</ol>'+storyPrimary("go:"+Story.nextRitual(shop).node,"Zum Ritual · "+forestNodeName(Story.nextRitual(shop).node)):'<p>Das Ritual ist vollendet. Erzähle '+q.person+', was geschehen ist.</p>'+(atKeeper&&drawer==="forestKeeper"?storyPrimary("storydeliver:"+q.id,"Mit "+q.person+" sprechen"):storyPrimary("go:forestKeeper","Weiter: "+q.person)))}<details><summary>Der Brief von ${q.person}</summary><p>${q.letter}</p></details><p class="caption">Keine Frist. Die seltenen Zutaten und das Elixier sind ausschließlich für diese Geschichte reserviert.</p></article>`
  }
  if(!q&&!ending)main='<div class="jobbox"><h3>'+ (x.done.length===Story.quests.length?"Die Lichtung ist gerettet":"Ein ruhiger Waldtag")+'</h3><p>'+(x.done.length===Story.quests.length?"Alle drei Erzählungen sind vollendet. Der geheilte Wald liefert neue Zutaten für deinen Laden.":"Der nächste Brief kommt frühestens an Tag "+Story.quests.find(z=>!x.done.includes(z.id)).day+".")+'</p></div>';
- return header+ending+(q&&a?main+nightHTML():nightHTML()+main)+storyHarvestHTML()+(x.done.length?'<h3>Erzählte Geschichten</h3>'+Story.quests.filter(z=>x.done.includes(z.id)).map(z=>row("✓",z.title,z.recipe+" · "+z.person)).join(""):"");
+ return header+ending+(q&&a?main+nightHTML():nightHTML()+main)+storyHarvestHTML()+MissionUI.history()+(x.done.length?'<h3>Erzählte Geschichten</h3>'+Story.quests.filter(z=>x.done.includes(z.id)).map(z=>row("✓",z.title,z.recipe+" · "+z.person)).join(""):"");
 }
 const forestNodeName=id=>Story.nodes[id]?.name||"Waldlaterne";
 function storyHarvestHTML(){const entries=Object.entries(Forest.nodes).filter(([id])=>Forest.available(shop,id));if(!entries.length)return "";return '<section class="story-card"><h3>Waldvorräte heute</h3><p>Diese Zutaten gehören dir. Sie wachsen am nächsten Tag nach.</p>'+entries.map(([id,n])=>'<div class="delivery-item"><span class="symbol">'+M[n.material].icon+'</span><div><strong>'+M[n.material].name+'</strong><small>'+Forest.left(shop,id)+' / '+n.daily+' heute · '+(s.materials[n.material]||0)+' im Vorrat</small></div>'+uiButton("go:"+id,"Hingehen",false,"small secondary")+'</div>').join("")+'</section>'}
@@ -2215,21 +2343,21 @@ function nightNodeHTML(k){
 }
 // Gesprächsszenen: Zeile für Zeile, mit Portrait, jederzeit überspringbar.
 const NightScene=(()=>{
- let lines=[],i=0,title="",outro="",key="";
+ let lines=[],i=0,title="",outro="",key="",own=null;
  const el=id=>$(id);
  function render(){
   const ask=lines[i]?.ask,box=el("nightCinemaChoices");
   if(box){box.hidden=!ask;box.innerHTML=ask?ask.map((o,n)=>'<button type="button" class="btn secondary" data-answer="'+n+'">'+o.say+'</button>').join(""):"";el("nightCinemaClose").hidden=!!ask}
-  const last=i>=lines.length,[who,text]=last?["",outro]:ask?["Du","…"]:lines[i];
+  const last=i>=lines.length,[who,text]=last?["",outro]:ask?lines[i].line||["Du","…"]:lines[i];
   el("nightCinemaTitle").textContent=title;el("nightCinemaName").textContent=who==="???"?"Die andere Stimme":who;el("nightCinemaText").textContent=text;
-  const img=el("nightCinemaFace");img.hidden=!["Mira","???"].includes(who);if(!img.hidden)img.src=Characters.src("Mira");
+  const img=el("nightCinemaFace");img.hidden=!["Mira","???","Dorian","Ilvi"].includes(who);if(!img.hidden)img.src=Characters.face(who==="???"?"Mira":who);
   el("nightCinema").dataset.who=who==="???"?"other":who==="Du"?"you":who?"mira":"story";
   el("nightCinemaClose").textContent=i>=lines.length-(outro?0:1)?"Schließen":"Weiter";
  }
- function close(){const d=el("nightCinema");if(d)d.hidden=true;document.body.classList.remove("scene-open");flushNotices()}
- function choose(n){const o=lines[i]?.ask?.[n];if(!o)return;Night.answer_(shop,key+":"+i,o.trust);save();lines=[...lines.slice(0,i),["Du",o.say.replace(/[„“]/g,"")],...o.reply,...lines.slice(i+1)];render()}
+ function close(){const d=el("nightCinema");if(d)d.hidden=true;document.body.classList.remove("scene-open");const after=own?.done;own=null;flushNotices();after?.()}
+ function choose(n){const o=lines[i]?.ask?.[n];if(!o)return;if(own)own.answer?.(o.id);else Night.answer_(shop,key+":"+i,o.trust);save();const again=o.again?[{...lines[i],ask:lines[i].ask.filter(x=>x!==o)}]:[];lines=[...lines.slice(0,i),["Du",o.say.replace(/[„“]/g,"")],...o.reply,...again,...lines.slice(i+1)];render()}
  function next(){if(lines[i]?.ask)return;i++;if(i>=lines.length+(outro?1:0))close();else render()}
- function show(head,script,end="",id=head){if(!el("nightCinema"))return;title=head;key=id;lines=script.filter((l,n)=>!l.ask||!Night.state(shop).asked.includes(id+":"+n));outro=end;i=0;el("nightCinema").hidden=false;document.body.classList.add("scene-open");Talk.close();render();world?.keys.clear();el("nightCinemaClose")?.focus?.()}
+ function show(head,script,end="",id=head,handlers=null){if(!el("nightCinema"))return;title=head;key=id;own=handlers;lines=script.filter((l,n)=>own||!l.ask||!Night.state(shop).asked.includes(id+":"+n));outro=end;i=0;el("nightCinema").hidden=false;document.body.classList.add("scene-open");Talk.close();render();world?.keys.clear();el("nightCinemaClose")?.focus?.()}
  $("nightCinemaClose")?.addEventListener("click",next);$("nightCinemaSkip")?.addEventListener("click",close);
  $("nightCinemaChoices")?.addEventListener("click",e=>{const b=e.target.closest?.("[data-answer]");if(b){e.stopPropagation?.();choose(Number(b.dataset.answer))}});
  document.addEventListener("keydown",e=>{if($("nightCinema")?.hidden!==false)return;if(e.key==="Escape"){e.preventDefault();close()}else if(e.key==="Enter"||e.key===" "){e.preventDefault();next()}e.stopPropagation?.()},true);
@@ -2315,7 +2443,7 @@ const Gifts=(()=>{
  }
  return {EVERY,fresh,normalize,sale,offer,accept};
 })();
-if(typeof document!=="undefined")document.addEventListener?.("click",e=>{const id=e.target.closest?.("[data-talk]")?.dataset.talk;if(id==="close")Talk.close();else if(id==="gift")Gifts.accept();else if(/^(folk|event)-/.test(id||""))Folk.act(id);else if(id?.startsWith("find-"))Find.act(id.slice(5));else if(id==="reopen"){$("giftChip").hidden=true;Gifts.offer()}else if(e.target.closest?.("#talkBubble"))Talk.stop()});
+if(typeof document!=="undefined")document.addEventListener?.("click",e=>{const id=e.target.closest?.("[data-talk]")?.dataset.talk;if(id==="close")Talk.close();else if(id==="gift")Gifts.accept();else if(/^(folk|event)-/.test(id||""))Folk.act(id);else if(id?.startsWith("find-"))Find.act(id.slice(5));else if(id?.startsWith("mission-"))MissionUI.act(id.slice(8));else if(id==="reopen"){$("giftChip").hidden=true;Gifts.offer()}else if(e.target.closest?.("#talkBubble"))Talk.stop()});
 
 
 // ----- find.js -----
@@ -2506,7 +2634,7 @@ const Folk=(()=>{
   const q=shop.queue.find(x=>x.uid===uid);if(!q?.wish||shop.evening||avail(id)<1||!arrived(uid)||!nearOrder(uid))return false;
   const w=wishOf(q),result=judge(w.want,id),full=customerValue(ITEMS[id]),gold=result==="perfect"?Math.round(full*1.3):result==="fitting"?full:Math.ceil(full/2);
   if(bag(id)>0)changeBag(id,-1);else shop.stock[id]--;
-  shop.queue=shop.queue.filter(x=>x.uid!==uid);s.gold+=gold;amountLedger("income",gold);amountLedger("served",1);s.sold++;s.xp+=5;s.rp+=result==="perfect"?4:2;shop.rep+=result==="perfect"?2:result==="fitting"?1:0;
+  shop.queue=shop.queue.filter(x=>x.uid!==uid);s.gold+=gold;amountLedger("income",gold);amountLedger("served",1);s.sold++;s.xp+=5;s.rp+=result==="perfect"?4:2;shop.rep+=result==="perfect"?has("vase")?3:2:result==="fitting"?1:0;
   shop.served++;shop.daySales++;shop.dayRevenue+=gold;shop.revenue+=gold;shop.dayProductSales[id]=(shop.dayProductSales[id]||0)+1;if(result==="perfect")shop.dayWish=shop.day;
   remember(q.name,id);if(uid===selectedUid){world?.clearCustomer?.();selectedUid=null}closeDrawer();
   world?.particle?.(world.npc?.get(uid)?.x??590,world.npc?.get(uid)?.y??412,"+"+gold+" ◈");window.alchemistPlayEffect?.("sale");
@@ -2587,7 +2715,7 @@ const PEOPLE={
   {wait:3,text:w=>w.choice===0?"T-a-r-e-k. Das habe ich an deinen Türrahmen geschrieben. Und am Hafen habe ich ein Schild gelesen: Die zahlen besser für Fernaufträge. Ich habe dich eingetragen!":"Kein Brief ist mehr falsch gelandet. Der Hafenmeister war so verblüfft, dass er dir jetzt mehr für Fernaufträge zahlt.",gift:w=>{Folk.keep("harbour");if(w.choice===0)Folk.keep("name");return ["▣ Tareks Kontakt: Fernaufträge bringen 10 % mehr Gold"]}}
  ]}
 };
-const KEEPSAKES={bell:"Ilvis Glocke",drawing:"Ilvis Bild",bread:"Yaras Brotkorb",harbour:"Tareks Kontakt",name:"Tareks Name am Türrahmen",cat:"Die graue Katze",glove:"Ein gerahmter Handschuh"};
+const KEEPSAKES={bell:"Ilvis Glocke",drawing:"Ilvis Bild",bread:"Yaras Brotkorb",harbour:"Tareks Kontakt",name:"Tareks Name am Türrahmen",cat:"Die graue Katze",glove:"Ein gerahmter Handschuh",vase:"Die Frostglocke im Topf"};
 const EVENTS=[
  {id:"cat",name:"Die graue Katze",src:"",text:"Eine graue Katze sitzt vor dem Kessel. Sie sieht hinein, als hätte sie dort etwas bestellt.",options:[{label:"Platz am Feuer anbieten",reply:"Sie dreht sich dreimal im Kreis. Beim zweiten Mal tritt sie auf dein Rezeptbuch."},{label:"Die Tür öffnen",reply:"Sie geht. Langsam. Es war ihre Idee, das ist wichtig."}],
   later:[{text:"Die Katze ist zurück. Sie hat eine Maus mitgebracht und legt sich ans Feuer, als hätte sie nie woanders gewohnt.",give:()=>{Folk.keep("cat");return ["♟ Die graue Katze wohnt jetzt bei dir"]}},{text:"Vor der Tür liegt ein Bündel Mondmoos mit kleinen Zahnabdrücken.",give:()=>{s.materials[0]=(s.materials[0]||0)+4;return ["+4 Mondmoos"]}}]},
@@ -2601,8 +2729,10 @@ const EVENTS=[
 ];
 // --- Dorf: Jeder sagt etwas anderes, je nachdem, was gerade passiert ist. ---
 function villageLines(name){
- const done=shop.story?.done||[],night=shop.night?.done||[],rain=Ambience.rainy(shop),a=shop.story?.active,L=[],add=(ok,t)=>{if(ok)L.push(t)};
+ const ilvi=Mission.done(shop)?shop.mission.flower:null,done=shop.story?.done||[],night=shop.night?.done||[],rain=Ambience.rainy(shop),a=shop.story?.active,L=[],add=(ok,t)=>{if(ok)L.push(t)};
  if(name==="Mira"){
+  add(ilvi==="whole","Im Glockenhain ist es jetzt so still, dass ich dort niesen musste. Nur damit etwas passiert.");
+  add(ilvi==="blossom","Im Glockenhain läutet eine Blume. Ich läute nicht zurück. Ich nicke.");
   add(night.length>=3,"Ich zähle nur noch Tage, die schön waren. Heute zählt.");
   add(night.length===1||night.length===2,"Sag niemandem, dass ich nachts Licht brauche. Ich sage es nur dir, weil du auch welches brauchst.");
   add(a?.id==="lantern","Die Laterne? Geh nur. Ich warte hier. Ich warte gern. Es ist nur … geh bald.");
@@ -2625,6 +2755,7 @@ function villageLines(name){
   add(true,"Nebelkristall schmeckt nach Metall. Frag nicht, warum ich das weiß.");
  }
  if(name==="Nahla"){
+  add(!!ilvi,"Dorian hat bei mir gekauft und nur einmal gezählt. Einmal! Ich habe ihm vor Schreck Rabatt gegeben.");
   add(rain,"Kundschaft? Bei dem Wetter? Dann verkaufe ich heute eben Regen. Der ist frisch.");
   add(gardenState().built,"Du baust selbst an? Gut. Dann kaufst du bei mir nur noch, was sich nicht gießen lässt.");
   add(shop.day%2===0,"Glutstein immer unten in die Tasche. Oben brennt er dir ein Loch in die Laune.");
@@ -2633,6 +2764,7 @@ function villageLines(name){
   add(Folk.has("bread"),"Yara hat wieder gelacht. Beim Backen! Man hört es bis hierher.");
  }
  if(name==="Bran"){
+  add(!!ilvi,"Dorian wollte ein Schloss für Ilvis Tür. Dann hat er es umgetauscht. Gegen ein Fenster, das leichter aufgeht.");
   add(villageState().annex>0,"Das Lagerhaus hält. Wenn es knarrt, ist es zufrieden.");
   add(shop.rep>=8&&!villageState().annex,"Du brauchst Platz. Ich sehe das an deinem Rucksack. Komm abends, dann reden wir.");
   add(rain,"Regen zeigt jedes Loch im Dach. Ehrlichster Lehrling, den ich je hatte.");
@@ -2645,10 +2777,188 @@ function villageLines(name){
 function villageTalk(name){const L=villageLines(name),f=Folk.state(),i=f.said[name]||0;f.said[name]=i+1;const t=L[i%L.length];Talk.say(name,"assets/characters/"+name.toLowerCase()+".webp",t,{actions:[{id:"close",label:"Bis dann"}]});save();return t}
 
 
+// ----- mission-ui.js -----
+"use strict";
+// Missionstag mit Ilvi: Gespräche, Treffpunkte in der Welt, Kessel-Fenster, Folgen.
+const MissionUI=(()=>{
+ const st=()=>Mission.state(shop);
+ // Dorian kommt erst, wenn seine eigene Geschichte erzählt ist, und nie mitten in eine andere.
+ const waiting=()=>!TRAINING_MODE&&!guidedPractice()&&storyEnabled()&&!Mission.stage(shop)&&!shop.evening&&Folk.person("dorian").step>=6&&shop.day>=Folk.person("dorian").next&&Story.state(shop).done.includes("lantern")&&!Story.active(shop)&&!Night.active(shop)&&!Find.rain();
+ const inShop=()=>!!world&&!world.inCourtyard&&!world.childScene();
+ const area=()=>world?.inForest?world.forestArea||"clearing":null;
+ let father=null,child=null,arrivedOnce=false,entered=false,pending=null,ghostChild=false;
+
+ // ---------- Gespräche ----------
+ const why=()=>({0:["Dorian","Ich habe ihr die Wahrheit gesagt, wie du wolltest: Es klingelt aus dem Wald. Da ist sie nachsehen gegangen."],1:["Dorian","Es ist der Wind, habe ich gesagt, wie du wolltest. Da ist sie losgegangen, um den Wind zu fragen."]})[Folk.person("dorian").choice]||["Dorian","Sie wollte wissen, wer da klingelt."];
+ function meet(){
+  if(!waiting())return false;entered=true;
+  NightScene.show("Dorian zählt nicht",[
+   ["","Dorian steht an einem Lager aus Stroh. Unter der roten Decke liegt ein Kind. Es trägt nur einen Fäustling."],
+   ["Dorian","Eins."],["Dorian","…"],["Dorian","Ich komme nicht bis zwei."],
+   ["Dorian","Ilvi war heute Nacht im Wald. Um fünf stand sie wieder in der Küche und hat geschlafen. Im Stehen."],why(),
+   ["Dorian","Ihre Hände sind kalt wie Schlüssel. Und sie summt. Immer dasselbe: erst hoch, dann tief, dann in der Mitte."],
+   ["Dorian","Meine Großmutter nannte das Frostschlaf. Dagegen hilft die Blume, die einen hineingesungen hat. Eine Frostglocke. Und etwas Warmes dazu."],
+   ["Dorian","Ich würde selbst gehen. Aber ich zähle die Bäume, und der Wald zählt zurück."],
+   {line:["Dorian","Hilfst du ihr?"],ask:[{say:"Bleib bei ihr. Ich gehe sofort.",id:"go",reply:[["Dorian","Gut. Ich halte ihre Hand. Die eine. Die andere sucht noch ihren Fäustling."]]},{say:"Ich brauche noch einen Moment.",id:"wait",reply:[["Dorian","Natürlich. Ich warte. Ich warte genau hier."]]}]}
+  ],"","ilvi-meet",{answer:id=>{if(id==="go"&&Mission.start(shop,Folk.person("dorian").choice)){log("Ilvi schläft. Du suchst im Wald eine Frostglocke.");save()}},done:()=>{if(Mission.searching(shop)){toast("Die Zeit im Laden steht still, bis Ilvi aufwacht.");updateHUD();save()}}});return true;
+ }
+ function mitten(){
+  NightScene.show("Ein roter Fäustling",[["","Steif gefroren. Innen steckt ein Zettel in Kinderschrift."],["Ilvis Zettel","Falls ich mich verlaufe: Sieben klingeln. Eine hört zu. Die will ich Papa zeigen."],["Du","Die Spuren führen zum Nebelpfad. Kleine Schritte."],["Du","Und daneben noch welche. Gleich groß. Aber erst seit eben."]],"","ilvi-note",{done:()=>{if(Mission.read(shop)){change("Fund: Ilvis Fäustling");refresh()}}});
+ }
+ function stalk(id){
+  const r=Mission.ring(shop,id);if(!r)return;Mission.strike(id);window.alchemistPlayEffect?.("klang-"+id);const spot=Mission.STALKS.find(s=>s.id===id);world.particle(spot.x,spot.y-spot.h+60,"♪",r==="wrong"?"#8fc6ea":"#ffe08a");save();
+  if(r==="wrong")toast(["Das war nicht Ilvis Lied. Der Nebel fängt noch einmal an zu zählen.","Kleine Glocken singen hoch, große singen tief.","Ilvi summt: erst hoch, dann tief, dann in der Mitte."][Math.min(2,st().tuneWrong-1)]);
+  if(r==="open"){refresh();setTimeout(()=>{window.alchemistPlayEffect?.("solve");NightScene.show("Der Nebel geht auf",[["","Die drei Halme klingen nach. Zwischen den Stämmen teilt sich der Nebel wie ein Vorhang."],["","Etwas summt mit. Es kennt einen Ton mehr als Ilvi."]],"Links ist ein Weg frei, den es gestern nicht gab.","ilvi-open",{done:refresh})},700)}
+ }
+ function flower(i){
+  const r=Mission.touch(shop,i);if(!r)return;
+  if(r==="broken"){window.alchemistPlayEffect?.("wrong");world.particle(...Mission.BELLS[i],"Klirr","#bfe6f7");toast(["Reif rieselt über deine Finger. Diese hat geläutet.","Auf Ilvis Zettel steht: Sieben klingeln. Eine hört zu.","Bleib stehen und schau. Eine bewegt sich nie."][Math.min(2,st().wrong-1)]);save();return}
+  NightScene.show("Die achte Blume",[["","Diese läutet nicht. Sie hat dir den Kopf zugedreht."],["","Im Eis der größten Blüte ist ein kleiner Finger abgedrückt. Ilvi hat sie angefasst. Mehr nicht."],["Du","Mit der Wurzel wäre sie stark. Aber dann läutet hier nie wieder etwas."],["Du","Eine einzelne Blüte wäre schwach. Der Rest bliebe stehen."],
+   {line:["Du","Ganz? Oder nur ein Stück?"],ask:[{say:"Die ganze Blume ausgraben",id:"whole",reply:[["","Es knackt wie ein zugefrorener See. Dann ist der Wald still. Auch das, was gezählt hat, hört auf."],["Du","Nach Hause. Schnell."]]},{say:"Nur eine Blüte abschneiden",id:"blossom",reply:[["","Die Blüte löst sich fast von selbst. Sie ist so leicht, dass du nachsiehst, ob sie noch da ist."],["","Hinter dir läutet es einmal. Es klingt wie „Bitte“."]]}]}
+  ],"","ilvi-flower",{answer:id=>{if(Mission.take(shop,id)){log(id==="whole"?"Du hast die ganze Frostglocke ausgegraben.":"Du hast eine einzelne Frostblüte genommen.");save()}},done:()=>{if(st().flower){change("Frostglocke gefunden. Zurück zum Kessel!",null,null,true);refresh()}}});
+ }
+ function grove(){st().counted=true;save();NightScene.show("Winter, nur hier",[["","Eine Senke, die auf keiner Karte steht. Im Eis steckt eine Glocke, groß wie ein Haus. Sie hat einen Sprung."],["","Um sie herum stehen Blumen aus Reif. Sie läuten reihum, als hätten sie es von ihr gelernt."],["Du","Sieben."],["Du","…"],["Du","Acht."]],"","ilvi-grove")}
+ function hand(){
+  if(Mission.stage(shop)!=="ready")return false;const again=n=>[["Dorian",n],["","Ilvi summt weiter. Hoch. Tief. In der Mitte."]];const m=st();
+  NightScene.show("Heimweg",[["Dorian","Du bist da. Ich habe nicht gezählt, wie lange."],["Dorian","Wie viel gebe ich ihr? Auf Großmutters Zettel steht nur: So viele Tropfen, wie das Kind Töne summt."],
+   {line:["Dorian","Also. Wie viele?"],ask:[{say:"Einen Tropfen",id:"no",again:true,reply:again("Einen. Hm. Sie schläft weiter. Hör noch einmal hin.")},{say:"Zwei Tropfen",id:"no",again:true,reply:again("Zwei. Das wäre meine Zahl. Aber es ist nicht ihre.")},{say:"Drei Tropfen",id:"yes",reply:[
+    ["Dorian","Eins."],["Dorian","Zwei."],["Dorian","Drei."],["","Er zählt nicht noch einmal nach."],
+    ["Ilvi","Papa? Deine Hand ist ganz heiß."],["Dorian","Deine ist kalt. Das ist der Unterschied. Der geht weg."],
+    ...(m.choice===0?[["Ilvi","Du hast mir die Wahrheit gesagt. Da dachte ich, ich bin groß genug dafür."],["Ilvi","Fast."]]:m.choice===1?[["Ilvi","Es war nicht der Wind. Ich habe ihn gefragt."],["Dorian","Nein. Es war nicht der Wind. Das hätte ich dir selbst sagen sollen."]]:[]),
+    m.flower==="whole"?["Ilvi","Es ist so still draußen. Habt ihr das Klingeln ausgemacht?"]:["Ilvi","Sie läutet noch. Ganz weit weg. Aber jetzt klingt sie nicht mehr allein."],
+    ["Dorian","Nach Hause. Du gehst. Ich trage dich trotzdem."]]}]}
+  ],"","ilvi-hand",{answer:id=>{if(id!=="yes")return;const w=Mission.heal(shop);if(!w)return;s.gold+=w.gold;amountLedger("income",w.gold);s.rp+=w.rp;s.xp+=w.xp;shop.rep+=w.rep;father={...Mission.WATCH,dir:"south",moving:false,name:"Dorian",guest:true,path:[],color:"#6d5a3a"};child={x:Mission.BED[0]-90,y:Mission.BED[1]+20,dir:"south",moving:false,name:"Ilvi",guest:true,path:[],color:"#7c2f35"};ghostChild=true;save()},done:()=>{if(Mission.done(shop)&&!st().thanked){st().thanked=true;change("Ilvi ist wach · "+rewardText(Mission.REWARD),null,null,true);window.alchemistPlayCelebration?.();refresh()}}});return true;
+ }
+ function visit(){
+  if(!Mission.visiting(shop))return false;const m=st(),whole=m.flower==="whole",n=m.visits;Mission.visited(shop);const list=[];
+  if(whole){Folk.keep("vase");list.push("♢ Die Frostglocke steht jetzt auf deiner Theke. Sie läutet, wenn jemand ein Anliegen hat: +1 Ruf, wenn du genau das Richtige findest.")}
+  else{const i=0,qty=Math.min(4,plantRoom(i));if(qty){s.materials[i]=(s.materials[i]||0)+qty;list.push(M[i].icon+" "+qty+" × "+M[i].name)}const g=1;s.materials[g]=(s.materials[g]||0)+3;list.push(M[g].icon+" 3 × "+M[g].name)}
+  const text=whole?"Papa sagt, ich darf her, wenn es hell ist. Draußen klingelt nichts mehr. Ich schlafe gut. Fast zu gut. Stell die Blume auf die Theke, ja? Dann hat sie wieder jemanden zum Zuhören.":n===0?"Ich war noch einmal da. Mit Papa an der Hand, am Tag. Sie ist gewachsen! Wer sie stehen lässt, dem legt sie etwas hin. Das hier lag für dich da.":["Heute hat sie zweimal geläutet. Papa hat mitgezählt. Einmal. Das hier ist für dich.","Neben ihr wächst eine kleine. Die übt noch. Ich habe dir etwas mitgebracht."][n%2];
+  Talk.say("Ilvi",Characters.face("Ilvi"),text,{list,actions:[{id:"close",label:"Danke, Ilvi"}]});updateHUD();save();return true;
+ }
+
+ // ---------- Welt ----------
+ // Dorian und Ilvi gehen wirklich durch den Laden.
+ function actors(w,dt){
+  const out=[],bedOn=arrivedOnce||Mission.active(shop);
+  if(waiting()||Mission.active(shop)){
+   if(!father){father=Mission.active(shop)?{...Mission.WATCH}:{...Mission.DOORSTEP};Object.assign(father,{dir:"north",moving:false,color:"#6d5a3a",name:"Dorian",guest:true,path:[]})}
+   w.walkNpc(father,Mission.WATCH,dt);if(dist(father,Mission.WATCH)<9){arrivedOnce=true;father.dir="east"}out.push(father);
+   if(bedOn)out.push({y:Mission.BED[1]-20,x:Mission.BED[0],prop:(c,t)=>Mission.bed(c,t)});
+  }else{
+   arrivedOnce=false;
+   // Erst wenn das Gespräch zu Ende ist, gehen beide.
+   if(father&&ghostChild&&sceneOpen())return [father,child].filter(Boolean);
+   if(father){w.walkNpc(father,Mission.DOORSTEP,dt);if(dist(father,Mission.DOORSTEP)<9)father=null;else out.push(father)}
+   if(ghostChild&&child){w.walkNpc(child,Mission.DOORSTEP,dt);if(dist(child,Mission.DOORSTEP)<9){child=null;ghostChild=false}else out.push(child)}
+   else if(Mission.visiting(shop)&&!shop.evening){if(!child)child={...Mission.DOORSTEP,dir:"north",moving:true,color:"#7c2f35",name:"Ilvi",guest:true,path:[]};w.walkNpc(child,{x:1210,y:700},dt);out.push(child)}
+   else if(child){ghostChild=true;out.push(child)}
+  }
+  return out;
+ }
+ // Anfassbare Dinge: Kennung, Ort, Größe, Beschriftung für Vorleser.
+ function spots(){
+  const a=area(),out=[],m=shop.mission;
+  if(inShop()){
+   if(waiting()&&father&&arrivedOnce)out.push({id:"meet",x:father.x,y:father.y,w:90,h:124,label:"Dorian ansprechen",run:meet},{id:"bed",x:Mission.BED[0],y:Mission.BED[1],w:170,h:92,label:"Nach Ilvi sehen",run:meet});
+   if(Mission.active(shop))out.push({id:"bed",x:Mission.BED[0],y:Mission.BED[1],w:170,h:92,label:"Nach Ilvi sehen",run:look},{id:"meet",x:father?.x??Mission.WATCH.x,y:father?.y??Mission.WATCH.y,w:90,h:124,label:"Dorian ansprechen",run:look});
+   if(Mission.visiting(shop)&&child&&!ghostChild&&!father)out.push({id:"visit",x:child.x,y:child.y,w:90,h:110,label:"Ilvi ansprechen",run:visit});
+  }else if(a&&Mission.searching(shop)){
+   if(a==="clearing"&&!m.note)out.push({id:"note",x:Mission.MITTEN[0],y:Mission.MITTEN[1]+12,w:90,h:80,label:"Roten Fäustling aufheben",run:mitten});
+   if(a==="mist"&&!m.open)for(const s of Mission.STALKS)out.push({id:"stalk-"+s.id,x:s.x,y:s.y+6,w:100,h:s.h+10,label:({hoch:"Kleinen",mittel:"Mittleren",tief:"Großen"})[s.id]+" Klanghalm anschlagen",run:()=>stalk(s.id)});
+   if(a==="frost"&&m.open)for(const i of Mission.bells(shop))out.push({id:"bell-"+i,x:Mission.BELLS[i][0],y:Mission.BELLS[i][1]+6,w:104,h:126,label:"Frostglocke "+(i+1)+" berühren",run:()=>flower(i)});
+  }
+  return out;
+ }
+ function look(){
+  const k=Mission.stage(shop);if(k==="ready")return hand();
+  Talk.say("Dorian",Characters.src("Dorian"),k==="forest"?"Sie summt noch. Erst hoch, dann tief, dann in der Mitte. Beeil dich, aber zähl nicht laut.":k==="home"?"Du hast sie! Der Kessel ist warm. Ich habe ihn angesehen, bis er warm war.":"Es riecht nach Schnee und nach Ofen. Gleich, Ilvi.",{ms:6000});return true;
+ }
+ const RANGE=150,close=p=>Math.hypot(world.player.x-p.x,world.player.y-(p.y+10))<=RANGE;
+ function touch(id){const p=spots().find(s=>s.id===id);if(!p||sceneOpen())return false;closeDrawer();if(close(p)){pending=null;world.cancelRoute();p.run();return true}world.moveTo({x:p.x+(p.x>1200?-120:0),y:p.y+40});pending={id,until:Date.now()+9000};return true}
+ // Taste E und der Knopf „Interagieren“ greifen nach dem nächsten Fundstück.
+ function use(){if(sceneOpen()||!shop.mission&&!waiting())return false;const near=spots().filter(close).sort((a,b)=>Math.hypot(a.x-world.player.x,a.y-world.player.y)-Math.hypot(b.x-world.player.x,b.y-world.player.y))[0];if(!near)return false;const st=world.near();if(st&&st.d<Math.hypot(near.x-world.player.x,near.y-world.player.y))return false;return touch(near.id)}
+ const nodes=new Map();
+ function watch(){
+  if(TRAINING_MODE||!world||typeof document.createElement!=="function")return;
+  const open=!sceneOpen()&&!drawer,list=open?spots():[],host=$("world");
+  for(const [id,n] of nodes)if(!list.some(p=>p.id===id))n.hidden=true;
+  for(const p of list){let n=nodes.get(p.id);if(!n){n=document.createElement("button");n.type="button";n.className="missionHit";n.addEventListener("pointerdown",e=>e.stopPropagation());n.addEventListener("click",e=>{e.stopPropagation();touch(p.id)});host?.appendChild(n);nodes.set(p.id,n)}
+   n.hidden=false;n.setAttribute("aria-label",p.label);Object.assign(n.style,{left:p.x+"px",top:p.y+"px",width:p.w+"px",height:p.h+"px"})}
+  if(pending&&!sceneOpen()){const p=spots().find(s=>s.id===pending.id);if(!p||Date.now()>pending.until)pending=null;else if(close(p)){pending=null;world.cancelRoute();p.run();return}}
+  if(waiting()&&arrivedOnce&&!entered&&open&&inShop()&&!Talk.current){entered=true;Talk.say("Dorian",Characters.src("Dorian"),"Bitte. Es ist Ilvi.",{actions:[{id:"mission-meet",label:"Was ist passiert?"}]})}
+  if(Mission.searching(shop)&&area()==="frost"&&st().open&&!st().counted&&!sceneOpen())grove();
+  if(!spin&&drawer==="brew"&&$("stirSpoon")&&typeof requestAnimationFrame==="function")turn();
+  let chip=$("missionChip");if(!chip){chip=document.createElement("button");chip.id="missionChip";chip.type="button";chip.className="btn gift-chip mission-chip";chip.dataset.talk="mission-chip";document.body.appendChild(chip)}
+  const text=chipText();chip.hidden=!text||!open||!!Talk.current;if(text&&chip.textContent!==text)chip.textContent=text;
+ }
+ function chipText(){
+  const k=Mission.stage(shop);if(inShop()&&waiting()&&arrivedOnce)return "Dorian braucht dich";if(inShop()&&Mission.visiting(shop)&&child&&!ghostChild&&!father)return "Ilvi ist da";
+  if(k==="forest")return world?.inForest?goal():"Zu Ilvis Spuren im Wald";if(k==="home")return "Frostglocke zum Kessel bringen";if(k==="ready")return "Zu Ilvi und Dorian";if(k==="brewing"&&shop.devices.brew?.end<=Date.now())return "„Heimweg“ abholen";return "";
+ }
+ const goal=()=>{const m=st();return !m.note?"Suche Ilvis Spuren":!m.open?area()==="mist"?"Spiele Ilvis Lied":"Folge den Spuren zum Nebelpfad":!m.counted?"Geh durch den offenen Nebel":"Finde die stille Blume"};
+ // Hilfe nur auf Wunsch, in drei Stufen.
+ function helpText(){
+  const m=st(),n=m.help,list=!m.note?["Auf der Lichtung liegt etwas Rotes.","Sie kam vom unteren Weg. Geh ein Stück nach links oben.","Der Fäustling liegt links von der Mitte. Tippe ihn an."]:!m.open?["Auf dem Nebelpfad stehen drei Halme. Ilvi hat ihr Lied hier gelernt.","Sie summt: erst hoch, dann tief, dann in der Mitte. Kleine Glocken klingen hoch.","Tippe zuerst den kleinsten Halm an, dann den größten, dann den mittleren."]:!m.counted?["Der Nebel ist an einer Stelle aufgegangen.","Auf dem Nebelpfad, ganz links. Folge den Leuchtkäfern.","Nimm auf dem Nebelpfad den Weg zum Glockenhain."]:["Sieben klingeln. Eine hört zu.","Schau eine Weile, ohne dich zu bewegen. Sieben Blumen schwingen reihum.","Such die Blume, um die nie ein Klang aufsteigt. "+(Mission.BELLS[m.silent][0]<768?"Sie steht links.":"Sie steht rechts.")];
+  m.help=Math.min(3,n+1);save();return list[Math.min(2,n)];
+ }
+ function act(id){
+  if(id==="meet"){Talk.close();touch("meet");return}
+  if(id==="chip"){const k=Mission.stage(shop);if(waiting())touch("meet");else if(k==="ready"){if(inShop())touch("bed");else world.goto("counter")}else if(k==="home"||k==="brewing")world.goto("brew");else if(k==="forest"){if(world.inForest)toast(helpText());else world.goto("forest")}else if(Mission.visiting(shop))touch("visit");return}
+  if(id==="help"){toast(helpText());return}
+  if(k_(id,"pick")||k_(id,"tone")||id==="brew"||id==="stir")kettle(id);
+ }
+ const k_=(id,p)=>id.startsWith(p+"-");
+ function refresh(){if(world){world.renderStations();refreshStory()}updateHUD();save()}
+
+ // ---------- Kessel ----------
+ function brewHTML(){
+  const m=shop.mission;if(m?.stage==="brewing")return stirHTML(m);if(m?.stage!=="home")return "";const whole=m.flower==="whole",b=(id,txt,on)=>'<button type="button" class="btn small'+(on?"":" secondary")+'" data-talk="mission-'+id+'">'+txt+(on?" ✓":"")+'</button>';
+  const busy=!!shop.devices.brew;
+  return '<div class="story-card story-brew"><span class="eyebrow">FÜR ILVI · NUR EINMAL</span><h3>Heimweg</h3><p>'+(whole?"Die ganze Frostglocke läutet so laut, dass die Flaschen zittern.":"Die einzelne Frostblüte ist kaum zu hören. Du hältst den Atem an.")+'</p>'
+   +'<h4>Was kommt dazu?</h4><div class="segmented">'+Object.entries(Mission.MIX).map(([k,v])=>b("pick-"+k,v.icon+" "+v.name+" · "+v.info,m.mix===k)).join("")+'</div>'
+   +'<h4>Wie soll der Kessel klingen?</h4><div class="segmented">'+modes.map(k=>b("tone-"+k,k,m.mode===k)).join("")+'</div>'
+   +(m.hint?'<p class="experiment-risk" role="status">'+(m.hint==="mix"?(m.mix==="moss"?"Noch mehr Schlaf hilft ihr nicht. Ihre Hände sind kalt.":"Klar wäre ihr Kopf dann. Ihre Hände blieben kalt."):whole?"Die Blume dröhnt im Kessel. Sie braucht etwas, das sie leiser macht.":"Die Blüte ist noch immer kaum zu hören. Sie braucht einen Stoß.")+' Es wurde nichts verbraucht.</p>':"")
+   +'<p class="caption">Eine Prise reicht. Dein Vorrat bleibt unberührt.</p>'
+   +'<button type="button" class="btn block" data-talk="mission-brew"'+(busy||!m.mix||!m.mode?" disabled":"")+'>'+(busy?"Der Kessel ist noch belegt":!m.mix||!m.mode?"Wähle Zutat und Klang":"„Heimweg“ brauen")+'</button></div>';
+ }
+ // Das Rühren ersetzt das Warten: drei Töne, drei Treffer.
+ function stirHTML(m){
+  if(m.stir>=3||(shop.devices.brew?.end||0)<=Date.now())return "";const id=Mission.MELODY[m.stir],y=k=>(100-Mission.TARGET[k]*100)+"%";
+  return '<div class="story-card stir-card"><span class="eyebrow">FÜR ILVI</span><h3>Rühre ihr Lied in den Kessel</h3><p>Erst hoch, dann tief, dann in der Mitte. Rühre, wenn der Löffel auf dem Ton steht.</p><div class="stir-row"><div class="stir-track" aria-hidden="true"><i class="stir-goal" style="top:'+y(id)+'"></i><b id="stirSpoon"></b></div><ol class="stir-notes">'+Mission.MELODY.map((k,i)=>'<li class="'+(i<m.stir?"done":i===m.stir?"now":"")+'">'+(i<m.stir?"✓ ":"♪ ")+({hoch:"Hoch",tief:"Tief",mittel:"In der Mitte"})[k]+'</li>').join("")+'</ol></div><button type="button" class="btn block" data-talk="mission-stir">Rühren</button><p class="caption">Jeder Treffer spart Zeit. Du kannst auch einfach warten.</p></div>';
+ }
+ let spin=0;
+ function turn(){const n=$("stirSpoon");if(!n||drawer!=="brew"){spin=0;return}n.style.top=(100-Mission.spoon(performance.now())*100)+"%";spin=requestAnimationFrame(turn)}
+ function stir(){
+  const d=shop.devices.brew;if(!d||d.questId!=="ilvi")return;const r=Mission.stir(shop,Mission.spoon(performance.now()));if(!r)return;
+  if(r==="miss"){window.alchemistPlayEffect?.("wrong");world.particle(762,240,"…","#bfae8b");return}
+  window.alchemistPlayEffect?.("klang-"+r);world.particle(762,250,"♪","#ffe08a");d.end=st().stir>=3?Date.now():Math.max(Date.now()+3000,d.end-Mission.DURATION*.3);save();renderDrawer(true);
+ }
+ function kettle(id){
+  if(drawer!=="brew"||!near("brew"))return;if(id==="stir"){stir();return}
+  if(k_(id,"pick"))Mission.pick(shop,id.slice(5));else if(k_(id,"tone"))Mission.tone(shop,id.slice(5));
+  else{if(shop.devices.brew)return;const r=Mission.brew(shop);if(r==="ok"){const now=Date.now();shop.devices.brew={kind:"quest",id:-1,questId:"ilvi",start:now,end:now+Mission.DURATION,q:1,yield:0,reservedSpace:0,mode:st().mode};change("„Heimweg“ wird gebraut","brew","⚗ Start");document.querySelector(".stir-card")?.scrollIntoView?.({block:"start"});return}if(r)window.alchemistPlayEffect?.("wrong")}
+  save();renderDrawer(true);
+ }
+ function collect(){if(!Mission.finish(shop))return false;shop.devices.brew=null;change("„Heimweg“ ist fertig. Bring es Ilvi.","brew","✦",true);closeDrawer();return true}
+
+ // ---------- Übersicht ----------
+ function card(){
+  const k=Mission.stage(shop);if(!Mission.active(shop))return waiting()?'<article class="story-card"><span class="eyebrow">JEMAND BRAUCHT DICH</span><h3>Dorian und Ilvi</h3><p>Dorian wartet im Laden. Es ist etwas mit seiner Tochter.</p></article>':"";
+  const m=st(),text={forest:goal()+".",home:"Du hast "+(m.flower==="whole"?"die ganze Frostglocke":"eine Frostblüte")+". Braue daraus am Kessel etwas, das Ilvi wärmt.",brewing:"„Heimweg“ ist im Kessel.",ready:"„Heimweg“ ist fertig. Bring es zu Ilvi."}[k];
+  return '<article class="story-card"><span class="eyebrow">ILVI SCHLÄFT</span><h3>Die Frostglocke</h3><p>'+text+'</p>'+(m.note?'<p class="story-clue">Ilvis Zettel: Sieben klingeln. Eine hört zu.</p>':"")+(k==="forest"?'<p class="story-clue">Ilvi summt: erst hoch, dann tief, dann in der Mitte.</p>'+(world?.inForest?'<button type="button" class="btn block secondary" data-talk="mission-help">'+["Ich brauche eine Andeutung","Etwas genauer","Zeig es mir","Noch einmal"][m.help]+'</button>':uiButton("go:forest","Zum Wald",false,"block")):k==="ready"?'<button type="button" class="btn block" data-talk="mission-chip">Zu Ilvi</button>':uiButton("go:brew","Zum Kessel",false,"block"))+'<p class="caption">Keine Frist. Die Zeit im Laden steht still.</p></article>';
+ }
+ const history=()=>{const m=shop.mission;if(!Mission.done(shop))return "";return '<h3>Missionstage</h3>'+row("♢","Ilvi und die Frostglocke","Tag "+m.doneDay+" · "+(m.flower==="whole"?"Du hast die ganze Blume ausgegraben. Der Wald ist dort still geworden.":"Du hast eine Blüte genommen. Die Blume läutet weiter."))};
+ // Testmodus: Voraussetzungen herstellen und Dorian hereinschicken.
+ function test(){if(!TEST_MODE)return false;s.onboarding.step=INTRO_COUNT;const w=Folk.person("dorian");w.step=6;w.next=0;w.choice??=0;if(!shop.story.done.includes("lantern"))shop.story.done.push("lantern");shop.story.active=null;shop.night.active=null;if(shop.devices.brew?.kind==="quest")shop.devices.brew=null;if(!s.campaign.seeds.includes(2))s.campaign.seeds.push(2);shop.day=Math.max(12,shop.day);shop.evening=false;shop.mission=Mission.fresh();father=child=null;arrivedOnce=entered=ghostChild=false;closeDrawer();if(world.childScene()||world.inCourtyard)world.goto("return");updateHUD();save();return true}
+ return {waiting,meet,actors,spots,touch,use,watch,act,brewHTML,collect,card,history,test,visit,hand,goal,helpText,get father(){return father},get child(){return child}};
+})();
+
+
 // ----- savegame.js -----
 "use strict";
 // Spielstand anlegen, laden, umziehen.
-const freshShop=()=>({version:2,supplyVersion:1,resourceVersion:2,enterprise:{...Enterprise.fresh(),traffic:NEW_TRAFFIC},village:Village.fresh(),story:Story.fresh(),forest:Forest.fresh(),night:Night.fresh(),gifts:Gifts.fresh(),rep:0,served:0,missed:0,milestones:[],revenue:0,stock:Array(ITEMS.length).fill(0),special:Array(SPECIAL.length).fill(0),discovered:[],up:{},devices:{brew:null,refine:null},queue:[],customerIndex:0,position:{...PLAYER_START},activeMs:0,day:1,daySales:0,dayRevenue:0,dayTarget:2,dayGoal:{kind:"customers"},dayProductSales:Array(ITEMS.length).fill(0),patienceVersion:2,dayRewarded:false,dayElapsed:0,evening:false,dayHistory:[],crates:{},lastRestock:0,lastAutoBrew:Date.now(),lastClerk:0,spawnTimer:0,first:true,resonanceVerified:[],resonanceHints:{},byproducts:{slag:0,odd:0},failedExperiments:0,failedMixes:{},dailyLimits:null,unpaidStaff:[],unpaidNext:[],wageStatement:[],ledger:{},dayLost:0});
+const freshShop=()=>({version:2,supplyVersion:1,resourceVersion:2,enterprise:{...Enterprise.fresh(),traffic:NEW_TRAFFIC},village:Village.fresh(),story:Story.fresh(),forest:Forest.fresh(),night:Night.fresh(),mission:Mission.fresh(),gifts:Gifts.fresh(),rep:0,served:0,missed:0,milestones:[],revenue:0,stock:Array(ITEMS.length).fill(0),special:Array(SPECIAL.length).fill(0),discovered:[],up:{},devices:{brew:null,refine:null},queue:[],customerIndex:0,position:{...PLAYER_START},activeMs:0,day:1,daySales:0,dayRevenue:0,dayTarget:2,dayGoal:{kind:"customers"},dayProductSales:Array(ITEMS.length).fill(0),patienceVersion:2,dayRewarded:false,dayElapsed:0,evening:false,dayHistory:[],crates:{},lastRestock:0,lastAutoBrew:Date.now(),lastClerk:0,spawnTimer:0,first:true,resonanceVerified:[],resonanceHints:{},byproducts:{slag:0,odd:0},failedExperiments:0,failedMixes:{},dailyLimits:null,unpaidStaff:[],unpaidNext:[],wageStatement:[],ledger:{},dayLost:0});
 const initial=()=>({version:1,gold:100,rp:0,xp:0,materials:[5,5,0,0,0,0,0,0,0,0,0],potions:Array(ITEMS.length).fill(0),known:[],up:{},selection:[],mode:"Fluss",job:null,last:null,lastGather:0,lastAuto:Date.now(),lastAt:Date.now(),logs:[],contracts:0,autoRecipe:null,autoLimits:{},lastBrew:null,brewBatch:1,experiments:0,sold:0,shop:freshShop(),campaign:Campaign.initial({}),tutorial:TRAINING_MODE?{step:0}:null,onboarding:TRAINING_MODE?null:newOnboarding()});
 function padded(arr,len){return Array.from({length:len},(_,i)=>Math.max(0,Number(arr?.[i])||0))}
 function snapshot(state){return {legacy:!state.campaign,xp:state.xp,rep:state.shop?.rep||0,day:state.shop?.day||1,known:state.known||[],discovered:state.shop?.discovered||[],materials:state.materials||[],served:state.shop?.served||0,contracts:state.contracts||0}}
@@ -2658,7 +2968,7 @@ function failureKey(mix,mode){return Array.isArray(mix)&&mix.length===2&&mix.eve
 const PATIENCE_GRACE=2,PATIENCE=Object.freeze({grace:120000,regular:75000,urgent:45000,stockup:90000,gift:80000,patient:120000,large:180000});
 function patienceFor(day,profile){return day<=PATIENCE_GRACE?PATIENCE.grace:PATIENCE[profile]||PATIENCE.regular}
 let loadedSaveRaw=null;
-function load(){try{const raw=loadedSaveRaw=localStorage.getItem(KEY),d=raw&&JSON.parse(raw);if(d?.version===1&&Array.isArray(d.materials)&&d.materials.length>=5&&Array.isArray(d.potions)&&d.potions.length>=15){let base={...initial(),...d};base.shop={...freshShop(),...(d.shop||{})};base.shop.devices={brew:null,refine:null,...base.shop.devices};base.shop.story=Story.normalize(d.shop?.story);base.shop.forest=Forest.normalize(d.shop?.forest);base.shop.night=Night.normalize(d.shop?.night);base.shop.gifts=Gifts.normalize(d.shop?.gifts);base.shop.folk=Folk.normalize(d.shop?.folk);base.shop.weeds=(d.shop?.weeds||[]).map(Number);base.shop.ownMixes=(d.shop?.ownMixes||[]).map(Number);base.shop.reserveDone=!!d.shop?.reserveDone;base.shop.find=d.shop?.find?{step:Number(d.shop.find.step)||0,tried:(d.shop.find.tried||[]).map(Number)}:null;const questJob=base.shop.devices.brew;if(questJob?.kind==="quest"&&(base.shop.story.active?.stage!=="brewing"||base.shop.story.active.id!==questJob.questId))base.shop.devices.brew=null;if(base.shop.story.active?.stage==="brewing"&&base.shop.devices.brew?.kind!=="quest")base.shop.story.active.stage="gather";base.shop.enterprise=Enterprise.normalize(d.shop?.enterprise,base.shop.up);base.shop.village=Village.normalize(d.shop?.village,base.shop.up);
+function load(){try{const raw=loadedSaveRaw=localStorage.getItem(KEY),d=raw&&JSON.parse(raw);if(d?.version===1&&Array.isArray(d.materials)&&d.materials.length>=5&&Array.isArray(d.potions)&&d.potions.length>=15){let base={...initial(),...d};base.shop={...freshShop(),...(d.shop||{})};base.shop.devices={brew:null,refine:null,...base.shop.devices};base.shop.story=Story.normalize(d.shop?.story);base.shop.forest=Forest.normalize(d.shop?.forest);base.shop.night=Night.normalize(d.shop?.night);base.shop.mission=Mission.normalize(d.shop?.mission);base.shop.gifts=Gifts.normalize(d.shop?.gifts);base.shop.folk=Folk.normalize(d.shop?.folk);base.shop.weeds=(d.shop?.weeds||[]).map(Number);base.shop.ownMixes=(d.shop?.ownMixes||[]).map(Number);base.shop.reserveDone=!!d.shop?.reserveDone;base.shop.find=d.shop?.find?{step:Number(d.shop.find.step)||0,tried:(d.shop.find.tried||[]).map(Number)}:null;const questJob=base.shop.devices.brew;Mission.repair(base.shop);if(questJob?.kind==="quest"&&questJob.questId!=="ilvi"&&(base.shop.story.active?.stage!=="brewing"||base.shop.story.active.id!==questJob.questId))base.shop.devices.brew=null;if(base.shop.story.active?.stage==="brewing"&&base.shop.devices.brew?.kind!=="quest")base.shop.story.active.stage="gather";base.shop.enterprise=Enterprise.normalize(d.shop?.enterprise,base.shop.up);base.shop.village=Village.normalize(d.shop?.village,base.shop.up);
  if(!TRAINING_MODE&&d.shop?.enterprise?.version!==2){if(!base.shop.dayRewarded&&!base.shop.evening)base.shop.dayTarget=Math.min(base.shop.dayTarget||2,targetForDay(base.shop.rep));base.shop.spawnTimer=Math.max(15000,base.shop.spawnTimer||0);base.shop.queue=base.shop.queue.map(q=>({...q,patience:Math.max(q.patience||0,300000)}));}base.materials=padded(d.materials,M.length);base.potions=padded(d.potions,ITEMS.length);base.shop.stock=padded(d.shop?.stock,ITEMS.length);base.shop.special=padded(d.shop?.special,SPECIAL.length);if(!TRAINING_MODE&&d.shop?.resourceVersion!==2){let converted=0;for(let i=0;i<base.shop.enterprise.garden.plots.length;i++){const p=base.shop.enterprise.garden.plots[i];if(p&&!isPlant(p.material)){const q=Enterprise.cropYield(p.material,base.shop.up.greenhouse||0,p.watered);base.materials[p.material]+=q;converted+=q;base.shop.enterprise.garden.plots[i]=null}}base.shop.resourceVersion=2;if(converted)base.logs.unshift({text:"Gartenumstellung: "+converted+" Mineralien aus alten Beeten geerntet und sicher in den Rucksack gelegt.",time:Date.now()});}base.shop.dayElapsed=d.shop?.dayElapsed??((d.shop?.activeMs||0)%210000);base.campaign=Campaign.normalize(d.campaign,{...snapshot(d),legacy:!d.campaign&&!TRAINING_MODE,testMode:TEST_MODE});if(TEST_MODE&&base.campaign.testUnlockAll&&d.materials.length<11){for(const i of [8,9,10])base.materials[i]=Math.max(8,base.materials[i]||0);base.known=[...new Set([...(base.known||[]),...Forest.recipes.map(r=>r.id)])]}if(!TRAINING_MODE&&d.shop&&!d.shop.supplyVersion){for(let i=0;i<5;i++)if(base.xp>=M[i].xp)base.materials[i]+=12;base.logs.unshift({text:"Neue Versorgung: 12 zusätzliche Rohstoffe je freigeschaltetem Material zum Update.",time:Date.now()});base.shop.supplyVersion=1}if(!d.shop?.dayTarget)base.shop.dayTarget=targetForDay(base.shop.rep);if(!d.campaign&&!TRAINING_MODE)base.logs.unshift({text:"Neue Reise: Besuche den Hof. Dein Labor, Ruf und alle bisherigen Entdeckungen bleiben erhalten.",time:Date.now()});if(!TRAINING_MODE){base.onboarding=normalizeOnboarding(d);if(PRACTICE_MODE&&!d.onboarding&&d.tutorial)base.onboarding.step=Math.max(0,Math.min(INTRO_COUNT,Math.floor(Number(d.tutorial.step)||0)));if(base.shop.enterprise.garden.built&&!base.campaign.seeds.includes(5))base.campaign.seeds.push(5);if(base.shop.up.refinery&&!base.campaign.scrolls.includes(15))base.campaign.scrolls.push(15)}base.shop.resonanceVerified=Array.isArray(d.shop?.resonanceVerified)?[...new Set(d.shop.resonanceVerified.filter(isBase))]:[];if(d.last?.perfect&&isBase(d.last.id)&&!base.shop.resonanceVerified.includes(d.last.id))base.shop.resonanceVerified.push(d.last.id);base.shop.resonanceHints=d.shop?.resonanceHints&&typeof d.shop.resonanceHints==="object"?d.shop.resonanceHints:{};base.shop.byproducts={slag:Math.max(0,Math.floor(Number(d.shop?.byproducts?.slag)||0)),odd:Math.max(0,Math.floor(Number(d.shop?.byproducts?.odd)||0))};base.shop.failedExperiments=Math.max(0,Math.floor(Number(d.shop?.failedExperiments)||0));base.shop.failedMixes=normalizeFailedMixes(d.shop?.failedMixes);base.shop.dayProductSales=padded(d.shop?.dayProductSales,ITEMS.length);if(!d.shop?.dayGoal||!["customers","product","revenue","perfect"].includes(d.shop.dayGoal.kind)||(d.shop.dayGoal.kind==="product"&&!ITEMS[d.shop.dayGoal.item]))base.shop.dayGoal={kind:"customers"};if(!d.shop?.patienceVersion)base.shop.queue=base.shop.queue.map(q=>({...q,patience:Math.max(1,Math.min(Number(q.patience)||patienceFor(base.shop.day,q.profile),patienceFor(base.shop.day,q.profile)))}));if((d.shop?.patienceVersion||0)<2)base.shop.queue=base.shop.queue.map(q=>q.qty>=5?({...q,patience:Math.max(Number(q.patience)||0,180000)}):q);base.shop.patienceVersion=2;base.gold=Math.max(0,Number(base.gold)||0);
  let memory=d.lastBrew,oldJob=base.shop.devices.brew,oldRecipe=oldJob&&baseRecipe(oldJob.id);
  if(!memory&&oldRecipe&&["Ruhe","Fluss","Impuls"].includes(oldJob.mode))memory={mix:[oldRecipe.a,oldRecipe.b],mode:oldJob.mode,batch:oldJob.q};
@@ -2733,7 +3043,7 @@ function brewBlockReason(q=clamp(selectedBatch,1,maxBatch())){
 }
 function canStartMix(q=1){const mix=currentMix();return !!mix&&canCraft(mix,q)}
 const knownMix=r=>!!r&&template(r.id);
-function brewJobLabel(d){if(!d)return "";if(d.kind==="quest")return Story.byId(d.questId)?.recipe||"Sonderelixier";if(d.kind==="experiment"||d.kind==="base"&&!knownMix(baseRecipe(d.id)))return "Unbekanntes Gebräu";return ITEMS[d.id]?.name||"Gebräu"}
+function brewJobLabel(d){if(!d)return "";if(d.questId==="ilvi")return "Heimweg";if(d.kind==="quest")return Story.byId(d.questId)?.recipe||"Sonderelixier";if(d.kind==="experiment"||d.kind==="base"&&!knownMix(baseRecipe(d.id)))return "Unbekanntes Gebräu";return ITEMS[d.id]?.name||"Gebräu"}
 function useByproduct(kind){
  if(TRAINING_MODE||drawer!=="bag"||!Object.hasOwn(BYPRODUCTS,kind))return false;
  if(kind==="slag"){if(shop.byproducts.slag<2)return false;shop.byproducts.slag-=2;s.materials[2]++;change("Schlacke verwertet: +1 Glutstein",null,null,true)}
@@ -2936,13 +3246,13 @@ function packOrder(id,remote=false){let o=activeOrder(id);if(TRAINING_MODE||!o||
  if(packed){markTipUsed("deliveries");change(quantityLabel(packed,"Elixier","Elixiere")+" für den Fernauftrag reserviert. Helfer räumen diese Ware nicht ein.");}else toast("Keine weitere Ware zum Reservieren vorhanden.");return packed>0}
 function unpackOrder(id){let o=activeOrder(id),c=crateFor(id);if(!o||!near("mailbox"))return false;let count=0;for(let [k,q] of Object.entries(c)){if(ITEMS[k]&&q>0){let take=Math.min(q,bagRoom());changeBag(Number(k),take);c[k]-=take;count+=take;if(!c[k])delete c[k]}}if(!Object.values(c).some(q=>q>0))delete shop.crates[id];if(count)change(quantityLabel(count,"Elixier","Elixiere")+" zurück in den Rucksack gelegt."+(shop.crates[id]?" Rest bleibt reserviert.":""));else toast("Rucksack voll. Die Ware bleibt reserviert.");return count>0}
 function shipOrder(id){let o=activeOrder(id);if(!o||!near("mailbox")||TRAINING_MODE)return false;let r=Campaign.ship(s.campaign,id,k=>availableForOrder(o,k),campaignStats());if(!r){toast("Dieser Auftrag ist noch nicht vollständig.");return false}let c=crateFor(id),extras=Object.entries(c).reduce((sum,[k,q])=>sum+Math.max(0,q-(o.items.find(x=>x.id===Number(k))?.qty||0)),0),freed=o.items.reduce((sum,x)=>sum+Math.min(bag(x.id),Math.max(0,x.qty-(c[x.id]||0))),0);if(extras&&!bagFits(extras,null,freed)){toast("Für überschüssige reservierte Ware fehlt Platz im Rucksack.");return false}for(let x of o.items){let need=x.qty-Math.min(x.qty,c[x.id]||0);takeForOrder(x.id,need);}for(let [k,q] of Object.entries(c)){const extra=Math.max(0,q-(o.items.find(x=>x.id===Number(k))?.qty||0));if(extra&&ITEMS[k])changeBag(Number(k),extra)}delete shop.crates[id];s.campaign=r.state;let w=Folk.has("harbour")?{...o.reward,gold:Math.round(o.reward.gold*1.1)}:o.reward;s.gold+=w.gold;amountLedger("income",w.gold);s.rp+=w.rp;s.xp+=w.xp;shop.rep+=w.rep;s.sold+=o.items.reduce((z,x)=>z+x.qty,0);markTipUsed("deliveries");change("Fernauftrag: "+o.title+" · "+rewardText(w),null,null,true);return true}
-function contractsHTML(atBox=false){let p=Campaign.progress(s.campaign,campaignStats()),orders=p.openOrders;return `${!atBox?Find.card()+storyCard():""}${!atBox?uiButton("go:villageBoard","Dorfaufträge am Schwarzen Brett",false,"block secondary"):""}<div class="campaign-hero"><span class="eyebrow">GILDENCHRONIK</span><h3>${atBox?"Briefkasten":"Fernaufträge"}</h3><p>${atBox?"Reservierte Ware bleibt vor Verkäufen geschützt. Gib den vollständigen Auftrag hier ab.":"Reserviere vorhandene Ware aus Rucksack, Auslage und Lagerhaus. Versende den fertigen Fernauftrag am Briefkasten."}</p><div class="list-progress"><i style="width:${100*p.deliveries/p.totalDeliveries}%"></i></div><p>${p.deliveries} / ${p.totalDeliveries} Fernaufträge abgeschlossen</p></div>${orders.map(o=>{let c=crateFor(o.id),totalNeed=o.items.reduce((z,x)=>z+x.qty,0),ready=o.items.every(x=>availableForOrder(o,x.id)>=x.qty),packed=o.items.reduce((z,x)=>z+(c[x.id]||0),0);return `<article class="delivery-card"><span class="eyebrow">${o.client}</span><h3>${o.title}</h3><p>${o.desc}</p><div class="kv"><span>Belohnung</span><b>${rewardText(o.reward)}</b></div><div class="list-progress"><i style="width:${100*Math.min(totalNeed,o.items.reduce((z,x)=>z+Math.min(x.qty,availableForOrder(o,x.id)),0))/totalNeed}%"></i></div>${o.items.map(x=>{let r=ITEMS[x.id],v=availableForOrder(o,x.id),missing=Math.max(0,x.qty-v);return `<div class="delivery-item"><span class="symbol">${r.icon}</span><div><strong>${r.name}</strong><small>${Math.min(x.qty,v)}/${x.qty} verfügbar · ${c[x.id]||0} reserviert · ${storedForOrder(x.id)} im Lagerhaus</small></div>${missing?uiButton("prepare:"+x.id+":"+missing,"Herstellen",false,"small secondary"):'<span class="order-ready">✓</span>'}</div>`}).join("")}<div class="delivery-buttons">${atBox?uiButton("pack:"+o.id,"Für Fernauftrag reservieren",packed>=totalNeed||!o.items.some(x=>looseForOrder(x.id)>0&&(c[x.id]||0)<x.qty),"block secondary")+uiButton("ship:"+o.id,ready?"Kompletten Auftrag versenden":"Noch nicht vollständig",!ready,"block")+(packed?uiButton("unpack:"+o.id,"Paket auspacken",!bagRoom(),"small ghost"):""):uiButton("reserveorder:"+o.id,"Für Fernauftrag reservieren",packed>=totalNeed||!o.items.some(x=>looseForOrder(x.id)>0&&(c[x.id]||0)<x.qty),"block secondary")+uiButton("go:mailbox","Zum Briefkasten",false,"block")+(packed?'<p class="caption">Reservierung am Briefkasten auflösen.</p>':"")}</div></article>`}).join("")||`<div class="jobbox"><h3>${p.complete?"Chronik vollendet!":"Keine offenen Fernaufträge"}</h3>${requirementsHTML(p)}</div>`}${p.deliveries?`<h3>Versandhistorie</h3>${Campaign.allOrders.filter(o=>s.campaign.completed.includes(o.id)).slice().reverse().map(o=>row("✓",o.title,o.client+" · "+n(o.reward.gold)+" Gold")).join("")}`:""}`}
+function contractsHTML(atBox=false){let p=Campaign.progress(s.campaign,campaignStats()),orders=p.openOrders;return `${!atBox?Find.card()+MissionUI.card()+storyCard():""}${!atBox?uiButton("go:villageBoard","Dorfaufträge am Schwarzen Brett",false,"block secondary"):""}<div class="campaign-hero"><span class="eyebrow">GILDENCHRONIK</span><h3>${atBox?"Briefkasten":"Fernaufträge"}</h3><p>${atBox?"Reservierte Ware bleibt vor Verkäufen geschützt. Gib den vollständigen Auftrag hier ab.":"Reserviere vorhandene Ware aus Rucksack, Auslage und Lagerhaus. Versende den fertigen Fernauftrag am Briefkasten."}</p><div class="list-progress"><i style="width:${100*p.deliveries/p.totalDeliveries}%"></i></div><p>${p.deliveries} / ${p.totalDeliveries} Fernaufträge abgeschlossen</p></div>${orders.map(o=>{let c=crateFor(o.id),totalNeed=o.items.reduce((z,x)=>z+x.qty,0),ready=o.items.every(x=>availableForOrder(o,x.id)>=x.qty),packed=o.items.reduce((z,x)=>z+(c[x.id]||0),0);return `<article class="delivery-card"><span class="eyebrow">${o.client}</span><h3>${o.title}</h3><p>${o.desc}</p><div class="kv"><span>Belohnung</span><b>${rewardText(o.reward)}</b></div><div class="list-progress"><i style="width:${100*Math.min(totalNeed,o.items.reduce((z,x)=>z+Math.min(x.qty,availableForOrder(o,x.id)),0))/totalNeed}%"></i></div>${o.items.map(x=>{let r=ITEMS[x.id],v=availableForOrder(o,x.id),missing=Math.max(0,x.qty-v);return `<div class="delivery-item"><span class="symbol">${r.icon}</span><div><strong>${r.name}</strong><small>${Math.min(x.qty,v)}/${x.qty} verfügbar · ${c[x.id]||0} reserviert · ${storedForOrder(x.id)} im Lagerhaus</small></div>${missing?uiButton("prepare:"+x.id+":"+missing,"Herstellen",false,"small secondary"):'<span class="order-ready">✓</span>'}</div>`}).join("")}<div class="delivery-buttons">${atBox?uiButton("pack:"+o.id,"Für Fernauftrag reservieren",packed>=totalNeed||!o.items.some(x=>looseForOrder(x.id)>0&&(c[x.id]||0)<x.qty),"block secondary")+uiButton("ship:"+o.id,ready?"Kompletten Auftrag versenden":"Noch nicht vollständig",!ready,"block")+(packed?uiButton("unpack:"+o.id,"Paket auspacken",!bagRoom(),"small ghost"):""):uiButton("reserveorder:"+o.id,"Für Fernauftrag reservieren",packed>=totalNeed||!o.items.some(x=>looseForOrder(x.id)>0&&(c[x.id]||0)<x.qty),"block secondary")+uiButton("go:mailbox","Zum Briefkasten",false,"block")+(packed?'<p class="caption">Reservierung am Briefkasten auflösen.</p>':"")}</div></article>`}).join("")||`<div class="jobbox"><h3>${p.complete?"Chronik vollendet!":"Keine offenen Fernaufträge"}</h3>${requirementsHTML(p)}</div>`}${p.deliveries?`<h3>Versandhistorie</h3>${Campaign.allOrders.filter(o=>s.campaign.completed.includes(o.id)).slice().reverse().map(o=>row("✓",o.title,o.client+" · "+n(o.reward.gold)+" Gold")).join("")}`:""}`}
 
 
 // ----- day.js -----
 "use strict";
 // Tagesablauf, Lohn und Tagesbuch.
-function endDay(automatic=false){if(guidedPractice()||shop.evening)return false;if(!automatic&&shop.dayElapsed<60000&&!shop.dayRewarded){toast("Der Laden muss mindestens eine Minute geöffnet sein, oder du erfüllst dein Tagesziel.");return false}dailyGoal(true);shop.evening=true;settleWages();shop.dayHistory=[...(shop.dayHistory||[]),{day:shop.day,sales:shop.daySales,revenue:shop.dayRevenue,target:shop.dayTarget,goal:goalInfo().label,met:shop.dayRewarded,wages:shop.wageStatement.filter(p=>p.paid).reduce((a,p)=>a+p.wage,0),unpaid:shop.unpaidNext.slice()}].slice(-30);change("Feierabend! Plane deinen nächsten Tag im Tagesbuch.");return true}
+function endDay(automatic=false){if(guidedPractice()||shop.evening)return false;if(Mission.active(shop)){if(!automatic)toast("Ilvi schläft noch. Der Tag wartet auf dich.");return false}if(!automatic&&shop.dayElapsed<60000&&!shop.dayRewarded){toast("Der Laden muss mindestens eine Minute geöffnet sein, oder du erfüllst dein Tagesziel.");return false}dailyGoal(true);shop.evening=true;settleWages();shop.dayHistory=[...(shop.dayHistory||[]),{day:shop.day,sales:shop.daySales,revenue:shop.dayRevenue,target:shop.dayTarget,goal:goalInfo().label,met:shop.dayRewarded,wages:shop.wageStatement.filter(p=>p.paid).reduce((a,p)=>a+p.wage,0),unpaid:shop.unpaidNext.slice()}].slice(-30);change("Feierabend! Plane deinen nächsten Tag im Tagesbuch.");return true}
 function startDay(planId){if(guidedPractice()||!shop.evening)return false;let next=shop.day+1,c=Campaign.choosePlan(s.campaign,next,planId);if(!c)return false;s.campaign=c;shop.day=next;shop.unpaidStaff=shop.unpaidNext.slice();shop.unpaidNext=[];shop.evening=false;shop.dayElapsed=0;shop.daySales=0;shop.dayRevenue=0;shop.dayLost=0;chooseDayGoal(next,shop.rep);estate().paused=false;shop.dayRewarded=false;shop.spawnTimer=12000;change("Tag "+next+" beginnt · "+Campaign.activePlan(c,next).name);const mood=Folk.mood();if(mood)toast(mood.text);return true}
 function refreshDayClock(){let remaining=Math.max(0,Math.ceil((DAY_LENGTH-shop.dayElapsed)/1000)),clock=`${Math.floor(remaining/60)}:${String(remaining%60).padStart(2,"0")}`;if($("dayClock"))$("dayClock").textContent=shop.evening?"Abend":introActive()||guidedPractice()?"Einführung":clock;if($("dayNumber"))$("dayNumber").textContent=shop.day;document.querySelectorAll("[data-day-clock]").forEach(el=>el.textContent=clock);let e=document.querySelector('[data-ui="endday"]');if(e)e.disabled=shop.dayElapsed<60000&&!shop.dayRewarded;}
 function amountLedger(kind,amount){if(!Number.isFinite(amount)||amount<=0)return;const d=shop.ledger[shop.day]||(shop.ledger[shop.day]={income:0,wages:0,purchases:0,served:0,lost:0});d[kind]=(d[kind]||0)+amount}
@@ -2987,6 +3297,7 @@ const refineAvailable=r=>!!r&&sl("refinery")&&shop.rep>=r.rep&&(TRAINING_MODE||r
 const refineMax=()=>1+2*sl("refinebatch");
 function startRefine(idx){if(!trainingAllows(-1))return false;let r=SPECIAL[idx],q=clamp(selectedRefineBatch,1,refineMax());if(!refineAvailable(r)||shop.devices.refine||bag(r.a)<q||bag(r.b)<q)return false;if(!bagFits(refineSpace(q),null,2*q)){toast("Rucksack zu voll für die Veredelung. Räume Elixiere ein.");return false}if(!productionAllowed("refine",q)){toast("Für heute keine weiteren Pausen-Veredelungen. Öffne den Laden oder beginne einen neuen Tag.");return false}recordProduction("refine",q);changeBag(r.a,-q);changeBag(r.b,-q);let now=Date.now();shop.devices.refine={kind:"special",id:r.id,start:now,end:now+Math.max(1800,(6500-level("crucible")*500)*Math.pow(.88,sl("crystal")))*Math.pow(q,.65),q,yield:q*(sl("apparatus")?2:1)};change("Veredelung gestartet.","refine","⚱ Start");closeDrawer();return true}
 function collectDevice(key){if(!trainingAllows(2))return false;let d=shop.devices[key];if(!d||Date.now()<d.end)return false;
+ if(d.questId==="ilvi")return key==="brew"&&MissionUI.collect();
  if(d.kind==="quest"){if(key!=="brew"||!Story.finish(shop,d.questId))return false;shop.devices[key]=null;change("Sonderelixier abgeholt: "+Story.byId(d.questId).recipe+" · in der Auftragstasche",key,"✦",true);return true}
  if(d.kind==="experiment"){
   if(key==="brew"&&d.outcome==="hint"){
@@ -3418,14 +3729,14 @@ function renderDrawer(force=false){if(!drawer)return;
 let st=STATIONS.find(z=>z.id===drawer)||Object.values(FOREST_AREAS).flat().find(z=>z.id===drawer),titles={forestJournal:"Fundjournal",story:"Waldgeschichten",forestLantern:"Waldlaterne",forestKeeper:"Sonderauftrag",forestBloom:"Mondlichtpilze",forestSpring:"Alte Quelle",forestResin:"Bernsteinharz",test:"TESTMODUS",bag:"Rucksack",codex:"Kodex",daybook:"Tagesbuch",contracts:"Fernaufträge",mailbox:"Briefkasten",visitor:"Reisender Besucher",staff:"Personal",market:"Dorfmarkt",villageBoard:"Dorfaufträge",builder:"Baumeister",annex:"Lagerhaus",reserve:"Vorratslager",greenhouse:"Gewächshaus",plot0:"Beet 1",plot1:"Beet 2",plot2:"Beet 3",plot3:"Beet 4",letters:"Besucher & Rollen",customer:(selectedOrder()?.wish?"Anliegen · ":"Bestellung · ")+(selectedOrder()?.name||"Kunde")};let body=$("drawerBody");
  if(!force&&backgroundTick&&(Date.now()<drawerInteractionUntil||body.contains?.(document.activeElement)&&document.activeElement?.matches?.("select,input,textarea"))){drawerDirty=true;updateDynamic();return}
  $("drawerSub").textContent=st?"STATION · "+st.icon:"DEIN LABOR";$("drawerTitle").textContent=st?st.name:titles[drawer]||"Labor";
- let funcs={forestJournal:()=>nightHTML()+expeditionHTML(false),nightLamp:()=>nightNodeHTML("nightLamp"),nightHandle:()=>nightNodeHTML("nightHandle"),nightDoor:()=>nightNodeHTML("nightDoor"),nightDiary:()=>nightNodeHTML("nightDiary"),nightMarks:()=>nightNodeHTML("nightMarks"),nightSteps:()=>nightNodeHTML("nightSteps"),nightBox:()=>nightNodeHTML("nightBox"),nightHandle:()=>nightNodeHTML("nightHandle"),nightDoor:()=>nightNodeHTML("nightDoor"),nightCircle:()=>nightNodeHTML("nightCircle"),story:storyHTML,forestKeeper:storyHTML,forestLantern:()=>storyNodeHTML("forestLantern"),forestBloom:()=>storyNodeHTML("forestBloom"),forestSpring:()=>storyNodeHTML("forestSpring"),forestResin:()=>storyNodeHTML("forestResin"),test:testDashboard,market:marketHTML,villageBoard:villageBoardHTML,builder:builderHTML,annex:annexHTML,reserve:reserveHTML,staff:staffHTML,greenhouse:greenhouseHTML,plot0:()=>plotHTML(0),plot1:()=>plotHTML(1),plot2:()=>plotHTML(2),plot3:()=>plotHTML(3),herbs:herbsHTML,brew:()=>storyBrewHTML()+brewHTML()+focusHTML(),shelf:shelfHTML,guild:guildHTML,research:researchHTML,refine:refineHTML,counter:counterHTML,bag:bagHTML,codex:()=>codexHTML()+storyCodexHTML(),customer:customerHTML,daybook:daybookHTML,contracts:()=>contractsHTML(false),mailbox:()=>contractsHTML(true),visitor:visitorHTML,letters:lettersHTML};let html=(Expedition.nodes[drawer]||Expedition.consoles[drawer]?expeditionNodeHTML(drawer):funcs[drawer]?.())||"",scroll=$("drawerScroll").scrollTop,bodyScroll=body.scrollTop,previousKey=drawerKey,detailsOpen=previousKey===drawer&&!!$("researchMore")?.open;
+ let funcs={forestJournal:()=>MissionUI.card()+nightHTML()+expeditionHTML(false),nightLamp:()=>nightNodeHTML("nightLamp"),nightHandle:()=>nightNodeHTML("nightHandle"),nightDoor:()=>nightNodeHTML("nightDoor"),nightDiary:()=>nightNodeHTML("nightDiary"),nightMarks:()=>nightNodeHTML("nightMarks"),nightSteps:()=>nightNodeHTML("nightSteps"),nightBox:()=>nightNodeHTML("nightBox"),nightHandle:()=>nightNodeHTML("nightHandle"),nightDoor:()=>nightNodeHTML("nightDoor"),nightCircle:()=>nightNodeHTML("nightCircle"),story:storyHTML,forestKeeper:storyHTML,forestLantern:()=>storyNodeHTML("forestLantern"),forestBloom:()=>storyNodeHTML("forestBloom"),forestSpring:()=>storyNodeHTML("forestSpring"),forestResin:()=>storyNodeHTML("forestResin"),test:testDashboard,market:marketHTML,villageBoard:villageBoardHTML,builder:builderHTML,annex:annexHTML,reserve:reserveHTML,staff:staffHTML,greenhouse:greenhouseHTML,plot0:()=>plotHTML(0),plot1:()=>plotHTML(1),plot2:()=>plotHTML(2),plot3:()=>plotHTML(3),herbs:herbsHTML,brew:()=>MissionUI.brewHTML()+(Mission.stage(shop)==="home"&&!shop.devices.brew?"":storyBrewHTML()+brewHTML()+focusHTML()),shelf:shelfHTML,guild:guildHTML,research:researchHTML,refine:refineHTML,counter:counterHTML,bag:bagHTML,codex:()=>codexHTML()+storyCodexHTML(),customer:customerHTML,daybook:daybookHTML,contracts:()=>contractsHTML(false),mailbox:()=>contractsHTML(true),visitor:visitorHTML,letters:lettersHTML};let html=(Expedition.nodes[drawer]||Expedition.consoles[drawer]?expeditionNodeHTML(drawer):funcs[drawer]?.())||"",scroll=$("drawerScroll").scrollTop,bodyScroll=body.scrollTop,previousKey=drawerKey,detailsOpen=previousKey===drawer&&!!$("researchMore")?.open;
  if(drawerKey!==drawer||drawerHTMLCache!==html){body.innerHTML=html;compactStationHelp(body);if(drawer==="research")Skilltree.mounted(body);if(["visitor","story","forestKeeper"].includes(drawer))window.alchemistAnimateDialogue?.();if(detailsOpen&&$("researchMore"))$("researchMore").open=true;$("drawerScroll").scrollTop=previousKey===drawer?scroll:0;body.scrollTop=previousKey===drawer?bodyScroll:0;drawerHTMLCache=html;drawerKey=drawer}drawerDirty=false;renderRecipeControl(force);syncPurchaseLock();updateDynamic();renderTutorial();window.alchemistSyncDrawerPrimary?.();window.alchemistUpdateContext?.()}
 // Aufgeklappte Hinweise bleiben offen, zugeklappte bleiben zu – auch wenn sich das Fenster neu zeichnet.
 const keptDetails={};
 document.addEventListener("toggle",e=>{const k=e.target?.dataset?.keep;if(k)keptDetails[k]=!!e.target.open},true);
 const keepOpen=(key,open=false)=>' data-keep="'+key+'"'+((keptDetails[key]??open)?" open":"");
 
-function updateDynamic(){Talk.watch();if(typeof Find!=="undefined"&&typeof document.createElement==="function"&&document.body?.appendChild)Find.watch();document.querySelectorAll("[data-progress]").forEach(el=>{let d=shop.devices[el.dataset.progress];if(d)el.style.width=clamp((Date.now()-d.start)/(d.end-d.start)*100,0,100)+"%"});document.querySelectorAll("[data-job-time]").forEach(el=>{let d=shop.devices[el.dataset.jobTime];if(d)el.textContent=Math.max(0,Math.ceil((d.end-Date.now())/1000))+" s verbleibend"});document.querySelectorAll("[data-patience]").forEach(el=>{let q=shop.queue.find(q=>q.uid===el.dataset.patience);if(q)el.textContent=patienceText(q)});document.querySelectorAll("[data-tip]").forEach(el=>{let q=shop.queue.find(q=>q.uid===el.dataset.tip);if(q)el.textContent=tipText(q)});let h=document.querySelector('[data-ui="harvest"]');if(h){h.disabled=!canGather();h.textContent=gatherLabel()}window.alchemistSyncDrawerPrimary?.();window.alchemistUpdateContext?.()}
+function updateDynamic(){Talk.watch();if(typeof Find!=="undefined"&&typeof document.createElement==="function"&&document.body?.appendChild){Find.watch();MissionUI.watch()}document.querySelectorAll("[data-progress]").forEach(el=>{let d=shop.devices[el.dataset.progress];if(d)el.style.width=clamp((Date.now()-d.start)/(d.end-d.start)*100,0,100)+"%"});document.querySelectorAll("[data-job-time]").forEach(el=>{let d=shop.devices[el.dataset.jobTime];if(d)el.textContent=Math.max(0,Math.ceil((d.end-Date.now())/1000))+" s verbleibend"});document.querySelectorAll("[data-patience]").forEach(el=>{let q=shop.queue.find(q=>q.uid===el.dataset.patience);if(q)el.textContent=patienceText(q)});document.querySelectorAll("[data-tip]").forEach(el=>{let q=shop.queue.find(q=>q.uid===el.dataset.tip);if(q)el.textContent=tipText(q)});let h=document.querySelector('[data-ui="harvest"]');if(h){h.disabled=!canGather();h.textContent=gatherLabel()}window.alchemistSyncDrawerPrimary?.();window.alchemistUpdateContext?.()}
 
 
 // ----- hud.js -----
@@ -3462,7 +3773,7 @@ function updateHUD(){
  if($("goalDetails"))$("goalDetails").hidden=stage<3;
  setHTML("jobStatus","<h4>Geräte</h4>"+[["brew",job,"Kessel"],["refine",ref,"Veredelung"]].map(([key,d,label])=>`<div class="kv"><span>${label}</span><b>${key==="refine"&&!sl("refinery")?"Gesperrt":d?Date.now()>=d.end?"Fertig ✓":"Arbeitet…":"Frei"}</b></div>${d&&Date.now()>=d.end?uiButton("pickup:"+key,"Abholen",false,"small secondary"):""}`).join(""));
  setHTML("summary",`<h4>Inventar & Betrieb</h4>${rolePower("sales")>0&&!shop.evening&&shop.queue.length&&!shop.queue.some(q=>canServe(q))?'<p class="caption">Verkaufshelfer wartet auf passende Ware.</p>':""}<div class="kv"><span>Elixiere im Rucksack</span><b>${n(bagCount())}/${BAG_CAP}</b></div><div class="kv"><span>Auslage</span><b>${total(shop.stock)}/${stockCap()}</b></div><div class="kv"><span>${shop.served===1?"Kunde bedient":"Kunden bedient"}</span><b>${shop.served}</b></div><div class="kv"><span>Entgangene Bestellungen</span><b>${shop.missed}</b></div><div class="kv"><span>Rezepte entdeckt</span><b>${s.known.length+shop.discovered.length}/${ITEMS.length}</b></div>${rolePower("sales")||rolePower("stock")||rolePower("garden")||rolePower("supply")||sl("bottler")?`<p class="caption">Automatisiert: ${[rolePower("sales")?"Verkauf":"",rolePower("stock")?"Einräumen":"",rolePower("garden")?"Garten":"",rolePower("supply")?"Nachschub":"",sl("bottler")?"Abfüllen":""].filter(Boolean).join(" · ")}</p>`:""}`);
- if(!TRAINING_MODE){setHTML("campaignHUD",storyCard()+campaignHUDHTML());refreshVisitor();refreshStory()}
+ if(!TRAINING_MODE){setHTML("campaignHUD",MissionUI.card()+storyCard()+campaignHUDHTML());refreshVisitor();refreshStory()}
  setHTML("journal","<h4>Laborjournal</h4>"+(s.logs.slice(0,5).map(e=>"<p>"+String(e.text).replace(/(?:Große )?Lieferaufträge|Großaufträge/g,"Fernaufträge").replace(/Lieferauftrag|Großauftrag/g,"Fernauftrag").replace(/Paketbriefkasten|Abgabebox/g,"Briefkasten").replace(/Dein Laden läuft jetzt selbstst[äa]ndig/g,"Einführung abgeschlossen")+"</p>").join("")||"<p>Dein Laden ist bereit. Geh zum Kessel.</p>"));
  if(world){refreshVillageStations();if(world.inCourtyard&&!world.inGarden)world.setStationState("greenhouse",gardenState().built?"active":shop.rep>=1?"ready":"",gardenState().built?"Gewächshaus":shop.rep<1?"Gewächshaus · 🔒":"Gewächshaus · Bauen");for(let key of ["brew","refine"]){let d=shop.devices[key],ready=d&&Date.now()>=d.end;world.setStationState(key,ready?"ready":d?"busy":"",d?(ready?"Fertig!":"Arbeitet…"):key==="brew"?"Kessel":"Veredelung")}world.setStationState("counter",shop.queue.some(q=>arrived(q.uid)&&canServe(q))?"ready":"",shop.queue.length?"Theke · "+shop.queue.length:"Theke");world.setStationState("shelf",total(shop.stock)>0?"active":"","Auslage · "+total(shop.stock));
  if(!world.inCourtyard){const available=!!sl("refinery"),craftable=available&&SPECIAL.some(r=>refineAvailable(r)&&bag(r.a)>0&&bag(r.b)>0);
@@ -3491,7 +3802,7 @@ function prepare(id,desired=0){
 // Testwerkzeuge (nur Testmodus).
 function testDashboard(){
  const led=Object.keys(shop.ledger).map(Number).concat(shop.day).filter((x,i,a)=>a.indexOf(x)===i).sort((a,b)=>b-a);
- return '<div class="jobbox"><h3>TESTMODUS · separater Spielstand</h3><p>Wähle einen Starttag. Testwerkzeuge und Tempo kannst du jederzeit über TESTMODUS oben erneut öffnen. Der normale Spielstand bleibt unverändert.</p>'+uiButton("testunlockall","Alles freischalten · Unlock All",false,"block")+(s.campaign.testUnlockAll?'<p class="caption">✓ Unlock All aktiv: alle Rezepte, Ausbauten, Helfer, Räume, Waldaufträge und offenen Fernaufträge verfügbar.</p>':'<p class="caption">Schaltet alle Inhalte sofort frei und füllt Testvorräte auf. Wähle einen Starttag, um regulären Fortschritt zu testen.</p>')+[1,10,20,30].map(day=>uiButton("teststart:"+day,day===1?"Tag 1 · neu":"Tag "+day+" · "+({10:60,20:150,30:250}[day])+" Ruf",false,"block secondary")).join("")+'</div>'+uiButton("close","Zum Spiel · Testmodus bleibt aktiv",false,"block")+'<h3>Testwerkzeuge</h3>'+(storyEnabled()?uiButton("story","Waldgeschichten testen",false,"block secondary"):"")+''+uiButton("testgold","+1.000 Gold",false,"block")+uiButton("testrp","+100 Forschung",false,"block")+uiButton("testrep","+10 Ruf",false,"block")+uiButton("testend",shop.evening?"Nächsten Tag starten":"Tag beenden",false,"block secondary")+'<div class="segmented">'+[1,4,10].map(x=>uiButton("testspeed:"+x,x+"×"+(testSpeed===x?" ✓":""),false,"small secondary")).join("")+'</div><h3>Klänge</h3><p id="testPlaying">'+testPlayingText()+'</p><p id="testSoundLog">'+testSoundHistory.map(e=>e.time+" · "+e.text).join("<br>")+'</p><h3>Tagesübersicht</h3>'+led.slice(0,30).map(day=>{let l=shop.ledger[day]||{};return row("☀","Tag "+day,"Einnahmen "+n(l.income||0)+" · Löhne "+n(l.wages||0)+" · Einkäufe "+n(l.purchases||0)+" Gold · Bedient "+(l.served||0)+" · Verloren "+(l.lost||0))}).join("")+uiButton("testdelete","Test-Spielstand löschen",false,"block ghost")+'<p class="caption"><a href="index.html?menu=1">Hauptmenü / Spielstände</a> · <a href="game.html?tutorial=1&v=0.37.0">Separaten Übungsladen testen</a></p>';
+ return '<div class="jobbox"><h3>TESTMODUS · separater Spielstand</h3><p>Wähle einen Starttag. Testwerkzeuge und Tempo kannst du jederzeit über TESTMODUS oben erneut öffnen. Der normale Spielstand bleibt unverändert.</p>'+uiButton("testunlockall","Alles freischalten · Unlock All",false,"block")+(s.campaign.testUnlockAll?'<p class="caption">✓ Unlock All aktiv: alle Rezepte, Ausbauten, Helfer, Räume, Waldaufträge und offenen Fernaufträge verfügbar.</p>':'<p class="caption">Schaltet alle Inhalte sofort frei und füllt Testvorräte auf. Wähle einen Starttag, um regulären Fortschritt zu testen.</p>')+[1,10,20,30].map(day=>uiButton("teststart:"+day,day===1?"Tag 1 · neu":"Tag "+day+" · "+({10:60,20:150,30:250}[day])+" Ruf",false,"block secondary")).join("")+'</div>'+uiButton("close","Zum Spiel · Testmodus bleibt aktiv",false,"block")+'<h3>Testwerkzeuge</h3>'+(storyEnabled()?uiButton("story","Waldgeschichten testen",false,"block secondary"):"")+uiButton("testmission","Missionstag mit Ilvi starten",false,"block secondary")+uiButton("testgold","+1.000 Gold",false,"block")+uiButton("testrp","+100 Forschung",false,"block")+uiButton("testrep","+10 Ruf",false,"block")+uiButton("testend",shop.evening?"Nächsten Tag starten":"Tag beenden",false,"block secondary")+'<div class="segmented">'+[1,4,10].map(x=>uiButton("testspeed:"+x,x+"×"+(testSpeed===x?" ✓":""),false,"small secondary")).join("")+'</div><h3>Klänge</h3><p id="testPlaying">'+testPlayingText()+'</p><p id="testSoundLog">'+testSoundHistory.map(e=>e.time+" · "+e.text).join("<br>")+'</p><h3>Tagesübersicht</h3>'+led.slice(0,30).map(day=>{let l=shop.ledger[day]||{};return row("☀","Tag "+day,"Einnahmen "+n(l.income||0)+" · Löhne "+n(l.wages||0)+" · Einkäufe "+n(l.purchases||0)+" Gold · Bedient "+(l.served||0)+" · Verloren "+(l.lost||0))}).join("")+uiButton("testdelete","Test-Spielstand löschen",false,"block ghost")+'<p class="caption"><a href="index.html?menu=1">Hauptmenü / Spielstände</a> · <a href="game.html?tutorial=1&v=0.38.0">Separaten Übungsladen testen</a></p>';
 }
 const testSoundHistory=[],testPlaying=new Set();
 const testPlayingText=()=>testPlaying.size?"Gerade aktiv: "+[...testPlaying].join(" · "):"Gerade aktiv: kein Dauerton (Ton startet nach Interaktion).";
@@ -3558,6 +3869,7 @@ function processAction(a){if(a==="reloadSave"){location.reload?.();return}if(!ch
  if(type.startsWith("test")){
   if(!TEST_MODE)return;
   if(type==="testopen"){openDrawer("test");return}
+  if(type==="testmission"){MissionUI.test();return}
   if(type==="teststart"){testStart(id);return}
   if(type==="testunlockall"){testUnlockAll();return}
   if(type==="testdelete"){$("modalBody").innerHTML='<h2>Test-Spielstand löschen?</h2><p>Nur der Testmodus wird auf Tag 1 zurückgesetzt. Dein normales Spiel und der Übungsladen bleiben unverändert.</p>'+uiButton("testdeleteconfirm","Test-Spielstand löschen",false,"secondary");openGameModal();return}
@@ -3967,7 +4279,7 @@ window.AlchemistAudioPrefs=(()=>{
  function context(){const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return null;if(!ctx)ctx=new AC();if(ctx.state==="suspended")ctx.resume().catch(()=>{});return ctx}
  function clickSound(){const volume=gainFor("clicks",.085);if(!volume||document.hidden)return;try{if(!context())return;const count=Math.max(1,Math.floor(ctx.sampleRate*.045)),buffer=ctx.createBuffer(1,count,ctx.sampleRate),samples=buffer.getChannelData(0);for(let i=0;i<count;i++)samples[i]=(Math.random()*2-1)*Math.exp(-i/(count*.14));const src=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),gain=ctx.createGain();src.buffer=buffer;filter.type="lowpass";filter.frequency.value=1700;gain.gain.value=volume;src.connect(filter).connect(gain).connect(ctx.destination);src.start();window.alchemistTestSound?.("Tastenklick · gespielt")}catch{}}
  // Short original non-musical action cues, quieter than the UI. Never play for other rooms.
- window.alchemistPlayEffect=(kind)=>{if(kind==="step"){const v=gainFor("clicks",.05);if(!started||!v||document.hidden)return;try{if(!context())return;const t=ctx.currentTime,o=ctx.createOscillator(),g=ctx.createGain();o.type="triangle";o.frequency.setValueAtTime(95+Math.random()*30,t);o.frequency.exponentialRampToValueAtTime(48,t+.07);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+.09);o.connect(g).connect(ctx.destination);o.start(t);o.stop(t+.1)}catch{}return}const volume=gainFor("clicks",.075);if(!started||!volume||document.hidden||Date.now()-lastEffect<180)return;const presets={sale:[880,1320,.18,"Verkauf · Münzen"],brew:[150,370,.27,"Kessel · Anheizen"],Ruhe:[196,147,.6,"Kessel · Ruhe"],Fluss:[220,330,.45,"Kessel · Fluss"],Impuls:[110,660,.2,"Kessel · Impuls"],solve:[392,784,.7,"Rätsel · Es geht auf"],wrong:[180,120,.3,"Rätsel · Noch nicht"],collect:[540,950,.22,"Elixier · Abholen"],garden:[300,600,.18,"Garten · Handgriff"]},p=presets[kind];if(!p)return;try{if(!context())return;lastEffect=Date.now();const [a,b,d,label]=p,t=ctx.currentTime,o=ctx.createOscillator(),g=ctx.createGain();o.type="sine";o.frequency.setValueAtTime(a,t);o.frequency.exponentialRampToValueAtTime(b,t+d*.55);g.gain.setValueAtTime(.001,t);g.gain.linearRampToValueAtTime(volume,t+.018);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(ctx.destination);o.start(t);o.stop(t+d);window.alchemistTestSound?.(label.replace(" · "," – ")+" · gespielt")}catch{}};
+ window.alchemistPlayEffect=(kind)=>{if(kind==="step"){const v=gainFor("clicks",.05);if(!started||!v||document.hidden)return;try{if(!context())return;const t=ctx.currentTime,o=ctx.createOscillator(),g=ctx.createGain();o.type="triangle";o.frequency.setValueAtTime(95+Math.random()*30,t);o.frequency.exponentialRampToValueAtTime(48,t+.07);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+.09);o.connect(g).connect(ctx.destination);o.start(t);o.stop(t+.1)}catch{}return}const volume=gainFor("clicks",.075);if(!started||!volume||document.hidden||Date.now()-lastEffect<180)return;const presets={sale:[880,1320,.18,"Verkauf · Münzen"],brew:[150,370,.27,"Kessel · Anheizen"],Ruhe:[196,147,.6,"Kessel · Ruhe"],Fluss:[220,330,.45,"Kessel · Fluss"],Impuls:[110,660,.2,"Kessel · Impuls"],solve:[392,784,.7,"Rätsel · Es geht auf"],wrong:[180,120,.3,"Rätsel · Noch nicht"],collect:[540,950,.22,"Elixier · Abholen"],garden:[300,600,.18,"Garten · Handgriff"],"klang-hoch":[1318,1310,1.1,"Klanghalm · hoch"],"klang-tief":[523,520,1.3,"Klanghalm · tief"],"klang-mittel":[880,875,1.2,"Klanghalm · Mitte"]},p=presets[kind];if(!p)return;try{if(!context())return;lastEffect=Date.now();const [a,b,d,label]=p,t=ctx.currentTime,o=ctx.createOscillator(),g=ctx.createGain();o.type="sine";o.frequency.setValueAtTime(a,t);o.frequency.exponentialRampToValueAtTime(b,t+d*.55);g.gain.setValueAtTime(.001,t);g.gain.linearRampToValueAtTime(volume,t+.018);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(ctx.destination);o.start(t);o.stop(t+d);window.alchemistTestSound?.(label.replace(" · "," – ")+" · gespielt")}catch{}};
  let voiceTimer=null,voiceText=null,voiceFull="",voiceLabel="",voiceNodes=new Set();
  window.alchemistStopVoice=()=>{clearInterval(voiceTimer);voiceTimer=null;if(voiceText){voiceText.textContent=voiceFull;voiceText.style.minHeight="";voiceText.closest(".visitor-dialogue")?.querySelector("[data-voice-skip]")?.setAttribute("hidden","")}voiceText=null;for(const node of voiceNodes){try{node.stop()}catch{}}voiceNodes.clear();if(voiceLabel){window.alchemistTestSound?.(voiceLabel+" · beendet");voiceLabel=""}};
  function syllable(id,i){let volume=gainFor("voices",.045);if(!volume||!started||document.hidden)return;try{if(!context())return;let hash=[...id].reduce((a,c)=>((a*31+c.charCodeAt(0))>>>0),0),base=120+hash%190,t=ctx.currentTime;const o=ctx.createOscillator(),g=ctx.createGain(),f=ctx.createBiquadFilter();o.type="triangle";o.frequency.setValueAtTime(base*(1+(i%5)*.045),t);o.frequency.exponentialRampToValueAtTime(base*.82,t+.09);f.type="lowpass";f.frequency.value=900+hash%1100;g.gain.setValueAtTime(.001,t);g.gain.linearRampToValueAtTime(volume,t+.015);g.gain.exponentialRampToValueAtTime(.001,t+.10);o.connect(f).connect(g).connect(ctx.destination);voiceNodes.add(o);o.onended=()=>voiceNodes.delete(o);o.start(t);o.stop(t+.11)}catch{}}
@@ -3995,6 +4307,6 @@ window.AlchemistAudioPrefs=(()=>{
  setInterval(placeSounds,900);
  playback();
 })();
-window.alchemistPlace=()=>({rain:!world?.inForest&&typeof Find!=="undefined"&&Find.rain()&&world?.inCourtyard||Ambience.rainy(shop)&&world?.forestArea!=="grotto",indoor:!world?.inCourtyard||world?.inAnnex||world?.inGarden,night:!!world?.inForest&&Night.dark(shop),grotto:!!world?.inForest&&world.forestArea==="grotto"});
+window.alchemistPlace=()=>({rain:!world?.inForest&&typeof Find!=="undefined"&&Find.rain()&&world?.inCourtyard||Ambience.rainy(shop)&&world?.forestArea!=="grotto",indoor:!world?.inCourtyard||world?.inAnnex||world?.inGarden,night:!!world?.inForest&&(Night.dark(shop)||Mission.searching(shop)),grotto:!!world?.inForest&&world.forestArea==="grotto"});
 Celebration.start();
 

@@ -95,3 +95,19 @@ Sicherung des Ausgangsstands: Git-Zweig `sicherung-0.36.0`.
 - **Nur automatisch geprüft:** Wurzeln und Herz von Anfang bis Ende, Lange Nacht Kapitel 3 und alle Enden, sämtliche Entscheidungen, Begegnungen vier bis sechs der Stammkunden.
 - **Nur gerechnet:** Wirtschaft über 30 Tage.
 - **Nicht geprüft:** Klang mit den Ohren, echte Handys, Safari und Firefox, das Spielgefühl eines Menschen über viele Tage.
+
+## 0.38.0 – Missionstag mit Ilvi
+Auslöser: Dorians Geschichte ist fertig, die Waldlaterne brennt, keine andere Geschichte läuft, kein Abend. Testmodus: „Missionstag mit Ilvi starten“.
+
+| Punkt | Stand | Nachweis |
+|---|---|---|
+| Ablauf von Dorian bis zum Besuch Tage später | geprüft | Im Browser mit echten Klicks: 1440×900, 390×844, 360×800, 844×390 (Englisch); beide Blumenwege, beide Antworten an Dorian |
+| Neu laden mitten in der Mission, alte Spielstände, kaputte Angaben | geprüft | 12 neue Tests, dazu Neuladen im Browser |
+| Uhr, Geduld, andere Geschichten, Tagesende | geprüft | Test und Browser |
+| Klang der Halme, echte Handys, Safari/Firefox | **ungeprüft** | |
+
+Eigene Entscheidungen:
+- Eigener Ort statt des Wurzelarchivs, weil Peter keine wiederverwendeten Waldorte möchte.
+- Die Mission kostet keinen Vorrat und hat keine Frist. Fehler geben Hinweise, keinen Verlust.
+- Aus dem Spieltest-Bericht zu 0.33.0 übernommen: mehr Eigenleistung im Wald, mehr Handgriff am Kessel, sichtbare Folgen. Die dort genannten sieben Fehler sind seit 0.37.0 erledigt und mit Tests abgesichert.
+- Die Zeichnungen der Mission sind Vorlagen und werden ersetzt, sobald gemalte Fassungen in `bilder/fertig/` liegen.

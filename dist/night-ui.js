@@ -39,21 +39,21 @@ function nightNodeHTML(k){
 }
 // Gesprächsszenen: Zeile für Zeile, mit Portrait, jederzeit überspringbar.
 const NightScene=(()=>{
- let lines=[],i=0,title="",outro="",key="";
+ let lines=[],i=0,title="",outro="",key="",own=null;
  const el=id=>$(id);
  function render(){
   const ask=lines[i]?.ask,box=el("nightCinemaChoices");
   if(box){box.hidden=!ask;box.innerHTML=ask?ask.map((o,n)=>'<button type="button" class="btn secondary" data-answer="'+n+'">'+o.say+'</button>').join(""):"";el("nightCinemaClose").hidden=!!ask}
-  const last=i>=lines.length,[who,text]=last?["",outro]:ask?["Du","…"]:lines[i];
+  const last=i>=lines.length,[who,text]=last?["",outro]:ask?lines[i].line||["Du","…"]:lines[i];
   el("nightCinemaTitle").textContent=title;el("nightCinemaName").textContent=who==="???"?"Die andere Stimme":who;el("nightCinemaText").textContent=text;
-  const img=el("nightCinemaFace");img.hidden=!["Mira","???"].includes(who);if(!img.hidden)img.src=Characters.src("Mira");
+  const img=el("nightCinemaFace");img.hidden=!["Mira","???","Dorian","Ilvi"].includes(who);if(!img.hidden)img.src=Characters.face(who==="???"?"Mira":who);
   el("nightCinema").dataset.who=who==="???"?"other":who==="Du"?"you":who?"mira":"story";
   el("nightCinemaClose").textContent=i>=lines.length-(outro?0:1)?"Schließen":"Weiter";
  }
- function close(){const d=el("nightCinema");if(d)d.hidden=true;document.body.classList.remove("scene-open");flushNotices()}
- function choose(n){const o=lines[i]?.ask?.[n];if(!o)return;Night.answer_(shop,key+":"+i,o.trust);save();lines=[...lines.slice(0,i),["Du",o.say.replace(/[„“]/g,"")],...o.reply,...lines.slice(i+1)];render()}
+ function close(){const d=el("nightCinema");if(d)d.hidden=true;document.body.classList.remove("scene-open");const after=own?.done;own=null;flushNotices();after?.()}
+ function choose(n){const o=lines[i]?.ask?.[n];if(!o)return;if(own)own.answer?.(o.id);else Night.answer_(shop,key+":"+i,o.trust);save();const again=o.again?[{...lines[i],ask:lines[i].ask.filter(x=>x!==o)}]:[];lines=[...lines.slice(0,i),["Du",o.say.replace(/[„“]/g,"")],...o.reply,...again,...lines.slice(i+1)];render()}
  function next(){if(lines[i]?.ask)return;i++;if(i>=lines.length+(outro?1:0))close();else render()}
- function show(head,script,end="",id=head){if(!el("nightCinema"))return;title=head;key=id;lines=script.filter((l,n)=>!l.ask||!Night.state(shop).asked.includes(id+":"+n));outro=end;i=0;el("nightCinema").hidden=false;document.body.classList.add("scene-open");Talk.close();render();world?.keys.clear();el("nightCinemaClose")?.focus?.()}
+ function show(head,script,end="",id=head,handlers=null){if(!el("nightCinema"))return;title=head;key=id;own=handlers;lines=script.filter((l,n)=>own||!l.ask||!Night.state(shop).asked.includes(id+":"+n));outro=end;i=0;el("nightCinema").hidden=false;document.body.classList.add("scene-open");Talk.close();render();world?.keys.clear();el("nightCinemaClose")?.focus?.()}
  $("nightCinemaClose")?.addEventListener("click",next);$("nightCinemaSkip")?.addEventListener("click",close);
  $("nightCinemaChoices")?.addEventListener("click",e=>{const b=e.target.closest?.("[data-answer]");if(b){e.stopPropagation?.();choose(Number(b.dataset.answer))}});
  document.addEventListener("keydown",e=>{if($("nightCinema")?.hidden!==false)return;if(e.key==="Escape"){e.preventDefault();close()}else if(e.key==="Enter"||e.key===" "){e.preventDefault();next()}e.stopPropagation?.()},true);
