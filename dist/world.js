@@ -54,7 +54,7 @@ class WorldCore{
  }
  childScene(){return this.inGarden?"garden":this.inVillage?"village":this.inAnnex?"annex":this.inForest?"forest":null}
  exteriorClamp(p){return (this.inGarden?gardenPoint:this.inVillage?villagePoint:this.inAnnex?annexPoint:this.inForest?forestPoint:exteriorPoint)(p)}
- currentStations(){if(this.inForest)return FOREST_AREAS[this.forestArea||"clearing"].filter(st=>(!FOREST_PORTALS[st.id]||Expedition.allowed(this.getShop(),FOREST_PORTALS[st.id].to))&&(!Night.stations[st.id]||Night.visible(this.getShop(),st.id)));const child=CHILD_MAPS[this.childScene()];return child?(TRAINING_MODE&&this.inVillage?child.stations.filter(st=>["market","villageExit"].includes(st.id)):child.stations):this.inCourtyard?COURTYARD_STATIONS.filter(s=>(s.id!=="visitor"||this.visitorAvailable)&&(s.id!=="forest"||(!TRAINING_MODE&&storyEnabled()))&&(!TRAINING_MODE||!["greenhouse","annex","forest"].includes(s.id))):STATIONS}
+ currentStations(){if(this.inForest)return FOREST_AREAS[this.forestArea||"clearing"].filter(st=>(!FOREST_PORTALS[st.id]||Expedition.allowed(this.getShop(),FOREST_PORTALS[st.id].to))&&(!Night.stations[st.id]||Night.visible(this.getShop(),st.id))&&(st.id!=="forestKeeper"||!Night.dark(this.getShop())||!!Story.active(this.getShop())&&!Night.active(this.getShop())));const child=CHILD_MAPS[this.childScene()];return child?(TRAINING_MODE&&this.inVillage?child.stations.filter(st=>["market","villageExit"].includes(st.id)):child.stations):this.inCourtyard?COURTYARD_STATIONS.filter(s=>(s.id!=="visitor"||this.visitorAvailable)&&(s.id!=="forest"||(!TRAINING_MODE&&storyEnabled()))&&(!TRAINING_MODE||!["greenhouse","annex","forest"].includes(s.id))):STATIONS}
  renderStations(){
   const visible=this.currentStations();this.validLabels.clear();document.body.classList.toggle("in-shop-scene",!this.inCourtyard);
   const label=st=>st.id==="visitor"?this.visitorLabel:Night.label(this.getShop(),st.id)||Expedition.stationLabel(this.getShop(),st.id)||st.name;
@@ -130,7 +130,7 @@ class WorldCore{
   this.syncSceneGraphics();this.renderStations();this.camera();this.viewport.setAttribute("aria-label",Expedition.areas[portal.to].name+" · Wald");this.onNear(Expedition.areas[portal.to].name);refreshStory();save();return true;
  }
  exitForest(){
-  if(!this.inForest)return false;this.onMove();this.keys.clear();this.cancelRoute();this.inForest=false;this.forestHostActor=null;this.forestHostInitialized=false;this.player={x:1085,y:845,dir:"north",moving:false};this.particles=[];this.syncSceneGraphics();this.renderStations();this.camera();this.viewport.setAttribute("aria-label","Vorhof des Alchemistenladens.");this.onNear("Zurück im Hof.");return true;
+  if(!this.inForest)return false;Night.echo(false);this.onMove();this.keys.clear();this.cancelRoute();this.inForest=false;this.forestHostActor=null;this.forestHostInitialized=false;this.player={x:1085,y:845,dir:"north",moving:false};this.particles=[];this.syncSceneGraphics();this.renderStations();this.camera();this.viewport.setAttribute("aria-label","Vorhof des Alchemistenladens.");this.onNear("Zurück im Hof.");return true;
  }
  near(){return this.currentStations().map(s=>({s,d:dist(this.player,s)})).sort((a,b)=>a.d-b.d)[0]}
  customerInfo(uid){return this.getCustomers().find(q=>q.uid===uid)||null}

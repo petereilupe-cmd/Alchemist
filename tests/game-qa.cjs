@@ -99,7 +99,7 @@ eachGame('normal fresh-game loop: HUD preparation, gather, craft, stock, click c
   const steps=()=>{for(let i=0;i<240&&(world.path.length||world.customerDestination!==null);i++){advance(50);world.loop(performance.now());if(i%5===0)tick()}};
   assert.equal(s.gold,100);let q=shop.queue[0];assert.equal(q.name,'Lina');assert.equal(q.item,1);assert($('task').innerHTML.includes('prepare:1'));processAction('go:herbs');steps();assert.equal(drawer,'herbs');processAction('harvest');assert.equal(s.materials[0],25);
   processAction('prepare:'+q.item);steps();assert.equal(drawer,'brew');assert.equal(currentRecipe().id,q.item);assert.equal(s.mode,'Fluss');processAction('start');assert(shop.devices.brew);advance(5000);tick();processAction('go:brew');steps();assert.equal(drawer,'brew');processAction('collect:brew');assert.equal(bag(1),2);assert(shop.milestones.includes('first-brew'));
-  assert($('task').innerHTML.includes('go:shelf'));processAction('go:shelf');steps();assert.equal(drawer,'shelf');processAction('stockall');assert.equal(shop.stock[1],2);
+  assert($('task').innerHTML.includes('go:counter'));assert(!$('task').innerHTML.includes('go:shelf'));processAction('go:shelf');steps();assert.equal(drawer,'shelf');processAction('stockall');assert.equal(shop.stock[1],2);
   assert($('task').innerHTML.includes('go:counter'));processAction('go:counter');steps();assert.equal(drawer,'counter');assert(near('counter'));assert(arrived(q.uid));processAction('serve:'+q.uid);assert.equal(shop.served,1);assert(shop.milestones.includes('first-sale'));assert.equal(shop.rep,1);
   processAction('go:research');steps();assert.equal(drawer,'research');processAction('buy:satchel');assert.equal(level('satchel'),1);assert(shop.milestones.includes('first-upgrade'));assert(s.gold>100);assert.equal(shop.milestones.length,3);
 `);
@@ -596,7 +596,7 @@ test('P2 kettle remembers and repeats exact mixture, resonance and quantity afte
  createGame({local}).run(`Object.assign(world.player,STATIONS.find(st=>st.id==="brew"));openDrawer("brew");assert(brewHTML().includes("Noch einmal brauen"));const before=s.materials[0];assert(repeatBrew());assert.equal(shop.devices.brew.q,2);assert.equal(s.mode,"Ruhe");assert.equal(s.materials[0],before-2);advance(20000);assert(collectDevice("brew"));s.materials[0]=0;assert(!repeatBrew());assert.equal(shop.devices.brew,null)`);
 });
 eachGame('P2 real-time purchase guard retains displayed list for one second',`
- s.onboarding.step=INTRO_COUNT;s.gold=10000;s.rp=10000;shop.rep=100;Object.assign(world.player,STATIONS.find(st=>st.id==="research"));openDrawer("research");const html=$("drawerBody").innerHTML;processAction("buy:satchel");assert.equal(level("satchel"),1);assert(purchaseLockActive());assert.equal($("drawerBody").innerHTML,html);processAction("buy:crucible");assert.equal(level("crucible"),0);advance(999);processAction("buy:crucible");assert.equal(level("crucible"),0);advance(1);runTimeout(purchaseTimer);assert(!purchaseLockActive());processAction("buy:crucible");assert.equal(level("crucible"),1);
+ s.onboarding.step=INTRO_COUNT;s.gold=10000;s.rp=10000;shop.rep=100;Object.assign(world.player,STATIONS.find(st=>st.id==="research"));openDrawer("research");const html=$("drawerBody").innerHTML;processAction("buy:satchel");assert.equal(level("satchel"),1);assert(purchaseLockActive());assert.notEqual($("drawerBody").innerHTML,html);assert($("drawerBody").innerHTML.includes("Verstärkter Sammelkorb · 1/3"));processAction("buy:crucible");assert.equal(level("crucible"),0);advance(999);processAction("buy:crucible");assert.equal(level("crucible"),0);advance(1);runTimeout(purchaseTimer);assert(!purchaseLockActive());processAction("buy:crucible");assert.equal(level("crucible"),1);
 `);
 eachGame('P2 Laden navigation returns via paths from all four exterior scenes',`
  s.onboarding.step=INTRO_COUNT;gardenState().built=true;villageState().annex=1;for(const scene of ["yard","garden","village","annex"]){assert(world.enterCourtyard());if(scene!=="yard")assert(world["enter"+scene[0].toUpperCase()+scene.slice(1)]());assert(returnToShop());for(let i=0;i<700&&world.inCourtyard;i++){advance(50);world.loop(performance.now())}assert(!world.inCourtyard,scene);assert(validPoint(world.player.x,world.player.y))}
@@ -826,7 +826,7 @@ eachGame('0.17 first-fortnight experimentation challenge uses correct resonance,
 `);
 test('0.17 catalyst consumes exact costs; three manual starts use real duration, remaining charges persist',()=>{
  const local={},g=createGame({local});g.run(`s.onboarding.step=INTRO_COUNT;shop.day=5;shop.milestones=MILESTONES.map(m=>m.id);s.rp=100;s.materials.fill(100);Object.assign(world.player,STATIONS.find(z=>z.id==="brew"));openDrawer("brew");assert(activateFocus());assert.equal(s.rp,75);assert.equal(s.materials[0],88);assert.equal(focusCharges(),3);assert(!activateFocus());s.selection=[0,0];s.mode="Ruhe";selectedBatch=1;assert(startBase());assert.equal(shop.devices.brew.end-shop.devices.brew.start,duration()*.7);assert.equal(focusCharges(),2);save()`);
- createGame({local,start:initialClock+6000}).run(`assert.equal(focusCharges(),2);assert(collectDevice("brew"));s.selection=[0,0];s.mode="Ruhe";assert(startBase());assert.equal(focusCharges(),1);advance(6000);assert(collectDevice("brew"));assert(startBase());assert.equal(focusCharges(),0);advance(6000);assert(collectDevice("brew"));assert(startBase());assert.equal(shop.devices.brew.end-shop.devices.brew.start,duration());`);
+ createGame({local,start:initialClock+6000}).run(`assert.equal(focusCharges(),2);assert(collectDevice("brew"));s.selection=[0,0];s.mode="Ruhe";assert(startBase());assert.equal(focusCharges(),1);advance(6000);assert(collectDevice("brew"));assert.equal(s.selection.length,0);s.selection=[0,0];assert(startBase());assert.equal(focusCharges(),0);advance(6000);assert(collectDevice("brew"));s.selection=[0,0];assert(startBase());assert.equal(shop.devices.brew.end-shop.devices.brew.start,duration());`);
 });
 eachGame('0.17 garden event counts manual harvest only; no second reward',`
  s.onboarding.step=INTRO_COUNT;shop.day=5;shop.milestones=MILESTONES.map(m=>m.id);gardenState().built=true;assert.equal(studyForDay().kind,"garden");world.enterCourtyard();world.enterGarden();Object.assign(world.player,GARDEN_STATIONS.find(z=>z.id==="plot0"));openDrawer("plot0");assert(plantGarden(0,0));advance(40000);let g=s.gold;assert(harvestGarden(0));assert.equal(s.gold,g+14);assert(studyForDay().done);assert(!studyReward("garden"));
@@ -1066,5 +1066,58 @@ test("0.25 malformed save sanitizes circuit and gates solution",()=>{
  createGame().run(`let e=Expedition.normalize("heart",{path:[6,2,2],evidence:["unknown"],solved:true});assert.deepEqual(Array.from(e.path),[6]);assert(!e.solved);assert(!e.evidence.length);shop.story.done=["lantern","roots"];shop.day=19;assert(Story.accept(shop,"heart"));let q=Expedition.active(shop);for(const n of q.nodes)assert(Expedition.record(shop,n.id));assert(!Expedition.tile(shop,q.console,2));assert(Expedition.tile(shop,q.console,7));assert(Expedition.tile(shop,q.console,6));assert.equal(Expedition.status(shop).path.length,1);assert(Expedition.tile(shop,q.console,3));assert(Expedition.reset(shop,q.console));assert.equal(Expedition.status(shop).path.length,1);assert(!Expedition.solve(shop,q.console));for(const tile of q.answer.slice(1))assert(Expedition.tile(shop,q.console,tile));assert(Expedition.solve(shop,q.console));`);
 });
 test("0.25 all three new map assets are bundled",()=>{for(const area of ["mist","ruins","grotto"])assert(fs.statSync(path.join(ROOT,"assets","forest-"+area+".webp")).size>100000)});
+// ----- 0.37.0: je eine Prüfung für die gemeldeten Fehler -----
+test("0.37 F1: eigene Mischung steht nirgends, auch nach Neuladen; Rolle zeigt sie überall",()=>{
+ const local={},where=`const all=()=>{let h=codexHTML()+brewHTML()+lastBrewHTML()+previousMixHTML()+failedCodexHTML()+autoHTML();renderRecipeControl(true);updateHUD();return h+$("recipeList").innerHTML+$("task").innerHTML+$("quickTask").innerHTML+s.logs.map(l=>l.text).join(" ")};`;
+ createGame({local}).run(`s.onboarding.step=INTRO_COUNT;shop.day=14;s.materials.fill(50);s.campaign.scrolls=[];shop.queue=[];Object.assign(world.player,STATIONS.find(z=>z.id==="brew"));openDrawer("brew");recipeExpanded=true;
+  const r=baseRecipe(5),wrong=modes.find(m=>m!==r.mode);assert(!revealed(5));for(const mode of [wrong,r.mode]){s.selection=[r.a,r.b];s.mode=mode;assert(startBase());advance(9000);assert(collectDevice("brew"));openDrawer("brew")}
+  assert(s.known.includes(5)&&!template(5));${where}const pair=M[r.a].name+" + "+M[r.b].name;assert(!all().includes(pair));assert.equal(s.selection.length,0);
+  shop.queue=[{uid:"x",name:"Lina",item:5,qty:3,patience:1e6}];s.potions[5]=0;assert(orderAction(shop.queue[0]).includes('data-ui="go:brew"'));assert(!repeatBrew());save()`);
+ createGame({local}).run(`${where}const r=baseRecipe(5),pair=M[r.a].name+" + "+M[r.b].name;openDrawer("brew");assert(s.known.includes(5));assert(!all().includes(pair));s.campaign.scrolls.push(5);shop.ownMixes=shop.ownMixes.filter(x=>x!==5);assert(template(5));assert(codexHTML().includes(pair));openDrawer("brew");recipeExpanded=true;recipeListKey=null;assert(all().includes(pair))`);
+});
+eachGame("0.37 F1: Besucher schenkt die Rolle auch nach eigener Entdeckung",`
+ s.onboarding.step=INTRO_COUNT;shop.day=3;shop.rep=5;s.campaign.claimed=["mira","lior"];const e=Campaign.events.find(e=>e.id==="sorella");for(const id of [2,6]){s.known.push(id);(shop.ownMixes||=[]).push(id)}
+ assert(newVisitorRecipes(e).includes(6));assert.equal(visitorRepeatCount(e),0);
+`);
+eachGame("0.37 F2/F5: Uhr und Geduld stehen in Geschichte, Pause und Gespräch; draußen je nach Modus",`
+ s.onboarding.step=INTRO_COUNT;shop.day=5;shop.milestones=MILESTONES.map(m=>m.id);shop.queue=[{uid:"a",name:"Lina",item:1,qty:1,patience:50000,profile:"regular",tipWindow:1,waited:0}];
+ const run=()=>{const e=shop.dayElapsed,p=shop.queue[0].patience;advance(1000);tick();return [shop.dayElapsed>e,shop.queue[0].patience<p]};lastWall=Date.now();
+ for(const mode of ["quiet","normal","busy"]){estate().traffic=mode;estate().paused=false;
+  assert.deepEqual(Array.from(run()),[true,mode!=="quiet"]);drawer="story";assert.deepEqual(Array.from(run()),[false,false]);drawer="visitor";assert.deepEqual(Array.from(run()),[false,false]);drawer=null;
+  Talk.say("Kaze","x","Hallo",{hold:true});assert.deepEqual(Array.from(run()),[false,false]);Talk.close();
+  estate().paused=true;assert.deepEqual(Array.from(run()),[false,false]);estate().paused=false;
+  world.inCourtyard=true;assert.deepEqual(Array.from(run()),[mode!=="quiet",false]);world.inCourtyard=false}
+ assert.equal(clockStopped(),false);
+`);
+eachGame("0.37 F6: Geduld stammt aus einer Tabelle und steht so im Text",`
+ for(const [k,v] of Object.entries({regular:75000,urgent:45000,stockup:90000,gift:80000,patient:120000}))assert.equal(patienceFor(3,k),v);assert.equal(patienceFor(2,"urgent"),120000);assert(Object.values(CUSTOMER_PROFILES).every(p=>p.patience===undefined));
+ const text=staffHTML();for(const n of ["45 s","75–90 s","120 s","180 s"])assert(text.includes(n),n);
+`);
+eachGame("0.37 F9: Verkauf braucht keine Auslage, kein Text verlangt sie",`
+ s.potions[1]=2;const q=shop.queue[0]||{uid:"q",name:"Lina",item:1,qty:2,patience:9e5};s.onboarding.step=INTRO_COUNT;shop.queue=[{...q,item:1,qty:2}];assert(orderAction(shop.queue[0]).includes("servego:"));assert(!counterHTML().includes("Nicht genug in der Auslage"));
+ assert.equal(LESSONS[3].station,"counter");
+`);
+eachGame("0.37 F3: Nacht bleibt dunkel und Mira da, auch nach der Entscheidung, bis man geht",`
+ s.onboarding.step=INTRO_COUNT;shop.day=30;shop.story.done=["lantern","roots","heart"];assert(!Night.dark(shop));assert(Night.accept(shop,Night.offer(shop).id));world.enterCourtyard();world.enterForest();
+ assert(Night.dark(shop));assert(!world.currentStations().some(z=>z.id==="forestKeeper"));assert(Night.actors(shop,"clearing",world.player,.1).some(a=>a.name==="Mira"));
+ shop.night.active=null;Night.echo(true);assert(Night.dark(shop));assert(Night.actors(shop,"clearing",world.player,.1).some(a=>a.name==="Mira"));world.exitForest();assert(!Night.dark(shop));
+`);
+eachGame("0.37 F4: jedes Rätsel zeichnet seinen Stand",`
+ s.onboarding.step=INTRO_COUNT;const seen=new Set(),c=new Proxy({createRadialGradient:()=>({addColorStop(){}}),fillText:(t,x,y)=>seen.add(t+"@"+Math.round(x)+","+Math.round(y)),fillRect:(...a)=>seen.add("r"+a.map(Math.round)),ellipse:(...a)=>seen.add("e"+a.map(v=>Math.round(v)))},{get:(o,k)=>o[k]||(()=>{}),set:()=>true});
+ const shot=area=>{seen.clear();Puzzles.ground(c,1000,shop,area);for(const p of Puzzles.actors(shop,area))p.prop(c,1000);return [...seen].sort().join("|")};
+ for(const [i,[id,area]] of Object.entries({lantern:"mist",roots:"ruins",heart:"grotto"}).entries()){const q=Expedition.chapters[id];shop.story.done=["lantern","roots","heart"].slice(0,i);shop.story.active={id,stage:"gather",ritual:0,found:{},investigated:[],expedition:Expedition.normalize(id,{})};
+  const x=shop.story.active.expedition,before=shot(area);if(id==="heart")x.path=[6,3,0];else x.values=[1,1,1];const middle=shot(area);assert.notEqual(before,middle);x.solved=true;assert.notEqual(middle,shot(area));shop.story.active=null;shop.story.done.push(id);assert(shot(area).length>0)}
+ shop.story.active={id:"lantern",stage:"ready",ritual:1};assert(shot("clearing").length>0);
+`);
+eachGame("0.37 F8: zugeklappte Hinweise bleiben zu",`assert(keepOpen("x",true).endsWith(" open"));keptDetails.x=false;assert(!keepOpen("x",true).endsWith(" open"))`);
+eachGame("0.37 F16: Meldungen warten, bis die Szene vorbei ist",`
+ $("nightCinema").hidden=false;noticesPending.length=0;currentNotice=null;toast("Der Kessel ist fertig.");assert.equal(currentNotice,null);assert.equal(noticesPending.length,1);$("nightCinema").hidden=true;flushNotices();assert.equal(currentNotice.text,"Der Kessel ist fertig.");
+`);
+eachGame("0.37 Hilfe im Wald kommt in Stufen, Rätselhinweise enden mit der Lösung",`
+ s.onboarding.step=INTRO_COUNT;shop.day=4;shop.story.active={id:"lantern",stage:"gather",ritual:0,found:{},investigated:[],expedition:Expedition.normalize("lantern",{})};world.enterCourtyard();world.enterForest();
+ const goal=forestGoal(shop);assert.equal(goal,"forestMistWest");assert.equal(forestTrace(shop,"clearing").id,"forestToMist");assert.equal(forestTrace(shop,"mist").id,goal);
+ assert(!forestGuideHTML().includes("go:"));processForestHelp(goal);assert(!forestGuideHTML().includes("Nachtstein"));processForestHelp(goal);assert(forestGuideHTML().includes("Nachtstein"));assert(!forestGuideHTML().includes("go:"));processForestHelp(goal);assert(forestGuideHTML().includes("go:"+goal));
+ for(const q of Object.values(Expedition.chapters))assert.equal(q.hints.length,3);
+`);
 console.log(`\n${results.filter(x=>x[1]).length}/${results.length} QA scenarios passed.`);
 if(results.some(x=>!x[1]))process.exitCode=1;

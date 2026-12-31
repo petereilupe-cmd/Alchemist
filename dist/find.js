@@ -9,7 +9,7 @@ const spot=()=>{const g=state();if(!Number.isInteger(g.spot)||!SPOTS[g.spot])g.s
 // Regen: bis der Stein gefunden ist, danach noch bis zum nächsten Tag.
 const rain=()=>{const g=shop.find;return !!g&&(g.step===2||g.step===3&&g.rainDay>=shop.day)};
 const PSST="Psst. Ich kenne einen Stein, der nie kalt wird.";
-const say=(text,opt)=>Talk.say("Kaze",face(),text,opt);
+const say=(text,opt)=>Talk.say("Kaze",face(),text,{hold:!!opt?.actions,...opt});
 function card(){const g=shop.find;if(!g||has()||g.step<1||g.step>2)return "";
  return '<div class="jobbox"><h3>Kazes Auftrag</h3><p>'+(g.step===1?"Braue "+NEED+" Lebenslicht und gib sie Kaze im Laden. Im Rucksack: "+Math.min(bag(1),NEED)+" / "+NEED+".":"Suche im Hof die Stelle, die im Regen trocken bleibt.")+'</p></div>'}
 function offer(){const g=state();

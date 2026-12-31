@@ -60,15 +60,15 @@ const FOREST_AREAS={
  clearing:FOREST_STATIONS,
  mist:[
  forestStation("forestMistBack","Zur Lichtung","↟",768,900,768,955,"Zurück zur Lichtung"),
- forestStation("forestMistWest","Nachtstein","☾",330,465,290,355,"Das westliche Wegzeichen"),
- forestStation("forestMistMid","Schweigestein","◇",770,525,770,438,"Das mittlere Wegzeichen"),
- forestStation("forestMistEast","Sternstein","✶",1210,465,1250,355,"Das östliche Wegzeichen"),
+ forestStation("forestMistWest","Nachtstein","☾",430,540,430,318,"Das westliche Wegzeichen"),
+ forestStation("forestMistMid","Schweigestein","◇",770,525,770,305,"Das mittlere Wegzeichen"),
+ forestStation("forestMistEast","Sternstein","✶",1120,540,1120,318,"Das östliche Wegzeichen"),
  forestStation("forestMistGate","Wegtor","⛩",768,335,768,255,"Die drei Zeichen prüfen"),
  forestStation("forestMistToRuins","Wurzelarchiv","↗",1030,390,1100,255,"Dem alten Wasserlauf folgen")],
  ruins:[
  forestStation("forestRuinsBack","Zum Nebelpfad","↟",768,900,768,955,"Zurück zum Nebelpfad"),
  forestStation("forestRuinWest","Linkes Becken","≋",330,465,290,355,"Das linke Ventil regulieren"),
- forestStation("forestRuinMid","Mittleres Becken","≋",768,535,768,435,"Das mittlere Ventil regulieren"),
+ forestStation("forestRuinMid","Mittleres Becken","≋",920,345,935,215,"Das mittlere Ventil regulieren"),
  forestStation("forestRuinEast","Rechtes Becken","≋",1210,465,1250,355,"Das rechte Ventil regulieren"),
  forestStation("forestRuinConsole","Wasserwerk","⚙",768,335,768,255,"Die Wasserrinne öffnen"),
  forestStation("forestRuinsToGrotto","Quellgrotte","↗",1110,805,1210,780,"Zur verborgenen Quelle")],
@@ -81,9 +81,9 @@ const FOREST_AREAS={
 };
 // Orte des zweiten Handlungsbogens "Die lange Nacht"
 FOREST_AREAS.mist.push(forestStation("nightLamp","Zerbrochene Lampe","☗",450,720,450,625,"Etwas glimmt im Moos"));
-FOREST_AREAS.ruins.push(forestStation("nightMarks","Kreidestriche","✎",450,750,450,625,"Striche an der Mauer"));
+FOREST_AREAS.ruins.push(forestStation("nightMarks","Kreidestriche","✎",450,750,450,540,"Striche an der Mauer"));
 FOREST_AREAS.grotto.push(forestStation("nightSteps","Nasse Spuren","∴",840,600,880,520,"Spuren aus dem Wasser"),forestStation("nightCircle","Steinkreis","◎",560,710,560,575,"Zehn Steine im Kreis"));
-FOREST_AREAS.ruins.push(forestStation("nightHandle","Etwas Glänzendes","⚿",1070,740,1110,640,"Zwischen den Strichen"));
+FOREST_AREAS.ruins.push(forestStation("nightHandle","Etwas Glänzendes","⚿",540,750,540,540,"Zwischen den Strichen"));
 FOREST_AREAS.grotto.push(forestStation("nightDoor","Tür im Wasser","▯",1150,520,1180,340,"Eine Tür, wo keine war"),forestStation("forestGrottoToMirror","Der zweite Laden","↗",1180,585,1215,560,"Durch das Wasser"));
 FOREST_AREAS.mirror=[forestStation("forestMirrorBack","Zurück zur Grotte","↟",768,900,768,955,"Hinaus durch das Wasser"),forestStation("nightBox","Spieluhr","♪",505,720,505,625,"Es klimpert leise"),forestStation("nightDiary","Laborbuch","❏",1080,740,1100,640,"Deine Schrift")];
 const forestAreaOf=id=>Object.keys(FOREST_AREAS).find(area=>FOREST_AREAS[area].some(st=>st.id===id));

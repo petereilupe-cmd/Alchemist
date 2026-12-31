@@ -12,10 +12,10 @@ function syncPurchaseLock(){
 function performPurchase(fn){
  if(purchaseLockActive())return false;
  purchaseDrawer=drawer;purchaseLockedUntil=REAL_NOW()+1000;
- // Set before the transaction invokes change() so the pre-purchase list remains mounted.
+ // Der neue Stand erscheint sofort; nur die Kaufknöpfe ruhen eine Sekunde, damit kein Doppelklick zweimal kauft.
  let done;try{done=fn()}catch(err){purchaseLockedUntil=0;purchaseDrawer=null;throw err}
  if(!done){purchaseLockedUntil=0;purchaseDrawer=null;drawerHTMLCache=null;renderDrawer(true);return false}
- syncPurchaseLock();window.alchemistSyncDrawerPrimary?.();
+ drawerHTMLCache=null;renderDrawer(true);updateHUD();syncPurchaseLock();window.alchemistSyncDrawerPrimary?.();
  clearTimeout(purchaseTimer);purchaseTimer=setTimeout(()=>{purchaseLockedUntil=0;purchaseDrawer=null;drawerHTMLCache=null;renderDrawer(true);updateHUD()},1000);
  return true
 }

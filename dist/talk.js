@@ -7,8 +7,8 @@ const Talk=(()=>{
  const thanks=["Danke dir! Genau das habe ich gebraucht.","Wunderbar. Bis bald!","Du rettest mir den Abend.","Das riecht besser als beim alten Händler.","Stimmt so. Ich komme wieder.","Meine Nachbarn werden neidisch sein."];
  function stop(){clearInterval(timer);timer=null;if(textEl)textEl.textContent=full}
  function close(){stop();clearTimeout(hide);current=null;textEl=null;const box=$("talkBubble");if(box){box.hidden=true;box.innerHTML=""}}
- function say(name,src,text,{actions=[],list=[],ms=7000}={}){
-  const box=$("talkBubble");if(!box)return false;stop();clearTimeout(hide);full=String(text);current={name,text:full,actions:actions.map(a=>a.id)};
+ function say(name,src,text,{actions=[],list=[],ms=7000,hold=false}={}){
+  const box=$("talkBubble");if(!box)return false;stop();clearTimeout(hide);full=String(text);current={name,hold,text:full,actions:actions.map(a=>a.id)};
   box.innerHTML='<img src="'+src+'" alt=""><div class="talk-body"><b></b><p class="talk-text" aria-live="polite"></p>'+(list.length?'<ul>'+list.map(l=>'<li>'+l+'</li>').join("")+'</ul>':"")+'<div class="talk-actions">'+actions.map(a=>'<button type="button" class="btn'+(a.second?" secondary":"")+'" data-talk="'+a.id+'">'+a.label+'</button>').join("")+'</div></div><button type="button" class="talk-x" data-talk="close" aria-label="Sprechblase schließen">×</button>';
   box.hidden=false;const title=box.querySelector?.("b");if(title)title.textContent=name;textEl=box.querySelector?.(".talk-text")||null;
   if(textEl){const full2=window.alchTr?window.alchTr(full):full;if(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches)textEl.textContent=full2;else{let i=0;textEl.textContent="";timer=setInterval(()=>{i+=2;textEl.textContent=full2.slice(0,i);if(i%6===0&&/\p{L}/u.test(full2[i-1]||""))window.alchemistMumble?.(name,i/2);if(i>=full2.length)stop()},45)}}
@@ -18,11 +18,13 @@ const Talk=(()=>{
  function greet(q){return say(q.name,portrait(q),customerRequest(q))}
  // Sagt einmal Hallo, sobald jemand an der Theke angekommen ist.
  function watch(){
-  const chip=$("giftChip");if(chip)chip.hidden=!shop.gifts?.pending||!!current||!!drawer||TRAINING_MODE;
+  const chip=$("giftChip");if(chip)chip.hidden=!shop.gifts?.pending||!!current||!!drawer||storyPause()||TRAINING_MODE;
   if(!world||drawer||current||world.inCourtyard||world.childScene()||storyPause()||introActive()||TRAINING_MODE)return;
   const q=shop.queue.find(x=>!greeted.has(x.uid)&&arrived(x.uid));if(!q)return;greeted.add(q.uid);greet(q);
  }
- return {say,close,stop,greet,watch,thank:q=>say(q.name,portrait(q),pick(thanks,hash(q.name+q.uid)+shop.served)),seen:uid=>greeted.add(uid),get current(){return current}};
+ // Gespräche einer Geschichte halten die Zeit an; Grüße und Geschenke an der Theke nicht.
+ const dialogue=()=>!!current?.hold;
+ return {say,close,stop,greet,watch,dialogue,thank:q=>say(q.name,portrait(q),pick(thanks,hash(q.name+q.uid)+shop.served)),seen:uid=>greeted.add(uid),get current(){return current}};
 })();
 const Gifts=(()=>{
  const EVERY=4;

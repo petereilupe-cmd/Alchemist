@@ -136,11 +136,11 @@ c.restore()}
   people.sort((a,b)=>a.y-b.y).forEach(p=>{this.drawSprite(p,p.color||"#517e54",p===this.player,t);if(p!==this.player){c.save();c.strokeStyle="#e0c77c";c.lineWidth=2;c.beginPath();c.ellipse(p.x,p.y-2,30,12,0,0,Math.PI*2);c.stroke();c.restore()}});
   this.particles=this.particles.filter(p=>t-p.time<p.life);for(const p of this.particles){let f=clamp((t-p.time)/p.life,0,1);c.globalAlpha=1-f;c.fillStyle=p.color;c.strokeStyle="#192316";c.lineWidth=4;c.font="bold 26px AlchText,sans-serif";c.textAlign="center";c.strokeText(p.text,p.x,p.y-80-f*55);c.fillText(p.text,p.x,p.y-80-f*55)}c.globalAlpha=1;
  }
- // Nasser Hof mit einer trockenen, leicht glühenden Stelle über dem Glutstein.
+ // Nasser Hof. Über dem Glutstein bleibt eine Stelle trocken: kein Tropfen, keine Pfütze, nur etwas Dunst.
  drawRain(c,t,spot){const rx=62,ry=34;
   c.save();c.beginPath();c.rect(0,0,WORLD_W,WORLD_H);if(spot){c.moveTo(spot.x+rx,spot.y);c.ellipse(spot.x,spot.y,rx,ry,0,0,Math.PI*2)}
   c.fillStyle="#10203a5c";c.fill("evenodd");
-  if(spot){const pulse=.5+Math.sin(t/420)*.18,g=c.createRadialGradient(spot.x,spot.y,4,spot.x,spot.y,rx+14);g.addColorStop(0,"rgba(255,150,50,"+pulse+")");g.addColorStop(.6,"rgba(255,120,40,"+pulse*.35+")");g.addColorStop(1,"rgba(255,120,40,0)");c.fillStyle=g;c.beginPath();c.ellipse(spot.x,spot.y,rx+14,ry+10,0,0,Math.PI*2);c.fill()}
+  if(spot){c.fillStyle="#e9eef21c";for(let i=0;i<4;i++){const f=(t/2600+i/4)%1;c.beginPath();c.ellipse(spot.x-20+i*13+Math.sin(f*5+i)*7,spot.y-f*70,5+f*13,4+f*9,0,0,Math.PI*2);c.fill()}}
   c.strokeStyle="#cfe2ff8c";c.lineWidth=2;c.beginPath();
   for(let i=0;i<260;i++){const x=(i*397)%WORLD_W,y=(i*263+t*.9+(i%7)*31)%WORLD_H;if(spot&&Math.abs(x-spot.x)<rx+8&&y>spot.y-230&&y<spot.y+ry)continue;c.moveTo(x,y);c.lineTo(x-7,y+24)}
   c.stroke();
@@ -167,12 +167,14 @@ c.restore()}
   this.advanceInteriorActors(shop,this.getCustomers(),dt);c.clearRect(0,0,WORLD_W,WORLD_H);
   if(!this.forestArt?.complete||!this.forestArt.naturalWidth){c.fillStyle="#3c4830";c.fillRect(0,0,WORLD_W,WORLD_H)}
   
-  for(const st of this.currentStations()){if(!Night.marked(shop,st.id)&&!Story.target(shop,st.id)&&!(Expedition.required(shop)&&Expedition.primaryNode(shop)===st.id))continue;c.save();let r=26+Math.sin(t/480)*5;c.strokeStyle="#f1d58cb0";c.lineWidth=3;if(Math.hypot(this.player.x-st.x,this.player.y-st.y)<230){c.beginPath();c.ellipse(st.x,st.y+4,r,12,0,0,Math.PI*2);c.stroke()}for(let i=0;i<5;i++){let x=st.x+Math.sin(t/1300+i*2)*28,y=st.y-20-((t/85+i*14)%58);c.fillStyle="#f5d992";c.beginPath();c.arc(x,y,2,0,Math.PI*2);c.fill()}c.restore()}
-  const wasReady=this.forestHostReady(q),people=[this.player],host=this.forestArea==="clearing"?this.advanceForestHost(q,dt):null;if(host)people.push(host);people.push(...Night.actors(shop,this.forestArea||"clearing",this.player,dt));if(wasReady!==this.forestHostReady(q)){refreshStory();if(drawer==="forestKeeper")renderDrawer(true)}
+  for(const st of this.currentStations()){if(!Night.marked(shop,st.id)&&!Story.target(shop,st.id)&&!(Expedition.required(shop)&&Expedition.primaryNode(shop)===st.id))continue;Puzzles.trail(c,t,st.x,st.y)}
+  const trace=forestTrace(shop,this.forestArea||"clearing");if(trace)Puzzles.trail(c,t,trace.x,trace.y,Night.active(shop)?"#b9c8ff":"#f5d992");
+  const wasReady=this.forestHostReady(q),people=[this.player],host=this.forestArea==="clearing"?this.advanceForestHost(q,dt):null;if(host)people.push(host);people.push(...Night.actors(shop,this.forestArea||"clearing",this.player,dt),...Puzzles.actors(shop,this.forestArea||"clearing"));if(wasReady!==this.forestHostReady(q)){refreshStory();if(drawer==="forestKeeper")renderDrawer(true)}
   if(this.forestArea==="mist")this.drawOpenGate(c,t,shop);
+  Puzzles.ground(c,t,shop,this.forestArea||"clearing");
   Night.ground(c,t,shop,this.forestArea||"clearing");
   Ambience.ground(c,t,shop,this.forestArea||"clearing");
-  people.sort((a,b)=>a.y-b.y).forEach(p=>this.drawSprite(p,p.color||"#517e54",p===this.player,t));
+  people.sort((a,b)=>a.y-b.y).forEach(p=>p.prop?p.prop(c,t):this.drawSprite(p,p.color||"#517e54",p===this.player,t));
   Ambience.air(c,t,shop,this.forestArea||"clearing");
   Night.draw(c,t,shop,this.forestArea||"clearing",this.player);
   if(this.destination){let st=this.currentStations().find(s=>s.id===this.destination);if(st){c.strokeStyle="#e9c882";c.lineWidth=3;c.beginPath();c.ellipse(st.x,st.y+4,30,14,0,0,Math.PI*2);c.stroke()}}

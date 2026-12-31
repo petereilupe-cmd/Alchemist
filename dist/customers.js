@@ -13,17 +13,17 @@ function stockAll(){if(!trainingAllows(3))return;let q=0;function add(i,requeste
 const customerNames=["Lina","Marek","Yara","Dorian","Elara","Tarek","Iris","Niam","Rhea","Finn","Amara","Silas","Mira","Leif","Sven","Noor","Ari","Celia"];
 const colors=["#9a695d","#697f9f","#82708e","#9b8a52","#567f6c","#b18b67","#6f947d","#886e4c"];
 const CUSTOMER_PROFILES=Object.freeze({
- regular:{label:"",patience:90000,tipWindow:65000,tipRate:.10},
- urgent:{label:"Eilbestellung",patience:60000,tipWindow:45000,tipRate:.20},
- stockup:{label:"Vorratswunsch",patience:120000,tipWindow:90000,tipRate:.15},
- gift:{label:"Geschenkwunsch",patience:100000,tipWindow:60000,tipRate:.12},
- patient:{label:"Geduldiger Kunde",patience:180000,tipWindow:100000,tipRate:.08}
+ regular:{label:"",tipWindow:65000,tipRate:.10},
+ urgent:{label:"Eilbestellung",tipWindow:45000,tipRate:.20},
+ stockup:{label:"Vorratswunsch",tipWindow:90000,tipRate:.15},
+ gift:{label:"Geschenkwunsch",tipWindow:60000,tipRate:.12},
+ patient:{label:"Geduldiger Kunde",tipWindow:100000,tipRate:.08}
 });
 const profileFor=seq=>["regular","urgent","stockup","gift","patient"][Math.abs(seq)%5];
 const quietTraffic=()=>!TRAINING_MODE&&estate().traffic==="quiet";
 const patienceWarning=q=>!!q&&!quietTraffic()&&!shop.evening&&!introActive()&&!guidedPractice()&&q.patience>0&&q.patience<=30000;
 const patienceText=q=>shop.evening?"Morgen":quietTraffic()?"∞":(patienceWarning(q)?"⚠ ":"")+Math.max(0,Math.ceil(q.patience/1000))+" s";
-const customerPenalty=q=>shop.day<=2?0:Math.min(shop.rep,q?.traffic==="busy"?2:1);
+const customerPenalty=q=>shop.day<=PATIENCE_GRACE?0:Math.min(shop.rep,q?.traffic==="busy"?2:1);
 function lostCustomerMessage(q,penalty){return q.name+(avail(q.item)>=q.qty?" wurde nicht rechtzeitig bedient · Bestellung: ":" geht ohne ")+q.qty+" × "+ITEMS[q.item].name+(shop.day<=2?" · kein Rufverlust (Schonfrist Tag 1–2)":" · −"+penalty+" Ruf"+(penalty===0?" (bereits 0)":""))+"."}
 const customerProfile=q=>CUSTOMER_PROFILES[q.profile]||CUSTOMER_PROFILES.regular;
 const tipTime=q=>Math.max(0,(Number(q.tipWindow)||0)-(Number(q.waited)||0));
@@ -77,7 +77,7 @@ function spawnCustomer(){
  // regular customer can request only a manageable first production run.
  const readyStock=supply(ITEMS[id]),r=ITEMS[id];if(id>=40&&!regular)qty=Math.max(1,Math.min(qty,readyStock||1));
  if(readyStock<5)qty=Math.min(qty,Math.max(readyStock,isBase(id)?Math.min(4,Math.max(2,yieldFor(r,r.mode))):2));
- const traffic=estate().traffic,patience=regular?180000:qty>=5?180000:Math.round(patienceFor(shop.day,profile)*(traffic==="busy"&&shop.day>=3?.75:1));
+ const traffic=estate().traffic,patience=regular||qty>=5?PATIENCE.large:Math.round(patienceFor(shop.day,profile)*(traffic==="busy"&&shop.day>=3?.75:1));
  shop.queue.push({uid:"c"+seq,name:regular?.person||customerNames[seq%customerNames.length],forestRegular:!!regular,color:colors[seq%colors.length],item:id,qty,patience,traffic,...(trait?{profile,tipWindow:trait.tipWindow,waited:0}:{})});return true;
 }
 function arrived(uid){if(!world)return true;let p=world.npc.get(uid);return !!p&&!p.moving&&!!p.goal&&dist(p,p.goal)<12}

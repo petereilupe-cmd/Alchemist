@@ -48,14 +48,18 @@ function log(text){s.logs.unshift({text,time:Date.now()});s.logs=s.logs.slice(0,
 // Record notices immediately; never overwrite a reward before its display time.
 const rewardText=w=>[["gold","Gold"],["rp","Forschung"],["xp","EP"],["rep","Ruf"]].filter(([k])=>w[k]>0).map(([k,label])=>"+"+n(w[k])+" "+label).concat((w.materials||[]).map(m=>"+"+m.qty+" "+M[m.id].name)).join(" · ");
 const quantityLabel=(qty,singular,plural)=>qty+" "+(qty===1?singular:plural);
+const sceneOpen=()=>["nightCinema","forestCinema"].some(id=>typeof $(id)?.hidden==="boolean"&&!$(id).hidden);
+function flushNotices(){if(!currentNotice&&noticesPending.length&&!sceneOpen())showNotice(noticesPending.shift())}
 const noticesPending=[],noticeHistory=[];let currentNotice=null;
 function showNotice(entry){
  currentNotice=entry;$("toast").textContent=entry.text;$("toast").classList.add("show");
  window.alchemistShowNotice?.(entry.text,entry.reward);clearTimeout(toastTimer);
- toastTimer=setTimeout(()=>{currentNotice=null;const next=noticesPending.shift();if(next)showNotice(next);else{$("toast").classList.remove("show");window.alchemistShowNotice?.("")}},entry.reward?4200:2800);
+ toastTimer=setTimeout(()=>{currentNotice=null;const next=sceneOpen()?null:noticesPending.shift();if(next)showNotice(next);else{$("toast").classList.remove("show");window.alchemistShowNotice?.("")}},entry.reward?4200:2800);
 }
 function toast(text,{reward=false}={}){
  text=String(text);noticeHistory.unshift(text);if(noticeHistory.length>40)noticeHistory.pop();window.alchemistNotice?.(text);const entry={text,reward};
+ // Während einer Szene bleibt der Bildschirm der Geschichte. Meldungen erscheinen danach.
+ if(sceneOpen()||backgroundTick&&storyPause()){if(!noticesPending.some(e=>e.text===text)){noticesPending.push(entry);if(noticesPending.length>6)noticesPending.shift()}return}
  if(!currentNotice){showNotice(entry);return}
  // Rewards take priority; ordinary notices are queued separately, never erase a visible reward.
  if(reward){const i=noticesPending.findIndex(e=>!e.reward);noticesPending.splice(i<0?noticesPending.length:i,0,entry)}

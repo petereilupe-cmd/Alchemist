@@ -6,6 +6,9 @@ const total=a=>a.reduce((x,y)=>x+y,0),stockCap=()=>(sl("storage")?180:60)+180*sl
 const bag=id=>Number(isBase(id)?s.potions[id]:shop.special[specialIndex(id)])||0,changeBag=(id,v)=>{if(isBase(id))s.potions[id]=bag(id)+v;else if(ITEMS[id])shop.special[specialIndex(id)]=bag(id)+v}
 const avail=id=>(shop.stock[id]||0)+bag(id);
 const template=id=>revealed(id)&&(id===1||!(shop.ownMixes||[]).includes(id)||Forest.recipeUnlocked(shop,id)||Campaign.events.some(e=>s.campaign.claimed.includes(e.id)&&e.recipes.includes(id)));;
+// Selbst gefunden, aber noch ohne Rolle: Die Zutaten dürfen nirgends stehen.
+const secretMix=(a,b)=>{const r=BASE.find(r=>Math.min(r.a,r.b)===Math.min(a,b)&&Math.max(r.a,r.b)===Math.max(a,b));return !!r&&s.known.includes(r.id)&&!template(r.id)};
+function forgetSecretSelection(){if(s.selection.length===2&&secretMix(...s.selection)){s.selection=[];return true}return false}
 const BAG_CAP=60,bagCount=()=>ITEMS.reduce((sum,r)=>sum+bag(r.id),0);
 const pendingSpace=(except=null)=>Object.entries(shop.devices).reduce((sum,[key,d])=>sum+(d&&key!==except?Math.max(0,Number(d.reservedSpace??(d.kind==="experiment"?0:d.yield))||0):0),0);
 const bagRoom=(except=null)=>Math.max(0,BAG_CAP-bagCount()-pendingSpace(except));
@@ -35,8 +38,8 @@ function planExperiment(r,mode,roll=Math.random()){
  return roll<.60?"slag":"odd";
 }
 function failureResultText(record){return Object.keys(BYPRODUCTS).filter(k=>record[k]>0).map(k=>BYPRODUCTS[k].name+" ×"+record[k]).concat(record.hint?["Falsche Resonanz ×"+record.hint]:[]).join(" · ")}
-function previousMixHTML(){if(TRAINING_MODE||s.selection.length!==2)return "";const prefix=[...s.selection].sort((a,b)=>a-b).join(":")+":",matches=Object.entries(shop.failedMixes).filter(([k])=>k.startsWith(prefix));return matches.length?'<p class="caption failed-mix">'+matches.map(([k,v])=>'<b>Schon versucht: '+failureResultText(v)+'</b> · '+k.split(":")[2]).join("<br>")+'</p>':""}
-function failedCodexHTML(){const entries=Object.entries(shop.failedMixes);if(TRAINING_MODE)return "";return '<h3>Fehlversuche</h3>'+(entries.length?entries.map(([key,v])=>{const [a,b,mode]=key.split(":");return row("⚗",M[a].name+" + "+M[b].name,mode+" · "+failureResultText(v)+ (v.slag?" · "+BYPRODUCTS.slag.description:"")+(v.odd?" · "+BYPRODUCTS.odd.description:"")+(v.hint?" · Versuche eine andere Resonanz.":""))}).join(""):'<p class="caption">Noch keine aufgezeichneten Fehlversuche.</p>')}
+function previousMixHTML(){if(TRAINING_MODE||s.selection.length!==2||secretMix(...s.selection))return "";const prefix=[...s.selection].sort((a,b)=>a-b).join(":")+":",matches=Object.entries(shop.failedMixes).filter(([k])=>k.startsWith(prefix));return matches.length?'<p class="caption failed-mix">'+matches.map(([k,v])=>'<b>Schon versucht: '+failureResultText(v)+'</b> · '+k.split(":")[2]).join("<br>")+'</p>':""}
+function failedCodexHTML(){const entries=Object.entries(shop.failedMixes).filter(([key])=>!secretMix(...key.split(":").slice(0,2).map(Number)));if(TRAINING_MODE)return "";return '<h3>Fehlversuche</h3>'+(entries.length?entries.map(([key,v])=>{const [a,b,mode]=key.split(":");return row("⚗",M[a].name+" + "+M[b].name,mode+" · "+failureResultText(v)+ (v.slag?" · "+BYPRODUCTS.slag.description:"")+(v.odd?" · "+BYPRODUCTS.odd.description:"")+(v.hint?" · Versuche eine andere Resonanz.":""))}).join(""):'<p class="caption">Noch keine aufgezeichneten Fehlversuche.</p>')}
 function missingIngredients(mix,q=1){if(!mix)return [];return [...new Set([mix.a,mix.b])].filter(unlocked).map(id=>({id,qty:Math.max(0,q*((mix.a===id?1:0)+(mix.b===id?1:0))-(s.materials[id]||0))})).filter(x=>x.qty>0)}
 const shortageDestination=list=>list.some(x=>!Forest.isMaterial(x.id))?"market":Forest.nodeFor(list[0]?.id)||"market";
 const shortageLabel=list=>shortageDestination(list)==="market"?"Zum Markt":"Zum Wald";
@@ -69,7 +72,11 @@ function dailyLimits(){let d=shop.dailyLimits;if(!d||d.day!==shop.day)shop.daily
 const wholesaleSold=id=>Math.max(0,Number(dailyLimits().wholesale?.[id])||0);
 const wholesalePrice=(r,sold=wholesaleSold(r.id))=>Math.max(1,Math.floor(value(r)*.45*Math.pow(.78,sold)));
 function wholesaleQuote(id,q){let r=ITEMS[id],sold=wholesaleSold(id),gold=0;for(let i=0;i<q;i++){let price=wholesalePrice(r,sold+i);if(price===1)return gold+q-i;gold+=price}return gold}
-const clockStopped=()=>guidedPractice()||introActive()||shop.evening||customerBreak()||document.hidden;
+// Eine Regel für die Uhr: Geschichte, Pause, Einführung und Abend halten sie immer an; draußen steht sie nur im Modus „Ruhig“.
+const dayRuns=()=>!guidedPractice()&&!introActive()&&!shop.evening&&!storyPause()&&!estate().paused&&!(world?.inCourtyard&&quietTraffic());
+const clockStopped=()=>!dayRuns()||document.hidden;
+const timeRules=()=>({quiet:"Ruhig: Kunden warten unbegrenzt. Draußen steht auch die Ladenuhr.",normal:"Normal: Draußen läuft die Ladenuhr weiter, aber niemand verliert die Geduld.",busy:"Geschäftig: wie Normal, ab Tag 3 mit 25 % kürzerer Geduld."})[estate().traffic]+" In Geschichten, im Wald und in der Ladenpause steht immer alles still.";
+const patienceRules=()=>{const p=PATIENCE,sec=v=>v/1000;return "An Tag 1–"+PATIENCE_GRACE+" warten alle "+sec(p.grace)+" s, ohne Rufverlust. Danach: Eilige "+sec(p.urgent)+" s, die meisten "+sec(p.regular)+"–"+sec(p.stockup)+" s, Geduldige "+sec(p.patient)+" s, Stammkunden und Großbestellungen "+sec(p.large)+" s. Verlorene Bestellung: −1 Ruf, bei Geschäftig −2."};
 const pausedProductionLimit=key=>key==="brew"?30+3*Math.max(0,maxBatch()-3):12+3*Math.max(0,refineMax()-1);
 const productionLeft=key=>Math.max(0,pausedProductionLimit(key)-(dailyLimits()[key==="brew"?"pausedBrew":"pausedRefine"]||0));
 function productionAllowed(key,q,forceStopped=false){return !(forceStopped||clockStopped())||q<=productionLeft(key)}

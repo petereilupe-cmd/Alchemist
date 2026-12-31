@@ -8,17 +8,17 @@ const Expedition=(()=>{
    {id:"forestMistWest",name:"Nachtstein",clue:"Das erste Zeichen spendet Licht, ohne zu wärmen. Es folgt niemals dem Tageslicht.",desc:"Moos verdeckt eine Zeile unter der Drehscheibe."},
    {id:"forestMistMid",name:"Schweigestein",clue:"Der mittlere Stein trägt kein Lichtzeichen. Zwischen den Bäumen bleibt das Dunkel ungestört.",desc:"Ein nahezu unbeschrifteter Stein steht am Weg."},
    {id:"forestMistEast",name:"Sternstein",clue:"An letzter Stelle leuchtet das Zeichen des kleinen Sterns, nicht das Auge der Sonne.",desc:"Über den eingeritzten Worten hängen silberne Fäden."}
-  ],answer:[1,3,2],hints:["Vergleiche die Begriffe Licht, Wärme und Dunkel bei den drei Inschriften.","Der erste Stein gehört zur Nacht. Der mittlere darf weder Sonne, Mond noch Stern zeigen."]},
+  ],answer:[1,3,2],hints:["Vergleiche die Begriffe Licht, Wärme und Dunkel bei den drei Inschriften.","Der erste Stein gehört zur Nacht. Der mittlere darf weder Sonne, Mond noch Stern zeigen.","Links der Mond, in der Mitte die Leere, rechts der Stern."]},
   roots:{area:"ruins",title:"Die durstige Esche",goal:"Lies die alten Wassermaße. Öffne und schließe die drei Ventile, bis der Zulauf stimmt.",console:"forestRuinConsole",resolution:"Die Rinnen füllen sich. Zwischen den Wurzeln findest du den Abdruck eines alten Siegels – der Brunnen hat einst die Esche und die Laterne gemeinsam versorgt.",nodes:[
    {id:"forestRuinWest",name:"Linkes Becken",clue:"Acht Maße insgesamt genügen, um die Wurzeln zu benetzen. Kein Tropfen mehr.",desc:"Am Rand des Beckens sind verblasste Maßstriche."},
    {id:"forestRuinMid",name:"Mittleres Becken",clue:"Der mittlere Zulauf führt doppelt so viel Wasser wie jeder einzelne äußere Zulauf.",desc:"Das breite Mittelventil ist mit einem alten Messrad verbunden."},
    {id:"forestRuinEast",name:"Rechtes Becken",clue:"Die beiden äußeren Becken müssen denselben Pegel haben. Nur so verteilt sich das Wasser gleichmäßig.",desc:"Ein Zwillingszeichen verbindet die beiden Außenrinnen."}
-  ],answer:[2,4,2],hints:["Die Summe muss acht sein; beide äußeren Werte sind gleich.","Denk an vier gleich große Teile: einer links, zwei in der Mitte, einer rechts."]},
+  ],answer:[2,4,2],hints:["Die Summe muss acht sein; beide äußeren Werte sind gleich.","Denk an vier gleich große Teile: einer links, zwei in der Mitte, einer rechts.","Links 2, in der Mitte 4, rechts 2."]},
   heart:{area:"grotto",title:"Der Kreis der Quelle",goal:"Entdecke die drei Fragmente. Verbinde die Siegel zu einem einzigen ununterbrochenen Strom.",console:"forestGrottoAltar",resolution:"Ein goldener Strom läuft durch die Siegel. Die Laterne und die Esche waren Teile desselben Kreises. Ein letztes Elixier kann die Quelle dauerhaft wieder mit ihnen verbinden.",nodes:[
    {id:"forestGrottoWest",name:"Laternenfragment",clue:"Beginne am Ursprung. Schon einst führte uns die Laterne zuerst, danach trug uns die Wurzel.",desc:"Ein warmes Licht fällt auf eine zerbrochene Steintafel."},
    {id:"forestGrottoEast",name:"Mondfragment",clue:"Der Mond verbindet Wurzel und Siegel. Sonnen- und Kristallzeichen dürfen den Strom nicht berühren.",desc:"In den Rillen dieser Zeichnung sammelt sich blaues Wasser."},
    {id:"forestGrottoTrace",name:"Quellenfragment",clue:"Hinter dem Siegel folgt die Quelle. Erst dann erreicht der Strom das Herz.",desc:"Drei feine Zeichen schimmern im nassen Stein."}
-  ],answer:[6,3,0,1,4,5,2],hints:["Der Strom kann nur orthogonal in ein benachbartes Feld fließen. Verknüpfe die drei Fragmente in der Reihenfolge des Weges.","Beginne links unten. Vermeide Sonne und Kristall; der Strom muss alle anderen Zeichen genau einmal verbinden."]}
+  ],answer:[6,3,0,1,4,5,2],hints:["Der Strom kann nur orthogonal in ein benachbartes Feld fließen. Verknüpfe die drei Fragmente in der Reihenfolge des Weges.","Beginne links unten. Vermeide Sonne und Kristall; der Strom muss alle anderen Zeichen genau einmal verbinden.","Ursprung, Laterne, Wurzel, Mond, Siegel, Quelle, Herz."]}
  };
  const symbols=[["☀","Sonne"],["☾","Mond"],["✶","Stern"],["◇","Leere"]];
  const tiles=[["⚘","Wurzel"],["☾","Mond"],["♦","Herz"],["☼","Laterne"],["◇","Siegel"],["≋","Quelle"],["◉","Ursprung"],["◆","Kristall"],["☀","Sonne"]];
@@ -35,7 +35,7 @@ const Expedition=(()=>{
   if(!raw||raw.legacy)return {...x,legacy:true,solved:true};
   x.evidence=q.nodes.filter(n=>raw.evidence?.includes?.(n.id)).map(n=>n.id);
   x.values=x.values.map((_,i)=>int(raw.values?.[i],maxFor(id)));
-  x.path=validPath(raw.path)?[...raw.path]:[6];x.attempts=int(raw.attempts,9999);x.hints=int(raw.hints,2);
+  x.path=validPath(raw.path)?[...raw.path]:[6];x.attempts=int(raw.attempts,9999);x.hints=int(raw.hints,3);
   x.solved=!!raw.solved&&x.evidence.length===3&&exact(id==="heart"?x.path:x.values,q.answer);
   return x;
  }
@@ -49,7 +49,7 @@ const Expedition=(()=>{
  function adjust(shop,id,delta){const n=nodes[id],x=status(shop);if(!n||!at(shop,id)||n.chapter==="heart"||![-1,1].includes(delta))return false;const v=x.values[n.index],max=maxFor(n.chapter),next=n.chapter==="lantern"?(v+delta+4)%4:int(v+delta,max);if(v===next)return false;x.values[n.index]=next;return true}
  function tile(shop,id,i){const x=status(shop);if(id!=="forestGrottoAltar"||!at(shop,id)||!Number.isInteger(i)||i<0||i>8)return false;const p=x.path;if(i===p.at(-2)){p.pop();return true}if(p.includes(i)||!adjacent(p.at(-1),i))return false;p.push(i);return true}
  function reset(shop,id,undo=false){const x=status(shop);if(id!=="forestGrottoAltar"||!at(shop,id)||x.path.length<=1)return false;if(undo)x.path.pop();else x.path=[6];return true}
- function hint(shop,id){const x=status(shop);if(!consoles[id]||!at(shop,id)||x.evidence.length<3||x.hints>=2)return false;x.hints++;return true}
+ function hint(shop,id){const x=status(shop);if(!consoles[id]||!at(shop,id)||x.evidence.length<3||x.hints>=3)return false;x.hints++;return true}
  function solve(shop,id){
   const x=status(shop),q=active(shop);if(!consoles[id]||!at(shop,id)||x.evidence.length!==3)return false;
   x.attempts++;if(!exact(shop.story.active.id==="heart"?x.path:x.values,q.answer))return false;

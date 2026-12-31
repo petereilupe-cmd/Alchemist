@@ -20,7 +20,7 @@ const LESSONS=[
  {title:"Rohstoffe sammeln",station:"herbs",action:"Zum Rohstofflager",intro:"Tippe auf die markierte Station. Dein Alchemist läuft automatisch dorthin. Sammle dort wildes Mondmoos. Mineralien erhältst du am Dorfmarkt."},
  {title:"Dein erstes Elixier brauen",station:"brew",action:"Zum Kessel",intro:"Fluss am Kessel: Mondmoos + Sternensalz."},
  {title:"Das Elixier abholen",station:"brew",action:"Zum Kessel",intro:"Der Kessel arbeitet eigenständig. Warte, bis er fertig ist, und hole anschließend das Ergebnis ab."},
- {title:"Die Auslage befüllen",station:"shelf",action:"Zur Auslage",intro:"Die Elixiere liegen in deinem Rucksack. Gehe zum Regal und (Später verkaufst du auch direkt aus dem Rucksack, die Auslage braucht vor allem dein Personal.) Stelle sie jetzt in die Verkaufsauslage."},
+ {title:"Mit der Ware zur Theke",station:"counter",action:"Zur Theke",intro:"Du verkaufst direkt aus dem Rucksack. Geh zur Theke. Die Auslage schafft später Platz, und deine Helfer verkaufen daraus."},
  {title:"Den ersten Kunden bedienen",station:"counter",action:"Zur Theke",intro:"Lina wartet vor der Theke auf ihr Lebenslicht. Geh zur Verkaufstheke und bediene sie von der Arbeitsseite. Alternativ kannst du Lina direkt anklicken."},
  {title:"Das Labor ausbauen",station:"research",action:"Zum Ausbau",intro:"Benutze dein Gold für bessere Ausrüstung. Kaufe den Sammelkorb am Ausbaupult."}
 ];
@@ -57,8 +57,8 @@ function guideDetail(stage=tutorialStage()){
  if(stage===2){let ready=shop.devices.brew&&Date.now()>=shop.devices.brew.end;
   return {...base,text:ready?"Dein Lebenslicht ist fertig! Gehe zum Kessel und tippe auf „Ergebnis abholen“.": "Dein Kessel arbeitet. Sobald er „Fertig!“ anzeigt, tippe ihn an und hole die beiden Elixiere ab.",showGo:drawer!=="brew",focus:ready&&drawer==="brew"?"collect:brew":null};
  }
- if(stage===3&&drawer==="shelf")return {...base,text:"Tippe auf „Alles einräumen“. Damit werden die zwei Lebenslichter ins Verkaufsregal gestellt.",focus:"stockall"};
- if(stage===4&&(drawer==="counter"||drawer==="customer"))return {...base,showGo:false,text:avail(1)<2?"Du brauchst zwei Lebenslichter in der Auslage. Räume sie zuerst am Regal ein.":"Sobald Lina an der Theke angekommen ist, tippe auf „Bedienen“. Der Laden erhält Gold und Ruf.",focus:shop.queue[0]?"serve:"+shop.queue[0].uid:null};
+ if(stage===3&&drawer==="shelf")return {...base,text:"Tippe auf „Alles einräumen“. Damit stehen die zwei Lebenslichter in der Auslage.",focus:"stockall"};
+ if(stage===4&&(drawer==="counter"||drawer==="customer"))return {...base,showGo:false,text:avail(1)<2?"Du brauchst zwei Lebenslichter im Rucksack oder in der Auslage.":"Sobald Lina an der Theke angekommen ist, tippe auf „Bedienen“. Der Laden erhält Gold und Ruf.",focus:shop.queue[0]?"serve:"+shop.queue[0].uid:null};
  if(stage===5&&drawer==="research")return {...base,text:"Kaufe den verstärkten Sammelkorb für 35 Gold. Damit erhältst du beim Ernten künftig mehr Rohstoffe.",focus:"buy:satchel"};
  return base;
 }
@@ -86,7 +86,7 @@ function guideGo(){if(!TRAINING_MODE){integratedGuideGo();return;}let stage=tuto
 function tutorialWelcome(){
  let link=$("tutorialLink");
  if(TRAINING_MODE){document.body.classList.add("practice");document.title="Tutorial — ALCHEMIST";$("gameTitle").textContent="Dein Übungsladen";link.textContent="Zum Spiel";link.href="/";renderTutorial()}
- else{if(PRACTICE_MODE){document.title="Übungsladen — ALCHEMIST · 0.25.0";$("gameTitle").textContent="Dein Übungsladen";link.textContent="Zum Spiel";link.href="index.html?menu=1"}else{link.textContent="Tutorial";link.href="index.html?tutorial=1";link.onclick=e=>{e.preventDefault();help()}}renderIntegratedTutorial()}
+ else{if(PRACTICE_MODE){document.title="Übungsladen — ALCHEMIST";$("gameTitle").textContent="Dein Übungsladen";link.textContent="Zum Spiel";link.href="index.html?menu=1"}else{link.textContent="Tutorial";link.href="index.html?tutorial=1";link.onclick=e=>{e.preventDefault();help()}}renderIntegratedTutorial()}
 }
 
 // Real-game onboarding. The practice save and its strict lessons remain separate.
@@ -120,7 +120,7 @@ function advanceIntro(){
  else if(g.step<5){
   const stock=shop.stock[1]||0,carried=bag(1),job=shop.devices.brew;
   if(g.step>0||s.lastGather||job||s.known.includes(1)||stock||carried){
-   g.step=stock>=2?4:stock+carried>=2?3:job?.id===1?2:1;
+   g.step=stock>=2||stock+carried>=2&&near("counter")?4:stock+carried>=2?3:job?.id===1?2:1;
   }
  }
  if(g.step===INTRO_COUNT&&before!==INTRO_COUNT){log("Einführung abgeschlossen! Dein Laden ist bereit.");}
@@ -134,16 +134,15 @@ function normalGuideDetail(){
   if(g.focus==="start")g.text="„Fluss“ ist gewählt. Tippe auf „Kessel bedienen“.";
  }
  if(stage===2)g.text=shop.devices.brew&&Date.now()>=shop.devices.brew.end?"Fertig! Hole das Lebenslicht am Kessel ab.":"Der Kessel braut jetzt. Sobald „Fertig!“ erscheint, hole das Elixier ab.";
- if(stage===3)g.text=drawer==="shelf"?"Tippe auf „Alles einräumen“ oder „Bestellungen einräumen“. Damit ist das Lebenslicht für Kunden verfügbar.":"Geh zur Auslage. Stelle die fertigen Lebenslichter aus dem Rucksack ins Regal.";
+ if(stage===3)g.text=drawer==="shelf"?"Hier kannst du Ware ausstellen. Das schafft Platz im Rucksack, und später verkaufen deine Helfer daraus. Für deinen ersten Verkauf reicht der Rucksack.":g.text;
  if(stage===4){
   const q=shop.queue.find(x=>x.item===1)||shop.queue[0];
-  g.text=drawer==="counter"||drawer==="customer"?(q?"Sobald "+q.name+" angekommen ist, tippe auf „Bedienen“. Du erhältst Gold, Forschung und Ladenruf.":"Warte kurz, bis ein neuer Kunde hereinkommt."):"Geh zur Theke. Die Sprechblasen über den Kunden zeigen, welches Elixier und wie viele sie benötigen.";
+  g.text=drawer==="counter"||drawer==="customer"?(q?"Sobald "+q.name+" angekommen ist, tippe auf „Bedienen“. Du erhältst Gold, Forschung und Ladenruf.":"Warte kurz, bis ein neuer Kunde hereinkommt."):"Geh mit deinem Lebenslicht zur Theke. Du verkaufst direkt aus dem Rucksack. Die Schilder zeigen, was jeder möchte.";
   g.focus=q&&["counter","customer"].includes(drawer)?"serve:"+q.uid:null;
  }
  if(stage===5)g.text=drawer==="research"?"Kaufe den verstärkten Sammelkorb. Er kostet "+cost(upgrades.find(u=>u.id==="satchel")).gold+" Gold und verbessert deine Ernte dauerhaft.":"Investiere in den Sammelkorb. Am Ausbaupult findest du weitere Upgrades, die durch Ruf und Forschung verfügbar werden.";
  if(!TRAINING_MODE&&stage===5&&!shop.reserveDone){
-  if((shop.stock[1]||0)>=3)shop.reserveDone=true;
-  else if(avail(1)>=3)return {...g,text:"Lege jetzt einen Vorrat an: Tippe am Regal auf „Alles einräumen“.",target:"shelf",action:"Zum Regal",showGo:drawer!=="shelf",focus:drawer==="shelf"?"stockall":null};
+  if(avail(1)>=3)shop.reserveDone=true;
   else{const low=[0,1].filter(i=>(s.materials[i]||0)<2);
    if(low.length&&!shop.devices.brew)return {...g,text:"Kaufe am Dorfmarkt: "+low.map(i=>M[i].name).join(" und ")+" (mindestens je 2). Daraus braust du deinen Vorrat.",target:"market",action:"Zum Markt",showGo:drawer!=="market",focus:drawer==="market"?"marketbuy:"+low[0]+":5":null};
    return {...g,text:"Braue Vorrat, bis du 3 Lebenslicht hast: Mondmoos + Sternensalz, „Fluss“. Ein Sud gibt 2 Stück, danach abholen.",target:"brew",action:"Zum Kessel",showGo:drawer!=="brew",focus:null};}
@@ -153,7 +152,7 @@ function normalGuideDetail(){
 function tipCatalog(){
  const tip=(id,ready,title,text,action,label,panels,station=null,focus=null)=>({id,ready,title,text,action,label,panels,station,focus});
  const tips=[
-  tip("intro-done",s.onboarding.step===INTRO_COUNT,"Einführung abgeschlossen","Ein Ladentag dauert vier Minuten; in der Ladenpause steht die Uhr still (im Ruhig-Modus auch draußen). Kaufe Mineralien am Dorfmarkt. Ab 1 Ruf kannst du im Hof für 150 Gold ein Gewächshaus bauen. Jetzt können zwei Kunden gleichzeitig kommen.","go:market","Zum Markt",["market","daybook","greenhouse"],"market"),
+  tip("intro-done",s.onboarding.step===INTRO_COUNT,"Einführung abgeschlossen","Ein Ladentag dauert vier Minuten. "+timeRules()+" Kaufe Mineralien am Dorfmarkt. Ab 1 Ruf kannst du im Hof für 150 Gold ein Gewächshaus bauen. Jetzt können zwei Kunden gleichzeitig kommen.","go:market","Zum Markt",["market","daybook","greenhouse"],"market"),
   tip("evening",shop.evening,"Feierabend & Tagesplanung","Der Laden schließt nach vier Minuten oder auf deinen Wunsch. Abends kannst du weiter produzieren, bei erfüllten Voraussetzungen Umbauten kaufen und im Tagesbuch einen Bonus für morgen wählen.","daybook","Tagesbuch",["daybook"]),
   tip("busy-traffic",shop.day>=3,"Mehr Kunden empfangen","Wenn du mehr Bestellungen möchtest, kannst du unter Personal „Geschäftig“ wählen. Bis zu drei Kunden kommen gleichzeitig.","staff","Personal ansehen",["staff"]),
   tip("visitor",!!currentVisitor(),"Ein Reisender im Hof","Reisende bringen Rezeptrollen, Saatgut, seltene Mineralien und Aufträge. Geh durch die Tür zum Hof und sprich mit der Person. Die Chronik zeigt dir, wann weitere Besucher kommen.","go:visitor","Zum Besucher",["visitor","letters"],"visitor"),
@@ -165,8 +164,8 @@ function tipCatalog(){
   tip("garden-unlock",shop.rep>=1&&!gardenState().built,"Ein eigenes Gewächshaus","Im Hof kannst du für 150 Gold ein begehbares Gewächshaus bauen. Mondmoos steht bereit. Steine werden nicht angebaut.","go:greenhouse","Zum Gewächshaus",["greenhouse"],"greenhouse","gardenbuild"),
   tip("garden-built",gardenState().built,"Pflanzen & Ernten","Gehe ins Gewächshaus und wähle ein freies Beet. Wähle eine freigeschaltete Pflanze aus. Die Pflanze wächst selbstständig, auch offline. Gieße sie einmal für schnellere Reife und mehr Ertrag. Zwei Beete erlauben insgesamt sechs Ernten pro Tag; jedes zusätzliche Beet gibt drei weitere. Du kannst später mehr Beete bauen und eine Gartenhilfe einstellen.","go:greenhouse","Zu den Beeten",["plot0","plot1","plot2","plot3"],"greenhouse"),
   tip("staff-management",Enterprise.roster(shop).length>0,"Personal einstellen & einteilen","Im Personalmenü kannst du Helfer Aufgaben zuweisen, sie ausbilden oder pausieren lassen. Lege auch fest, wie viele Kunden dein Laden gleichzeitig bedienen soll.","staff","Personal ansehen",["staff"]),
-  tip("calm-shop",true,"Spiele in deinem Tempo","Im Personalmenü kannst du die Kundenzahl einstellen. Wenn du Pause drückst oder den Laden verlässt, stehen Kundenwartezeit und Ladenuhr still. Die Arbeiter helfen weiter, soweit vorhandene Ware reicht.","staff","Kundenverkehr ansehen",["staff"]),
-  tip("village",true,"Das Dorf ist geöffnet","Verlasse den Hof über den Weg zum Dorf. Dort gibt es frische Rohstoffe, kleine Aufträge ohne Frist und einen Baumeister. Während deines Ausflugs pausiert der Laden.","go:village","Ins Dorf gehen",["market","villageBoard","builder"],"village"),
+  tip("calm-shop",true,"Spiele in deinem Tempo","Im Personalmenü kannst du die Kundenzahl einstellen. "+timeRules()+"","staff","Kundenverkehr ansehen",["staff"]),
+  tip("village",true,"Das Dorf ist geöffnet","Verlasse den Hof über den Weg zum Dorf. Dort gibt es frische Rohstoffe, kleine Aufträge ohne Frist und einen Baumeister. Deine Kunden warten geduldig, bis du zurück bist.","go:village","Ins Dorf gehen",["market","villageBoard","builder"],"village"),
   tip("annex-unlock",shop.rep>=8&&!villageState().annex,"Platz für deine Vorräte","Der Baumeister im Dorf kann dir ab 8 Ladenruf ein Lagerhaus errichten. Besuche ihn am Abend, um den Bau zu beauftragen.","go:builder","Zum Baumeister",["builder","annex"],"builder","buildannex"),
   tip("annex-built",villageState().annex>0,"Dein eigenes Lagerhaus","Gehe zum Lagerhaus im Hof. Lagere am Vorratsregal Elixiere ein, die deine Helfer nicht verkaufen sollen. Hole sie bei Bedarf zurück in den Rucksack.","go:annex","Zum Lagerhaus",["reserve"],"annex"),
   tip("refinery-buy",shop.rep>=5&&!sl("refinery"),"Veredelung freigeschaltet","Ab 5 Ladenruf kannst du die Veredelungswerkstatt am Ausbaupult kaufen. Sie kombiniert fertige Elixiere statt Rohstoffe. Beim Kauf erhältst du Auroradestillat; weitere Meisterrezepte schenken Reisende.","go:research","Werkstatt kaufen",["research","refine"],"research","shopbuy:refinery"),
