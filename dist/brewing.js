@@ -83,10 +83,12 @@ function productionAllowed(key,q,forceStopped=false){return !(forceStopped||cloc
 function recordProduction(key,q,forceStopped=false){if(forceStopped||clockStopped())dailyLimits()[key==="brew"?"pausedBrew":"pausedRefine"]+=q}
 const productionNote=key=>clockStopped()?'<p class="caption">Bei stehender Ladenuhr: '+productionLeft(key)+' / '+pausedProductionLimit(key)+' Chargen heute übrig. Im geöffneten Laden kannst du weiterarbeiten.</p>':"";
 const resonanceKnown=id=>TEST_MODE&&s.campaign.testUnlockAll||Forest.recipeUnlocked(shop,id)||!!level("lens")||shop.resonanceVerified?.includes(id)||id===1||Campaign.events.some(e=>s.campaign.claimed.includes(e.id)&&(e.id==="mira"&&Array.isArray(shop.miraScrolls)?shop.miraScrolls:e.recipes).includes(id));
+// Ein Hinweis für die Sinne: Er sagt, in welche Richtung es weitergeht, aber nie die Antwort.
+const brewSense=(mode,target)=>modes.indexOf(mode)<modes.indexOf(target)?"Der Sud wird ruhig, doch etwas darin will sich noch bewegen.":"Der Sud zischt und weicht dir aus. Er wollte sanfter behandelt werden.";
 const resonanceLabel=r=>resonanceKnown(r.id)?r.mode:"Resonanz unbekannt";
 const resonanceHint=r=>!resonanceKnown(r.id)?(shop.resonanceHints[r.id]||""):"";
 // Teure Rezepte muss das Dorf erst kennenlernen; viel vom Gleichen am selben Tag wird billiger.
 const marketFactor=r=>!isBase(r.id)||r.price<60||guidedPractice()?1:(shop.day<=2?.55:shop.day<=4?.75:1)*Math.max(.6,1-.06*(shop.dayProductSales?.[r.id]||0));
-const customerValue=r=>Math.round(r.price*marketFactor(r)*(1+shopSaleBonus()));
+const customerValue=r=>Math.round(r.price*marketFactor(r)*Folk.moodFactor(r)*(1+shopSaleBonus()));
 const yieldFor=(r,mode)=>1+(r.mode===mode?1:0)+level("atelier")+2*level("master")+sl("apparatus")+sl("sanctuary")+(dayPlan()?.yield||0);
 const manualYield=()=>4+2*level("satchel");

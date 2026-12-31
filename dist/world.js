@@ -54,7 +54,7 @@ class WorldCore{
  }
  childScene(){return this.inGarden?"garden":this.inVillage?"village":this.inAnnex?"annex":this.inForest?"forest":null}
  exteriorClamp(p){return (this.inGarden?gardenPoint:this.inVillage?villagePoint:this.inAnnex?annexPoint:this.inForest?forestPoint:exteriorPoint)(p)}
- currentStations(){if(this.inForest)return FOREST_AREAS[this.forestArea||"clearing"].filter(st=>(!FOREST_PORTALS[st.id]||Expedition.allowed(this.getShop(),FOREST_PORTALS[st.id].to))&&(!Night.stations[st.id]||Night.visible(this.getShop(),st.id))&&(st.id!=="forestKeeper"||!Night.dark(this.getShop())||!!Story.active(this.getShop())&&!Night.active(this.getShop())));const child=CHILD_MAPS[this.childScene()];return child?(TRAINING_MODE&&this.inVillage?child.stations.filter(st=>["market","villageExit"].includes(st.id)):child.stations):this.inCourtyard?COURTYARD_STATIONS.filter(s=>(s.id!=="visitor"||this.visitorAvailable)&&(s.id!=="forest"||(!TRAINING_MODE&&storyEnabled()))&&(!TRAINING_MODE||!["greenhouse","annex","forest"].includes(s.id))):STATIONS}
+ currentStations(){if(this.inForest)return FOREST_AREAS[this.forestArea||"clearing"].filter(st=>(!FOREST_PORTALS[st.id]||Expedition.allowed(this.getShop(),FOREST_PORTALS[st.id].to))&&(!Night.stations[st.id]||Night.visible(this.getShop(),st.id))&&(!Night.dark(this.getShop())||!!Night.stations[st.id]||!!FOREST_PORTALS[st.id]||st.id==="forestExit"||!Night.active(this.getShop())&&!!Story.active(this.getShop())));const child=CHILD_MAPS[this.childScene()];return child?(TRAINING_MODE&&this.inVillage?child.stations.filter(st=>["market","villageExit"].includes(st.id)):child.stations):this.inCourtyard?COURTYARD_STATIONS.filter(s=>(s.id!=="visitor"||this.visitorAvailable)&&(s.id!=="forest"||(!TRAINING_MODE&&storyEnabled()))&&(!TRAINING_MODE||!["greenhouse","annex","forest"].includes(s.id))):STATIONS}
  renderStations(){
   const visible=this.currentStations();this.validLabels.clear();document.body.classList.toggle("in-shop-scene",!this.inCourtyard);
   const label=st=>st.id==="visitor"?this.visitorLabel:Night.label(this.getShop(),st.id)||Expedition.stationLabel(this.getShop(),st.id)||st.name;
@@ -136,7 +136,7 @@ class WorldCore{
  customerInfo(uid){return this.getCustomers().find(q=>q.uid===uid)||null}
  customerTarget(uid){const i=this.getCustomers().findIndex(q=>q.uid===uid);return i<0?null:CUSTOMER_TARGETS[Math.min(i,CUSTOMER_TARGETS.length-1)]}
  nearCustomer(maxDistance=NPC_RANGE,selectedFirst=true){if(this.inCourtyard)return null;const live=new Map(this.getCustomers().map(q=>[q.uid,q]));const nearby=[...this.npc.entries()].filter(([uid])=>live.has(uid)).map(([uid,p])=>({uid,p,d:dist(this.player,p),customer:live.get(uid)})).filter(a=>a.d<=maxDistance&&directClear(this.player,a.p)).sort((a,b)=>a.d-b.d);return (selectedFirst?nearby.find(a=>a.uid===this.selectedCustomer):null)||nearby[0]||null}
- orderText(p){const r=ITEMS[p.item];return (r?.icon||"?")+" "+(r?.name||"Elixier")+" ×"+p.qty}
+ orderText(p){if(p.wish)return "❋ Ein Anliegen";const r=ITEMS[p.item];return (r?.icon||"?")+" "+(r?.name||"Elixier")+" ×"+p.qty}
  orderBubbleWidth(p){this.ctx.save();this.ctx.font="bold 19px AlchText,sans-serif";let w=clamp(this.ctx.measureText(this.orderText(p)).width+20,112,220);this.ctx.restore();return w}
  customerSignGeometry(p){let bw=this.orderBubbleWidth(p),x=p.x,top=p.y-160,dir="",visible=true;
   const w=this.viewport.clientWidth,h=this.viewport.clientHeight,sc=this.scale;

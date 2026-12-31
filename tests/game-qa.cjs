@@ -419,11 +419,11 @@ eachGame('Stage 1 resonance stays secret after wrong mode, hint persists in all 
  s.campaign.seeds.push(2);
  s.onboarding.paused=true;s.materials.fill(20);s.selection=[0,2];s.mode='Ruhe';assert(!resonanceKnown(2));
  assert(brewHTML().includes('Resonanz unbekannt'));assert(!brewHTML().includes('Optimale Resonanz: Impuls'));
- assert(startBase());advance(5000);assert(collectDevice('brew'));assert(!s.known.includes(2));assert(!resonanceKnown(2));assert.equal(resonanceHint(ITEMS[2]),'Der Sud blieb zu ruhig.');
+ assert(startBase());advance(5000);assert(collectDevice('brew'));assert(!s.known.includes(2));assert(!resonanceKnown(2));assert.equal(resonanceHint(ITEMS[2]),brewSense('Ruhe','Impuls'));assert.notEqual(brewSense('Ruhe','Impuls'),brewSense('Impuls','Ruhe'));
  assert(codexHTML().includes('Falsche Resonanz'));assert(!codexHTML().includes('Flammenblüte'));Object.assign(world.player,STATIONS.find(z=>z.id==='brew'));openDrawer('brew');processAction('recipeToggle');
  assert(!$('recipeList').innerHTML.includes('Flammenblüte'));processAction('recipe:2');assert.equal(s.mode,'Ruhe');assert(!brewHTML().includes('Optimale Resonanz: Impuls'));
  s.mode='Impuls';assert(startBase());advance(5000);assert(collectDevice('brew'));assert(resonanceKnown(2));assert.equal(resonanceLabel(ITEMS[2]),'Impuls');
- s.selection=[0,0];s.mode='Impuls';assert(startBase());advance(5000);assert(collectDevice('brew'));assert.equal(resonanceHint(ITEMS[0]),'Der Sud war zu heftig.');assert(!resonanceKnown(0));
+ s.selection=[0,0];s.mode='Impuls';assert(startBase());advance(5000);assert(collectDevice('brew'));assert.equal(resonanceHint(ITEMS[0]),brewSense('Impuls','Ruhe'));assert(!resonanceKnown(0));
  s.campaign.claimed.push('mira');assert(resonanceKnown(0));assert.equal(resonanceLabel(ITEMS[0]),'Ruhe');assert(!resonanceKnown(6));s.up.lens=1;assert(resonanceKnown(6));
 `);
 test('Stage 1 old save preserves discoveries, existing job, known real scrolls; ambiguous resonance no longer leaks',()=>{
@@ -1119,5 +1119,44 @@ eachGame("0.37 Hilfe im Wald kommt in Stufen, Rätselhinweise enden mit der Lös
  assert(!forestGuideHTML().includes("go:"));processForestHelp(goal);assert(!forestGuideHTML().includes("Nachtstein"));processForestHelp(goal);assert(forestGuideHTML().includes("Nachtstein"));assert(!forestGuideHTML().includes("go:"));processForestHelp(goal);assert(forestGuideHTML().includes("go:"+goal));
  for(const q of Object.values(Expedition.chapters))assert.equal(q.hints.length,3);
 `);
+// ----- 0.37.0: Menschen, Anliegen, Tageslaune -----
+const folkSetup=`s.onboarding.step=INTRO_COUNT;shop.day=9;shop.rep=20;shop.milestones=MILESTONES.map(m=>m.id);s.materials.fill(20);s.potions[0]=5;s.potions[1]=5;s.known=[0,1];shop.queue=[];world.npc.clear();shop.dayElapsed=60000;
+ const bring=()=>{const q=shop.queue.at(-1),p={uid:q.uid,x:world.player.x+20,y:world.player.y,moving:false,goal:{x:world.player.x+20,y:world.player.y},path:[]};world.npc.set(q.uid,p);return q};`;
+eachGame("0.37 Anliegen: Spieler wählt; genau, halb und falsch werden verschieden beantwortet",folkSetup+`
+ for(const [id,expected] of [[1,"perfect"],[0,"fitting"]]){assert(!canServe({wish:"gedanken",item:1,qty:1}));shop.queue=[{uid:"w"+id,name:"Iris",wish:"gedanken",item:1,qty:1,patience:9e5}];const q=bring(),g=s.gold,b=bag(id);assert(!serve(q.uid));assert(!serve(q.uid,true));assert.equal(Folk.give(q.uid,id),expected);assert(s.gold>g);assert.equal(bag(id),b-1);assert(!Folk.give(q.uid,id));assert.equal(shop.queue.length,0)}
+ assert.equal(Folk.judge(["wärmt","klärt"],0),"wrong");assert.equal(Folk.judge(["wärmt","klärt"],6),"perfect");
+ assert.equal(customerPenalty({wish:"gedanken"}),0);assert.equal(pendingDemand.call(null)[1],0);
+`);
+eachGame("0.37 Wirkung verrät keine eigene Mischung",folkSetup+`
+ const own=BASE.find(r=>r.id===5);s.known.push(5);(shop.ownMixes||=[]).push(5);assert(!template(5));assert(!TRAITS.some(t=>effectText(5).includes(t)));assert(effectText(1).includes("beruhigt"));
+`);
+eachGame("0.37 Dorian, Yara und Tarek: Geschichte bis zum Ende, je eine Rolle, eine Wahl, ein Andenken",folkSetup+`
+ const before=s.campaign.scrolls.length;s.campaign.seeds=[0,1,2,3];
+ for(const k of Object.keys(PEOPLE)){let guard=0;const w=Folk.person(k);while(w.step<PEOPLE[k].beats.length&&guard++<20){const b=PEOPLE[k].beats[w.step];shop.day=Math.max(shop.day,w.next);
+   if(b.wish){w.result=guard<5?"wrong":"perfect";const step=w.step;Folk.after({folk:k,name:PEOPLE[k].name});if(guard<5)assert.equal(w.step,step)}else Folk.after({folk:k,name:PEOPLE[k].name});
+   if(b.options){assert(Talk.dialogue());assert(Folk.act("folk-"+k+"-0"))}shop.day++}
+  assert.equal(w.step,PEOPLE[k].beats.length)}
+ assert.equal(s.campaign.scrolls.length,before+3);for(const k of ["bell","bread","harbour","name"])assert(Folk.has(k));
+ assert(Object.values(PEOPLE).every(p=>p.beats.some(b=>b.gift)));
+ const f=Folk.normalize(JSON.parse(JSON.stringify(shop.folk)));assert.deepEqual(JSON.parse(JSON.stringify(f)),JSON.parse(JSON.stringify(shop.folk)));
+`);
+eachGame("0.37 Stammkunde kommt höchstens einmal am Tag und nie doppelt",folkSetup+`
+ assert(Folk.spawn());const q=shop.queue[0];assert(q.folk);assert(!Folk.spawn());shop.queue=[];const again=Folk.spawn();if(again)assert(!shop.queue[0].folk);
+`);
+eachGame("0.37 Begebenheiten: einmalig, mit Folge Tage später",folkSetup+`
+ shop.dayElapsed=120000;shop.queue=[];world.inCourtyard=false;Talk.close();assert(Folk.tick());assert(Talk.current.actions[0].startsWith("event-cat"));assert(Folk.act("event-cat-0"));Talk.close();assert(!Folk.act("event-cat-0"));assert(!Folk.tick());
+ shop.day+=2;assert(Folk.tick());assert(Folk.has("cat"));Talk.close();
+`);
+eachGame("0.37 Tageslaune: Regen und Gerücht heben passende Preise, sonst nichts",folkSetup+`
+ shop.day=13;assert.equal(Folk.mood().kind,"rain");const wet=customerValue(ITEMS[1]);shop.day=14;assert.equal(Folk.mood(),null);assert(wet>customerValue(ITEMS[1]));shop.day=15;assert.equal(Folk.mood().kind,"rumour");
+`);
+eachGame("0.37 Dorfbewohner wiederholen sich nicht sofort und reagieren auf den Wald",folkSetup+`
+ for(const n of ["Mira","Lior","Nahla","Bran"]){const a=villageTalk(n),b=villageTalk(n);assert.notEqual(a,b,n)}
+ const plain=villageLines("Mira").length;shop.story.done=["lantern"];assert(villageLines("Mira").length>plain);
+`);
+test("0.37 alter Spielstand ohne neue Felder lädt vollständig",()=>{
+ const local={};createGame({local}).run(`s.onboarding.step=INTRO_COUNT;shop.day=7;shop.rep=33;shop.milestones=MILESTONES.map(m=>m.id);s.gold=777;delete shop.folk;save()`);
+ createGame({local}).run(`assert.equal(shop.rep,33);assert.equal(s.gold,777);assert.equal(shop.folk.keep.length,0);assert.equal(Folk.normalize({who:{x:1},keep:["evil"],event:5}).keep.length,0)`);
+});
 console.log(`\n${results.filter(x=>x[1]).length}/${results.length} QA scenarios passed.`);
 if(results.some(x=>!x[1]))process.exitCode=1;

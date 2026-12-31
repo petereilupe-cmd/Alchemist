@@ -45,10 +45,10 @@ function processExpeditionAction(type,id,extra){
  else if(type==="storytile")success=Expedition.tile(shop,id,Number(extra));
  else if(type==="storyundo"||type==="storyreset")success=Expedition.reset(shop,id,type==="storyundo");
  else if(type==="storyhint")success=Expedition.hint(shop,id);
- else if(type==="storysolve"){success=Expedition.solve(shop,id);if(!success){save();renderDrawer(true);window.alchemistPlayEffect?.("click");return false}}
+ else if(type==="storysolve"){success=Expedition.solve(shop,id);if(!success){save();renderDrawer(true);window.alchemistPlayEffect?.("wrong");return false}}
  if(!success)return false;
  if(type==="storyevidence"){window.alchemistPlayEffect?.("garden");change("Inschrift im Fundjournal · "+Expedition.nodes[id].name,id,"✧")}
- else if(type==="storysolve"){window.alchemistPlayEffect?.("garden");change("Mechanismus geöffnet · Die Auftragszutaten sind erreichbar",id,"✧",true)}
+ else if(type==="storysolve"){window.alchemistPlayEffect?.("solve");change("Mechanismus geöffnet · Die Auftragszutaten sind erreichbar",id,"✧",true)}
  else{save();refreshStory();renderDrawer(true);window.alchemistPlayEffect?.("click")}
  return true;
 }

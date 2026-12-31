@@ -17,8 +17,15 @@ const Ambience=(()=>{
   if(area==="ruins"){for(let i=0;i<18;i++){const y=((t/(26+i%5*6)+i*97)%1080)-30,x=(i*331)%1500+Math.sin(t/600+i)*40;c.fillStyle=i%2?"#b98a3ecc":"#7d9a4ccc";c.beginPath();c.ellipse(x,y,7,3.5,t/500+i,0,Math.PI*2);c.fill()}}
   if(area==="grotto"){c.fillStyle="#c9f2ffcc";for(let i=0;i<9;i++){const p=(t/1500+i*.37)%1;c.beginPath();c.ellipse(140+(i*173)%1260,40+p*p*520,2,6,0,0,Math.PI*2);c.fill()}}
   if(area==="mirror"){for(let i=0;i<30;i++){const x=(i*211)%1500+Math.sin(t/2600+i)*30,y=1000-((t/(70+i%7*9)+i*83)%1020);c.fillStyle="rgba(200,215,255,"+(.25+.3*Math.abs(Math.sin(i+t/900)))+")";c.beginPath();c.arc(x,y,2,0,Math.PI*2);c.fill()}}
-  else if(rainy(shop)&&area!=="grotto"){c.fillStyle="rgba(40,60,90,.16)";c.fillRect(0,0,1536,1024);c.strokeStyle="rgba(200,225,255,.42)";c.lineWidth=2;c.beginPath();for(let i=0;i<150;i++){const y=((t*.9+i*173)%1100)-60,x=(i*269)%1600-y*.12;c.moveTo(x,y);c.lineTo(x-5,y+26)}c.stroke()}
+  else if(rainy(shop)&&area!=="grotto")rain(c,t);
   c.restore();
  }
- return {ground,air,rainy,evening};
+ // Regen für alle Orte unter freiem Himmel: Streifen in drei Tiefen, Aufschlag und Ringe am Boden.
+ function rain(c,t,glass=false){
+  c.save();c.fillStyle=glass?"rgba(40,60,90,.10)":"rgba(34,50,78,.24)";c.fillRect(0,0,1536,1024);c.lineCap="round";
+  for(const [n,len,w,a,v] of [[90,20,1.5,.30,.75],[80,32,2.2,.48,1],[38,48,3,.62,1.3]]){c.strokeStyle="rgba(206,228,255,"+(glass?a*.35:a)+")";c.lineWidth=w;c.beginPath();for(let i=0;i<n;i++){const y=((t*v+i*(173+n))%1140)-70,x=(i*(269+n))%1640-y*.12;c.moveTo(x,y);c.lineTo(x-len*.14,y+len)}c.stroke()}
+  if(!glass){c.lineWidth=1.6;for(let i=0;i<46;i++){const p=((t/620)+i*.37)%1,k=Math.floor(t/620+i*.37),x=(i*331+k*197)%1500+18,y=330+((i*149+k*83)%670);c.strokeStyle="rgba(214,234,255,"+(.65*(1-p))+")";c.beginPath();c.ellipse(x,y,3+p*15,1.5+p*6,0,0,Math.PI*2);c.stroke()}}
+  c.restore();
+ }
+ return {rain,ground,air,rainy,evening};
 })();

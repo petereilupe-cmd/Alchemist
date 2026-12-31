@@ -9,7 +9,7 @@ const Talk=(()=>{
  function close(){stop();clearTimeout(hide);current=null;textEl=null;const box=$("talkBubble");if(box){box.hidden=true;box.innerHTML=""}}
  function say(name,src,text,{actions=[],list=[],ms=7000,hold=false}={}){
   const box=$("talkBubble");if(!box)return false;stop();clearTimeout(hide);full=String(text);current={name,hold,text:full,actions:actions.map(a=>a.id)};
-  box.innerHTML='<img src="'+src+'" alt=""><div class="talk-body"><b></b><p class="talk-text" aria-live="polite"></p>'+(list.length?'<ul>'+list.map(l=>'<li>'+l+'</li>').join("")+'</ul>':"")+'<div class="talk-actions">'+actions.map(a=>'<button type="button" class="btn'+(a.second?" secondary":"")+'" data-talk="'+a.id+'">'+a.label+'</button>').join("")+'</div></div><button type="button" class="talk-x" data-talk="close" aria-label="Sprechblase schließen">×</button>';
+  box.innerHTML=(src?'<img src="'+src+'" alt="">':"")+'<div class="talk-body"><b></b><p class="talk-text" aria-live="polite"></p>'+(list.length?'<ul>'+list.map(l=>'<li>'+l+'</li>').join("")+'</ul>':"")+'<div class="talk-actions">'+actions.map(a=>'<button type="button" class="btn'+(a.second?" secondary":"")+'" data-talk="'+a.id+'">'+a.label+'</button>').join("")+'</div></div><button type="button" class="talk-x" data-talk="close" aria-label="Sprechblase schließen">×</button>';
   box.hidden=false;const title=box.querySelector?.("b");if(title)title.textContent=name;textEl=box.querySelector?.(".talk-text")||null;
   if(textEl){const full2=window.alchTr?window.alchTr(full):full;if(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches)textEl.textContent=full2;else{let i=0;textEl.textContent="";timer=setInterval(()=>{i+=2;textEl.textContent=full2.slice(0,i);if(i%6===0&&/\p{L}/u.test(full2[i-1]||""))window.alchemistMumble?.(name,i/2);if(i>=full2.length)stop()},45)}}
   if(!actions.length)hide=setTimeout(close,ms+full.length*30);
@@ -33,7 +33,7 @@ const Gifts=(()=>{
  const state=()=>shop.gifts||(shop.gifts=fresh());
  // Höchstens ein Geschenk pro Spieltag, nur nach selbst bedienten Verkäufen.
  function sale(q){const g=state();g.sales++;g.visits||={};g.visits[q.name]=(g.visits[q.name]||0)+1;if(g.pending||g.day===shop.day||g.sales<EVERY)return false;g.sales=0;g.day=shop.day;g.pending={name:q.name,src:portrait(q),trust:g.visits[q.name]>=2};return true}
- function offer(){const g=state();if(!g.pending)return false;return Talk.say(g.pending.name,g.pending.src,"Warte kurz! Ich habe dir etwas mitgebracht. Als Dank.",{actions:[{id:"gift",label:"🎁 Geschenk annehmen"},{id:"close",label:"Später",second:true}]})}
+ function offer(){const g=state();if(!g.pending)return false;return Talk.say(g.pending.name,g.pending.src,g.pending.trust?"Du hast mir jetzt schon öfter geholfen. Zu Hause lag etwas, das bei dir besser aufgehoben ist.":"Warte kurz! Ich habe dir etwas mitgebracht. Als Dank.",{actions:[{id:"gift",label:"🎁 Geschenk annehmen"},{id:"close",label:"Später",second:true}]})}
  function recipePool(){return ITEMS.map((r,id)=>id).filter(id=>isBase(id)&&!template(id)&&unlocked(ITEMS[id].a)&&unlocked(ITEMS[id].b))}
  function accept(){
   const g=state(),p=g.pending;if(!p)return null;g.pending=null;g.count++;const list=[];
@@ -46,4 +46,4 @@ const Gifts=(()=>{
  }
  return {EVERY,fresh,normalize,sale,offer,accept};
 })();
-if(typeof document!=="undefined")document.addEventListener?.("click",e=>{const id=e.target.closest?.("[data-talk]")?.dataset.talk;if(id==="close")Talk.close();else if(id==="gift")Gifts.accept();else if(id?.startsWith("find-"))Find.act(id.slice(5));else if(id==="reopen"){$("giftChip").hidden=true;Gifts.offer()}else if(e.target.closest?.("#talkBubble"))Talk.stop()});
+if(typeof document!=="undefined")document.addEventListener?.("click",e=>{const id=e.target.closest?.("[data-talk]")?.dataset.talk;if(id==="close")Talk.close();else if(id==="gift")Gifts.accept();else if(/^(folk|event)-/.test(id||""))Folk.act(id);else if(id?.startsWith("find-"))Find.act(id.slice(5));else if(id==="reopen"){$("giftChip").hidden=true;Gifts.offer()}else if(e.target.closest?.("#talkBubble"))Talk.stop()});

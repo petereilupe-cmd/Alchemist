@@ -28,7 +28,7 @@ const Puzzles=(()=>{
   else{c.fillStyle="rgba(120,235,225,.22)";c.fillRect(x-rx,y-ry,rx*2,ry*2)}
   if(v)for(let i=0;i<3;i++){const p=(t/1500+i/3)%1;c.strokeStyle="rgba(210,250,250,"+(.6*(1-p))+")";c.lineWidth=2;c.beginPath();c.ellipse(x,y+ry*.25,rx*.8*p*(.4+v*.15),ry*.8*p*(.4+v*.15),0,0,Math.PI*2);c.stroke()}
   c.restore();
-  for(let i=0;i<4;i++){c.fillStyle="#120d09";c.fillRect(x-33+i*18,y+ry+12,12,12);c.fillStyle=lit?"#ffe08a":i<v?"#7fe0dc":"#4b4334";c.fillRect(x-31+i*18,y+ry+14,8,8)}
+  for(let i=0;i<4;i++){c.fillStyle="#120d09";c.fillRect(x-33+i*18,y+ry+12,12,12);c.fillStyle=i<v?(lit?"#ffe08a":"#7fe0dc"):"#4b4334";c.fillRect(x-31+i*18,y+ry+14,8,8)}
  }
  function ground(c,t,shop,area){
   if(area==="ruins"){

@@ -2,6 +2,7 @@
 // Aktionen, Spieltakt und Start.
 function returnToShop(){closeDrawer();if(world?.inCourtyard)return world.goto("return");return true}
 function processAction(a){if(a==="reloadSave"){location.reload?.();return}if(!checkSaveAuthority())return;const [type,v,extra]=a.split(":"),id=Number(v);if(PURCHASE_TYPES.has(type)&&purchaseLockActive())return;
+ if(type==="wishgive"){Folk.give(v,Number(extra));return}
  if(type==="foresthelp"){processForestHelp(v);return}
  if(type.startsWith("night")){processNightAction(type,v);return}
  if(type.startsWith("story")){processStoryAction(type,v,extra);return}
@@ -84,22 +85,23 @@ function tick(){
  if(level("automaton")&&s.autoRecipe!==null&&s.known.includes(s.autoRecipe)&&resonanceKnown(s.autoRecipe)&&productionAllowed("brew",1)&&now-shop.lastAutoBrew>=duration()){let r=baseRecipe(s.autoRecipe);shop.lastAutoBrew=now;if(autoProduce(r)){changed=true;drawerChanged=drawer==="brew"||drawer==="herbs"||drawer==="bag"||drawer==="shelf"||drawer==="refine"}}
  for(let key of ["brew","refine"]){let d=shop.devices[key];if(d&&now>=d.end&&sl("bottler")&&!guidedPractice()){if(collectDevice(key)){markTipUsed("bottler");changed=true;drawerChanged=true;continue}}if(d&&now>=d.end&&!d.announced){d.announced=true;toast(key==="brew"?"Der Kessel ist fertig. Hole das Ergebnis ab!":"Die Veredelung ist fertig.");log((key==="brew"?brewJobLabel(d):ITEMS[d.id]?.name)+" kann abgeholt werden.");changed=true;drawerChanged=true}}
  if(!document.hidden){if((!TRAINING_MODE||tutorialStage()>=LESSONS.length)&&!shop.evening){if(dayRuns()){shop.activeMs+=delta;shop.dayElapsed+=delta;}if(!customerBreak())shop.spawnTimer-=delta;if(shop.dayElapsed>=DAY_LENGTH){endDay(true);changed=true;drawerChanged=true;}
- if(!shop.evening&&!customerBreak()&&shop.spawnTimer<=0){if(spawnCustomer()){changed=true;drawerChanged=drawer==="counter"||drawer==="customer"||drawer==="staff"}shop.spawnTimer=Enterprise.spawnInterval(shop)}
+ if(!shop.evening&&!customerBreak()&&shop.spawnTimer<=0){if(Folk.spawn()||spawnCustomer()){changed=true;drawerChanged=drawer==="counter"||drawer==="customer"||drawer==="staff"}shop.spawnTimer=Enterprise.spawnInterval(shop)}
  if(!shop.evening&&!introActive()&&!customerBreak()){
   for(const q of shop.queue){if(!quietTraffic())q.patience-=delta;if(q.tipWindow&&arrived(q.uid))q.waited=Math.min(q.tipWindow,(Number(q.waited)||0)+delta)}
   if(!quietTraffic()){const leaving=shop.queue.filter(q=>q.patience<=0);if(leaving.length){
-   shop.queue=shop.queue.filter(q=>q.patience>0);for(const q of leaving){const penalty=customerPenalty(q);shop.rep-=penalty;shop.missed++;shop.dayLost++;amountLedger("lost",1);rewardNotice(lostCustomerMessage(q,penalty))}
+   shop.queue=shop.queue.filter(q=>q.patience>0);for(const q of leaving){const penalty=customerPenalty(q);shop.rep-=penalty;if(!q.wish){shop.missed++;shop.dayLost++;amountLedger("lost",1)}rewardNotice(lostCustomerMessage(q,penalty))}
    changed=true;drawerChanged=drawer==="counter"||drawer==="customer"||drawer==="staff";
   }}
  }
 }
  let arrivals=shop.queue.map(q=>q.uid+":"+arrived(q.uid)).join(",");if(arrivals!==previousArrivals){previousArrivals=arrivals;changed=true;drawerChanged=drawer==="counter"||drawer==="customer"||drawer==="staff"}
  if(!guidedPractice()&&rolePower("stock")>0&&now-shop.lastRestock>=Math.max(700,(3000-700*sl("masterstaff"))/rolePower("stock"))){shop.lastRestock=now;let placed=stockOrders(true);if(placed){Enterprise.record(shop,"stock");log("Regalgehilfe: "+quantityLabel(placed,"Elixier","Elixiere")+" für Bestellungen eingeräumt.");changed=true;drawerChanged=true}}
- if((!TRAINING_MODE||tutorialStage()>=LESSONS.length)&&!shop.evening&&!storyPause()&&rolePower("sales")>0&&now-shop.lastClerk>Math.max(1200,(7500-1700*sl("masterstaff"))/rolePower("sales"))){let q=shop.queue.find(q=>arrived(q.uid)&&shop.stock[q.item]>=q.qty);if(q){shop.lastClerk=now;Enterprise.record(shop,"sales");serve(q.uid,true);changed=true}}
+ if((!TRAINING_MODE||tutorialStage()>=LESSONS.length)&&!shop.evening&&!storyPause()&&rolePower("sales")>0&&now-shop.lastClerk>Math.max(1200,(7500-1700*sl("masterstaff"))/rolePower("sales"))){let q=shop.queue.find(q=>arrived(q.uid)&&!q.wish&&shop.stock[q.item]>=q.qty);if(q){shop.lastClerk=now;Enterprise.record(shop,"sales");serve(q.uid,true);changed=true}}
  let cultivated=gardenAutomation(now),supplied=supplyAutomation(now);if(cultivated||supplied){changed=true;drawerChanged=true}
  if(!TRAINING_MODE&&gardenState().built)for(const p of gardenState().plots){if(p&&p.end<=now&&!p.notified){p.notified=true;changed=true;drawerChanged=true;toast(M[p.material].name+" im Gewächshaus ist erntereif!")}}
 
  }
+ if(!document.hidden&&Folk.tick())changed=true;
  if(tutorialAdvance()){changed=true;drawerChanged=true}
  if(checkMilestones())changed=true;if(dailyGoal())changed=true;checkRankCelebrations();
  if(changed){updateHUD();if(TEST_MODE&&drawer==="test")drawerChanged=true;lastHUD=now}

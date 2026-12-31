@@ -54,7 +54,12 @@ body{background:radial-gradient(ellipse at 42% 0,var(--wood-2),var(--night) 60%)
 .customer-status{font-size:11px;line-height:1.15;color:var(--mute);flex-shrink:0;text-align:right}
 .customer-status.ready{color:var(--good)}
 .customer-status.waiting{color:var(--gold)}
-.selected-order{padding:11px;background:var(--wood-3);border:1px solid var(--brass);border-radius:var(--r);min-width:0;display:grid;gap:8px}
+.selected-order{padding:11px;background:var(--wood-3);border:1px solid var(--brass);border-radius:var(--r);min-width:0;display:grid;grid-template-columns:auto 1fr;align-items:start;gap:12px}
+.selected-order .customer-avatar{width:58px;height:76px}
+.drawer-body .wish-text,p.wish-text.wish-text{font:400 19px/1.45 AlchTitel,serif;color:var(--ink);margin:14px 2px}
+.day-mood{margin:0 0 10px;color:var(--mute)}.day-mood b{color:var(--gold);font-weight:600}
+.forest-guide{margin:10px 0}
+body.scene-open :is(#toast,#talkBubble,.gift-chip,#forestJournalButton){visibility:hidden}
 .selected-order h3,.selected-order h4{color:var(--gold);font-size:15px;letter-spacing:0;text-transform:none}
 .selected-order strong{color:var(--ink)}
 .selected-order p{color:var(--ink)}
