@@ -20,7 +20,7 @@ function campaignStats(){return snapshot(s)}
 function currentVisitor(){return TRAINING_MODE?null:Campaign.nextVisitor(s.campaign,campaignStats())}
 function refreshVisitor(){
  if(!world||!world.setVisitorState)return;
- const v=currentVisitor(),available=!!v&&!introActive();world.setVisitorState(!!v,v?.name||"");
+ const v=currentVisitor(),away=!!Night.active(shop)&&v?.name.startsWith("Mira"),available=!!v&&!away&&!introActive();world.setVisitorState(!!v&&!away,v?.name||"");
  const button=$("visitorAlert");if(button){button.hidden=!available||!!world?.inCourtyard;button.textContent=available?"✦ "+v.name+" wartet im Hof":""}
  document.querySelectorAll("[data-visitor-shortcut]").forEach(b=>{b.hidden=!available;const label=b.querySelector("span");if(label)label.textContent=available?v.name+" · Zum Besucher":"Zum Besucher"});
  const goal=$("earlyGoal"),g=nextMajorGoal();if(goal){goal.hidden=!g||shop.day>5||!button?.hidden||!!world?.inCourtyard;goal.textContent=g?"✦ "+g.title:"";if(g)goal.dataset.ui=g.action}

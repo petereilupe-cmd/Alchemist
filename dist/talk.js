@@ -4,7 +4,7 @@ const Talk=(()=>{
  let timer=null,hide=null,full="",textEl=null,current=null;const greeted=new Set();
  const pick=(list,n)=>list[Math.abs(n)%list.length];
  const hash=t=>[...String(t)].reduce((a,c)=>(a*31+c.charCodeAt(0))>>>0,0);
- const thanks=["Danke dir! Genau das habe ich gebraucht.","Wunderbar. Bis bald!","Du rettest mir den Abend.","Das riecht besser als beim alten Händler.","Stimmt so. Ich komme wieder.","Meine Nachbarn werden neidisch sein."];
+ const thanks=["Danke dir! Genau das habe ich gebraucht.","Wunderbar. Bis bald!","Du rettest mir den Abend.","Das riecht besser als beim alten Händler.","Stimmt so. Ich komme wieder.","Meine Nachbarn werden neidisch sein.","Das wärmt schon beim Ansehen.","Ich erzähle es niemandem. Sonst ist morgen alles weg.","Sorgfältig verkorkt. So mag ich das.","Dafür bin ich gern durch den Regen gelaufen."];
  function stop(){clearInterval(timer);timer=null;if(textEl)textEl.textContent=full}
  function close(){stop();clearTimeout(hide);current=null;textEl=null;const box=$("talkBubble");if(box){box.hidden=true;box.innerHTML=""}}
  function say(name,src,text,{actions=[],list=[],ms=7000,hold=false}={}){
@@ -24,7 +24,7 @@ const Talk=(()=>{
  }
  // Gespräche einer Geschichte halten die Zeit an; Grüße und Geschenke an der Theke nicht.
  const dialogue=()=>!!current?.hold;
- return {say,close,stop,greet,watch,dialogue,thank:q=>say(q.name,portrait(q),pick(thanks,hash(q.name+q.uid)+shop.served)),seen:uid=>greeted.add(uid),get current(){return current}};
+ return {say,close,stop,greet,watch,dialogue,thank:q=>say(q.name,portrait(q),pick(thanks,(shop.day||1)*3+shop.served)),seen:uid=>greeted.add(uid),get current(){return current}};
 })();
 const Gifts=(()=>{
  const EVERY=4;

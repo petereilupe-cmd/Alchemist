@@ -1,5 +1,14 @@
 # CHANGELOG – ALCHEMIST
 
+## 0.40.0 – Testbericht umgesetzt
+- Die lange Nacht: Im ersten Kapitel führt der Weg zum Hof wirklich im Kreis, zurück auf die Lichtung. Danach ist er frei.
+- Mira wartet nicht mehr zugleich im hellen Hof, während sie nachts mit dir im Wald ist.
+- Die Tür in der Quellgrotte steht im Wasser und heißt überall „Tür im Wasser“. Die Kreidestriche sind im Text dort, wo man sie sieht: an der Mauer.
+- Miras Sprechblase verdeckt dein Gesicht nicht mehr.
+- Ein Doppelklick auf „Kessel bedienen“ trifft nicht mehr, was unter dem Menü liegt.
+- „Geschenk wartet“, „Kaze will dich sprechen“ und Ilvis Hinweis stehen übereinander statt aufeinander.
+- Vier neue Dankessätze, und kein Satz kommt zweimal hintereinander.
+
 ## 0.39.0 – Gemalte Bilder
 - Alle 31 einfachen Zeichnungen sind durch gemalte Bilder ersetzt: Glockenhain, Ilvi und ihr Lager, Frostglocken, Klanghalme, Andenken im Laden, Gegenstände der langen Nacht, Schattenfiguren.
 - Gewächshaus: Pflanzen in drei Wachstumsstufen, reife Pflanzen je Sorte eigen.

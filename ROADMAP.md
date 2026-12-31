@@ -7,6 +7,7 @@
 - `style.css` enthält Schichten aus vielen Versionen.
 
 ## Nächste Schritte nach Nutzen
+0. Gemalte Zeichen für den Steinkreis einbauen (Glocke, Laterne, Kreide, Spiegel, Schlüssel; Vorlagen liegen im Zweig `bilder`).
 1. Weitere Bilder über den Zweig `bilder` ersetzen, zum Beispiel ältere Figuren.
 2. Einen zweiten Missionstag mit anderem Ort und anderem Rätsel (erster: Ilvi, 0.38.0).
 3. Weitere Stammkunden nach demselben Schema (`PEOPLE` in folk.js).

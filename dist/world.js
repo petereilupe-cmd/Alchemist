@@ -129,6 +129,13 @@ class WorldCore{
   this.forestHostActor=null;this.forestHostInitialized=false;this.player={x:portal.spawn[0],y:portal.spawn[1],dir:"north",moving:false};this.particles=[];
   this.syncSceneGraphics();this.renderStations();this.camera();this.viewport.setAttribute("aria-label",Expedition.areas[portal.to].name+" · Wald");this.onNear(Expedition.areas[portal.to].name);refreshStory();save();return true;
  }
+ // Im ersten Nachtkapitel führt der Weg zum Hof wieder auf die Lichtung.
+ walkInCircle(){
+  this.onMove();this.keys.clear();this.cancelRoute();this.pendingAfterGarden=null;this.pendingGardenCustomer=null;this.pickupIntent=null;this.pendingCustomerQuick=false;
+  this.player={x:FOREST_PORTALS.forestMistBack.spawn[0],y:FOREST_PORTALS.forestMistBack.spawn[1],dir:"south",moving:false};this.particles=[];
+  this.viewport.animate?.([{opacity:0},{opacity:1}],{duration:900,easing:"ease-out"});this.camera();this.onNear("Wieder auf der Lichtung.");
+  Talk.say("Mira",Characters.src("Mira"),Night.circleLine());
+ }
  exitForest(){
   if(!this.inForest)return false;Night.echo(false);this.onMove();this.keys.clear();this.cancelRoute();this.inForest=false;this.forestHostActor=null;this.forestHostInitialized=false;this.player={x:1085,y:845,dir:"north",moving:false};this.particles=[];this.syncSceneGraphics();this.renderStations();this.camera();this.viewport.setAttribute("aria-label","Vorhof des Alchemistenladens.");this.onNear("Zurück im Hof.");return true;
  }
@@ -226,6 +233,7 @@ class WorldCore{
    if(next)this.goto(next);
    this.pendingAfterGarden=after;this.pendingGardenCustomer=customer;this.pickupIntent=pickup;this.pendingCustomerQuick=quick;return
   }
+  if(id==="forestExit"&&Night.lost(this.getShop())){this.walkInCircle();return}
   if(["gardenExit","villageExit","annexExit","forestExit"].includes(id)){
    const next=this.pendingAfterGarden,customer=this.pendingGardenCustomer,pickup=this.pickupIntent,quick=this.pendingCustomerQuick;
    if(id==="gardenExit")this.exitGarden();else if(id==="villageExit")this.exitVillage();else if(id==="forestExit")this.exitForest();else this.exitAnnex();

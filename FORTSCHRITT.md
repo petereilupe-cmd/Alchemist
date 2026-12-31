@@ -119,3 +119,17 @@ Eigene Entscheidungen:
 | Missionstag mit neuen Bildern | geprüft | Beide Wege im Browser gespielt (PC und Handygröße) |
 
 Eigene Entscheidungen: Die Katze blinzelt nicht mehr, sie atmet nur. Lose Blätter im Baumbild sind entfernt, weil Blätter im Skilltree den Fortschritt zeigen.
+
+## 0.40.0 – Testbericht zu 0.36.0
+| Punkt | Stand in 0.39.0 | Jetzt |
+|---|---|---|
+| 1 Knopf im Querformat, 2 dunkle Lichtung, 5 Miras Schild | schon behoben | im Browser nachgeprüft |
+| 4 Lichtseide | schon behoben (voller Preis ab Tag 5) | Rechnung über 30 Tage |
+| 8 Kazes Auftrag, 9 Regel zur Uhr, 11 Wasserstand | schon behoben | im Code nachgesehen |
+| 3 Hof in der Nacht, 6 Knöpfe, 10 Doppelklick, 14 Tür, 15 Kreide | offen | behoben |
+| 7 Schilder | weitgehend behoben | Sprechblase zusätzlich verschoben |
+| 12, 13 Steinkreis | Steine gemalt | fünf Zeichen warten auf gemalte Bilder |
+| 16 Ausbau-Menü | Menü durch Skilltree ersetzt | nicht einzeln gemessen |
+
+Eigene Entscheidungen: Der Kreis gilt nur im ersten Kapitel, weil man ab dem zweiten Zutaten aus dem Laden brauchen kann.
+Kundenzahl an Tag 1 und 2 und Dorians frühes Geschenk bleiben unverändert.

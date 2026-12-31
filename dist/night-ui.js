@@ -19,8 +19,8 @@ function nightHTML(){
 function nightCarried(){const c=Night.carried(shop);return c.length?'<p class="night-carried">Bei dir: '+c.join(", ")+'</p>':""}
 function nightNodeHTML(k){
  const node=Night.stations[k],q=Night.active(shop),x=Night.state(shop),a=x.active;let body="";
- if(q&&Night.needs(shop,k)&&Night.blocked(shop,k))body='<p>Eine Tür im nassen Fels. Dort, wo der Griff sein müsste, ist nur ein viereckiges Loch.</p><p class="story-clue">Du brauchst etwas, das hier hineinpasst.</p>'+nightGoButton();
- else if(q&&Night.needs(shop,k))body='<p>'+({nightLamp:"Im Moos glimmt etwas.",nightHandle:"Etwas blitzt zwischen den Strichen.",nightDoor:"Das Loch im Fels hat genau die Form eines Türgriffs.",nightDiary:"Ein aufgeschlagenes Buch. Die Tinte ist noch feucht.",nightMarks:"Weiße Striche leuchten an der Mauer.",nightSteps:"Der Boden glänzt nass.",nightBox:"Irgendwo klimpert es, ganz leise.",nightCircle:"Ein Kreis aus Steinen. Jemand wartet."})[k]+'</p>'+storyPrimary("nightexamine:"+k,"Untersuchen");
+ if(q&&Night.needs(shop,k)&&Night.blocked(shop,k))body='<p>Mitten im Quellwasser steht eine Tür. Dort, wo der Griff sein müsste, ist nur ein viereckiges Loch.</p><p class="story-clue">Du brauchst etwas, das hier hineinpasst.</p>'+nightGoButton();
+ else if(q&&Night.needs(shop,k))body='<p>'+({nightLamp:"Im Moos glimmt etwas.",nightHandle:"Etwas blitzt zwischen den Strichen.",nightDoor:"Das Loch in der Tür hat genau die Form eines Türgriffs.",nightDiary:"Ein aufgeschlagenes Buch. Die Tinte ist noch feucht.",nightMarks:"Weiße Striche leuchten an der Mauer.",nightSteps:"Der Boden glänzt nass.",nightBox:"Irgendwo klimpert es, ganz leise.",nightCircle:"Ein Kreis aus Steinen. Jemand wartet."})[k]+'</p>'+storyPrimary("nightexamine:"+k,"Untersuchen");
  else{
   if(q&&a.found.includes(k))body+='<p class="story-clue">'+q.evidence[k].text+'</p>'+uiButton("nightreplay:"+k,"Gespräch noch einmal",false,"block secondary");
   if(q&&k==="nightCircle"&&Night.needsCircle(shop)&&Night.allFound(shop)){

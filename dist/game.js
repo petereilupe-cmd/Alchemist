@@ -120,5 +120,12 @@ $("close").onclick=closeDrawer;$("help").onclick=help;$("modalClose").onclick=()
 window.addEventListener("keydown",e=>{if(e.key==="Escape")closeDrawer()});window.addEventListener("pagehide",save);
 offline();
 if(!shop.queue.length&&!shop.evening&&!customerBreak()){spawnCustomer();shop.spawnTimer=Enterprise.spawnInterval(shop)}
+// Schließt der erste Klick ein Menü, soll der zweite Klick eines Doppelklicks nicht treffen, was darunter liegt.
+if(typeof window.matchMedia==="function")(()=>{let last=null,until=0;for(const type of ["pointerdown","mousedown","pointerup","mouseup","click","dblclick"])window.addEventListener(type,e=>{
+ if(!e.isTrusted)return;const now=performance.now();
+ if(type==="pointerdown"&&last&&now-last.t<450&&Math.hypot(e.clientX-last.x,e.clientY-last.y)<24&&$("drawer").hidden)until=now+350;
+ if(now<until){e.preventDefault();e.stopImmediatePropagation();return}
+ if(type==="click")last=e.target.closest?.("#drawer")&&e.detail?{t:now,x:e.clientX,y:e.clientY}:null;
+},true)})();
 let lastSceneForHUD="shop";world=new ShopWorld({position:shop.position,onStation:interact,onNear:t=>{$("nearHint").textContent=t;const scene=world?.world.dataset.scene;if(scene&&scene!==lastSceneForHUD){lastSceneForHUD=scene;updateHUD()}else{refreshCustomerBreak();refreshVillageStations();renderTutorial()}},onCustomerSelect:selectOrder,onCustomerInteract:interactCustomer,onPosition:p=>shop.position=p,onMove:()=>{closeDrawer();window.alchemistCloseDesktopLayers?.()},getCustomers:()=>shop.queue,getShop:()=>shop,getLabor:()=>s.up});
 shop.position={x:world.player.x,y:world.player.y};if(TEST_MODE){document.body.classList.add("test-mode");$("testModeButton").hidden=false;document.title="ALCHEMIST – TESTMODUS · "+GAME_VERSION;}checkMilestones();checkRankCelebrations();tutorialAdvance();if(TEST_MODE)openDrawer("test");else tutorialWelcome();updateHUD();refreshDayClock();setInterval(tick,250);save();

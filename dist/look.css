@@ -38,3 +38,8 @@ body:has(#drawer:not([hidden])) .gift-chip{display:none}
 /* Handy quer: Das Fenster braucht die volle Höhe. Die untere Leiste lag sonst über seinem Hauptknopf. */
 @media (orientation:landscape) and (max-height:500px){body.mobile-ui.drawer-open .mobile-nav{display:none!important}.stir-track{height:92px}.stir-row{margin:6px 0}.stir-card h3,.stir-card p{margin:2px 0}}
 .brew-flower{float:right;height:74px;width:auto;margin:-14px 0 4px 10px}
+
+/* Mehrere Hinweisknöpfe stehen übereinander statt aufeinander. */
+@media(min-width:760px){body:has(#giftChip:not([hidden])) .find-chip{bottom:calc(268px + env(safe-area-inset-bottom))!important}body:has(#giftChip:not([hidden])) .mission-chip,body:has(#findChip:not([hidden])) .mission-chip{bottom:calc(268px + env(safe-area-inset-bottom))!important}body:has(#giftChip:not([hidden])):has(#findChip:not([hidden])) .mission-chip{bottom:calc(321px + env(safe-area-inset-bottom))!important}}
+@media(max-width:759px){body:has(#giftChip:not([hidden])) .find-chip{bottom:calc(268px + env(safe-area-inset-bottom))!important}}
+@media (orientation:landscape) and (max-height:500px){body:has(#giftChip:not([hidden])) .find-chip{bottom:calc(215px + env(safe-area-inset-bottom))!important;left:190px!important}}

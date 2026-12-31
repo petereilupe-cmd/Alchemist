@@ -1218,6 +1218,17 @@ eachGame("0.38 Ilvi: Zeit steht, keine andere Geschichte beginnt, der Tag endet 
 eachGame("0.38 Glockenhain: Wege hin und zurück aus jedem Waldort",ilvi+`
  for(const from of Object.keys(FOREST_AREAS))for(const to of Object.keys(FOREST_AREAS)){let a=from,n=0;while(a!==to&&n++<9){const id=forestRoutePortal(a,to);assert(FOREST_AREAS[a].some(z=>z.id===id),from+">"+to+" "+a+" "+id);a=FOREST_PORTALS[id].to}assert.equal(a,to)}
 }`);
+// 0.40: Testbericht
+eachGame("0.40 Nacht: im ersten Kapitel führt der Hofweg im Kreis, auch über die Ortsliste; danach ist er frei",`
+ s.onboarding.step=INTRO_COUNT;shop.day=30;shop.story.done=["lantern","roots","heart"];assert(Night.accept(shop,"loop",true));world.enterCourtyard();world.enterForest();
+ world.pendingAfterGarden="brew";world.finishExteriorStation("forestExit");assert(world.inForest);assert.equal(world.forestArea,"clearing");assert.equal(world.pendingAfterGarden,null);
+ for(const o of Night.chapters[0].decide.options)assert.equal(Object.keys(o.cost).length,0);
+ shop.night.done=["loop"];shop.night.choices={loop:"honest"};shop.night.active={id:"voice",found:[],order:[],solved:false,attempts:0,correct:0};world.finishExteriorStation("forestExit");assert(!world.inForest);
+`);
+eachGame("0.40 Mira steht nicht zugleich im Hof und in der Nacht",`
+ s.onboarding.step=INTRO_COUNT;shop.day=30;assert(currentVisitor()?.name.startsWith("Mira"));refreshVisitor();assert(world.visitorAvailable);
+ Night.accept(shop,"loop",true);refreshVisitor();assert(!world.visitorAvailable);shop.night.active=null;refreshVisitor();assert(world.visitorAvailable);
+`);
 test("0.38 alter Spielstand ohne Mission lädt und bietet sie erst nach Dorians Geschichte an",()=>{
  const g=createGame();g.run(`delete shop.mission;save()`);const h=createGame({local:g.local});h.run(`assert.equal(Mission.stage(shop),"");assert(!MissionUI.waiting());s.onboarding.step=INTRO_COUNT;shop.story.done=["lantern"];shop.evening=false;assert(!MissionUI.waiting());Folk.person("dorian").step=6;assert(MissionUI.waiting());shop.evening=true;assert(!MissionUI.waiting())`)});
 test("0.38 Gespräch über Ilvi: jede Zeile der Mission hat eine englische Fassung",()=>{const {missing}=require('./lang-audit.cjs');assert.equal([...missing].filter(([,f])=>/^mission/.test(f)).length,0)});

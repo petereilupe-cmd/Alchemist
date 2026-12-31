@@ -12,7 +12,7 @@ const Night=(()=>{
    goal:"Der Weg zum Laden führt im Kreis. Suche Miras Lampe am Nebelpfad, die Zeichen im Wurzelarchiv und die Spuren in der Quellgrotte.",
    evidence:{
     nightLamp:{text:"Miras Lampe liegt im Moos. Das Glas ist zerbrochen, der Docht noch warm.",talk:[[Y,"Ist das deine?"],[M_,"Meine hängt an meinem Gürtel."],[Y,"Und die hier?"],[M_,"… Hat denselben Kratzer."],{ask:[{say:"„Wir finden heraus, was das ist. Zusammen.“",trust:1,reply:[[M_,"Zusammen. Du sagst das, als wäre es ein Plan."]]},{say:"„Geh weiter. Nicht hinschauen.“",trust:0,reply:[[M_,"Endlich ein vernünftiger Vorschlag."]]}]}]},
-    nightMarks:{text:"Kreidestriche auf den Steinplatten, in Fünferbündeln. Es sind vierundvierzig. Die Kreide ist frisch.",talk:[[M_,"Jemand zählt die Nächte."],[Y,"Vierundvierzig?"],[M_,"Vielleicht zählt er schlecht. Sag mir, dass er schlecht zählt."],{ask:[{say:"„Er zählt bestimmt schlecht.“",trust:0,reply:[[M_,"Du lügst miserabel. Trotzdem danke."]]},{say:"„Ich weiß es nicht. Aber ich zähle mit.“",trust:1,reply:[[M_,"…"],[M_,"Fünfundvierzig machen wir nicht voll. Abgemacht?"]]}]}]},
+    nightMarks:{text:"Kreidestriche auf der alten Mauer, in Fünferbündeln. Es sind vierundvierzig. Die Kreide ist frisch.",talk:[[M_,"Jemand zählt die Nächte."],[Y,"Vierundvierzig?"],[M_,"Vielleicht zählt er schlecht. Sag mir, dass er schlecht zählt."],{ask:[{say:"„Er zählt bestimmt schlecht.“",trust:0,reply:[[M_,"Du lügst miserabel. Trotzdem danke."]]},{say:"„Ich weiß es nicht. Aber ich zähle mit.“",trust:1,reply:[[M_,"…"],[M_,"Fünfundvierzig machen wir nicht voll. Abgemacht?"]]}]}]},
     nightSteps:{text:"Nasse Fußspuren führen aus der Quelle heraus. Zwei Paar. Sie passen genau zu euren Schuhen.",talk:[[M_,"Und? Was steht da?"],[Y,"Gib mir einen Moment."],[M_,"Du machst dieses Gesicht. Ich hasse dieses Gesicht."]]}},
    decide:{at:"nightSteps",prompt:"Mira hat die Spuren noch nicht gesehen.",options:[
     {id:"honest",label:"„Das sind unsere. Wir waren schon hier.“",info:"Die Wahrheit. Mira wird Angst haben, aber sie weiß Bescheid.",cost:{},scene:[[Y,"Das sind unsere Spuren. Wir waren schon einmal hier."],[M_,"…"],[M_,"Danke."],[Y,"Wofür?"],[M_,"Dass du mich nicht anlügst. Fang nicht damit an. Egal, was noch kommt."]]},
@@ -24,7 +24,7 @@ const Night=(()=>{
    evidence:{
     nightLamp:{text:"In den Lampenfuß ist geritzt: „Zuerst läutet es. Ganz zuletzt wird aufgeschlossen.“",talk:[[M_,"Ich habe keine Glocke gehört."],[V,"(leise) Doch."]]},
     nightHandle:{item:"Türgriff aus Messing",text:"Zwischen den Kreidestrichen hängt ein Türgriff aus Messing. Es ist der Griff deiner Ladentür.",talk:[[Y,"Der gehört an meine Tür."],[M_,"Ist deine Tür noch da, wenn du nachher heimkommst?"],[Y,"Ich habe abgeschlossen."],[M_,"Das war nicht die Frage."]]},
-    nightDoor:{needs:"nightHandle",text:"Der Griff passt in den nassen Fels. Hinter dem Wasser liegt ein Raum. Er riecht nach deinem Laden, nur kalt.",talk:[[M_,"Nein."],[Y,"Du weißt nicht einmal, was drin ist."],[M_,"Ich sehe einen Tresen. Ich sehe deinen Tresen. Seitenverkehrt."],[M_,"… Du gehst zuerst."]]},
+    nightDoor:{needs:"nightHandle",text:"Der Griff passt in die nasse Tür. Hinter dem Wasser liegt ein Raum. Er riecht nach deinem Laden, nur kalt.",talk:[[M_,"Nein."],[Y,"Du weißt nicht einmal, was drin ist."],[M_,"Ich sehe einen Tresen. Ich sehe deinen Tresen. Seitenverkehrt."],[M_,"… Du gehst zuerst."]]},
     nightBox:{text:"Eine Spieluhr auf dem verkehrten Tresen. Im Deckel: „Die Kreide kam genau in der Mitte.“",talk:[[M_,"Mach sie zu."],[Y,"Kennst du das Lied?"],[M_,"Meine Mutter hat es gesungen. Niemand hier kennt das."],{ask:[{say:"„Erzähl mir von ihr.“",trust:1,reply:[[M_,"Sie ging Holz holen. Neun Winter her."],[M_,"Mach trotzdem zu."]]},{say:"Die Spieluhr wortlos schließen.",trust:0,reply:[[M_,"Danke."]]}]}]},
     nightDiary:{text:"Dein Laborbuch, in deiner Schrift. Die letzte Seite, datiert auf morgen: „Erst Licht, später Spiegel.“",talk:[[Y,"Das habe ich nicht geschrieben."],[M_,"Noch nicht."],[M_,"Steht da auch, ob wir es schaffen?"],[Y,"Die nächste Seite ist herausgerissen."],[M_,"Natürlich ist sie das."]]}},
    decide:{at:"nightCircle",prompt:"Die Nacht liegt in der richtigen Reihenfolge. Nur der Schlüssel fehlt noch. Aus dem Wasser streckt sich eine Hand, die wie Miras aussieht.",options:[
@@ -41,7 +41,7 @@ const Night=(()=>{
     {id:"stay",label:"Die geduldige Hand nehmen",info:"Der Wald wird freundlich. Sehr freundlich.",cost:{},scene:[[V,"Gute Wahl."],[V,"Morgen rufst du mich wieder. Und gestern auch."],[Y,"… Mira? Warum verdrehst du nicht die Augen?"],[V,"Warum sollte ich?"]]}]}}
  ];
  const endings={together:{title:"Morgengrauen",text:"Der Weg liegt da, als wäre er nie weg gewesen. Mira stellt dir manchmal etwas an die Grotte und behauptet, es sei Abfall.",gift:40},alone:{title:"Ein Paar Schuhe",text:"Du öffnest morgens den Laden. Vor der Tür stehen nasse Fußspuren. Nur ein Paar. Sie führen wieder fort.",gift:0},stay:{title:"Die fünfundvierzigste Nacht",text:"Alles ist schön und niemand widerspricht dir. An der Mauer kommt ein Kreidestrich dazu.",gift:60}};
- const stations={nightLamp:{area:"mist",name:"Zerbrochene Lampe",icon:"☗"},nightMarks:{area:"ruins",name:"Kreidestriche",icon:"✎"},nightSteps:{area:"grotto",name:"Nasse Spuren",icon:"∴"},nightHandle:{area:"ruins",name:"Etwas Glänzendes",icon:"⚿"},nightDoor:{area:"grotto",name:"Tür im Fels",icon:"▯"},nightDiary:{area:"mirror",name:"Laborbuch",icon:"❏"},nightBox:{area:"mirror",name:"Spieluhr",icon:"♪"},nightCircle:{area:"grotto",name:"Steinkreis",icon:"◎"}};
+ const stations={nightLamp:{area:"mist",name:"Zerbrochene Lampe",icon:"☗"},nightMarks:{area:"ruins",name:"Kreidestriche",icon:"✎"},nightSteps:{area:"grotto",name:"Nasse Spuren",icon:"∴"},nightHandle:{area:"ruins",name:"Etwas Glänzendes",icon:"⚿"},nightDoor:{area:"grotto",name:"Tür im Wasser",icon:"▯"},nightDiary:{area:"mirror",name:"Laborbuch",icon:"❏"},nightBox:{area:"mirror",name:"Spieluhr",icon:"♪"},nightCircle:{area:"grotto",name:"Steinkreis",icon:"◎"}};
  const fresh=()=>({done:[],active:null,trust:0,asked:[],door:false,choices:{},doneDay:0,giftDay:0,announced:0});
  function normalize(raw){
   const x=fresh();x.trust=Math.max(-9,Math.min(9,Math.floor(Number(raw?.trust)||0)));x.asked=Array.isArray(raw?.asked)?raw.asked.filter(k=>typeof k==="string").slice(0,40):[];x.door=!!raw?.door;
@@ -97,7 +97,7 @@ const Night=(()=>{
  function glow(c,x,y,r,color){const g=c.createRadialGradient(x,y,2,x,y,r);g.addColorStop(0,color+"aa");g.addColorStop(1,color+"00");c.fillStyle=g;c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fill()}
  function prop(c,id,t){
   if(id==="nightHandle"){glow(c,548,634,48,"#ffd87a");Puzzles.place(c,"tuergriff",550,662,44)}
-  if(id==="nightDoor"){const x=1180,y=472;glow(c,x,y-70,96,"#7fd8ff");Puzzles.place(c,"wassertuer",x,y,138);c.save();c.lineWidth=2;c.strokeStyle="#bfefff66";for(let i=0;i<8;i++){const o=(t/6+i*41)%96;c.beginPath();c.moveTo(x-34+i*9.5,y-104+o);c.lineTo(x-34+i*9.5,y-92+o);c.stroke()}c.restore()}
+  if(id==="nightDoor"){const x=1275,y=352;glow(c,x,y-70,96,"#7fd8ff");Puzzles.place(c,"wassertuer",x,y,138);c.save();c.lineWidth=2;c.strokeStyle="#bfefff66";for(let i=0;i<8;i++){const o=(t/6+i*41)%96;c.beginPath();c.moveTo(x-34+i*9.5,y-104+o);c.lineTo(x-34+i*9.5,y-92+o);c.stroke()}c.restore()}
   if(id==="nightDiary"){glow(c,1080,720,55,"#e8dcb0");Puzzles.place(c,"laborbuch",1080,750,44)}
   if(id==="nightLamp"){glow(c,450,708,55,"#ffb866");Puzzles.place(c,"lampe-zerbrochen",450,750,66)}
   if(id==="nightSteps")Puzzles.place(c,"nasse-spuren",824,723,238); // zwei Paar nasse Schuhabdrücke
@@ -125,6 +125,10 @@ const ring=[...Array(10).keys()].map(i=>[x+Math.cos(i*Math.PI/5)*165,y+Math.sin(
  let buddy=null,buddyArea="",after=null;
  const echo=on=>{after=on?{t:0}:null};
  // Dunkel ist es im Kapitel und noch eine Weile danach, bis du den Wald verlässt.
+ // Nur im ersten Kapitel ist der Weg zum Hof versperrt. Es kostet nichts und braucht nichts aus dem Laden.
+ const lost=shop=>active(shop)?.id==="loop";
+ let circles=0;
+ const circleLine=()=>["Hier waren wir gerade. Derselbe Baum. Er tut nur so, als wäre er ein anderer.","Wieder die Lichtung. Lass uns am Nebelpfad nachsehen.","Der Weg will uns nicht. Ich nehme das persönlich."][circles++%3];
  const dark=shop=>!!active(shop)||!!after;
  function actors(shop,area,player,dt){
   const q=shop.night&&active(shop);
@@ -140,11 +144,11 @@ const ring=[...Array(10).keys()].map(i=>[x+Math.cos(i*Math.PI/5)*165,y+Math.sin(
   loop:["Wenn wir sterben, sage ich, es war deine Idee.","Langsamer. Ich habe kurze Beine und lange Beschwerden.","Du summst. Hör auf zu summen.","Bleib da, wo ich dich sehen kann."],
   voice:["Frag mich was, das nur ich weiß. Später. Ich weiß gerade nichts.","Hast du das gehört? Sag nein.","Wenn ich plötzlich nett werde, lauf.","Ich traue dem Wald nicht. Dir nur knapp mehr."]
  };
- function bubble(c,t,shop){
+ function bubble(c,t,shop,player){
   const q=active(shop),v=state(shop).trust,lines=banter[q?.id]&&(v>=2?["Du bist noch da. Gut.","Wenn wir rauskommen, koche ich. Einmal.",...banter[q.id]]:v<0?["Geh ruhig vor. Ich behalte dich im Auge.",...banter[q.id]]:banter[q.id]);if(!lines||!buddy||(t%13000)>4800)return;
   const text=lines[Math.floor(t/13000)%lines.length];c.font="19px AlchTitel,serif";c.textAlign="center";
   const words=text.split(" "),rows=[""];for(const w of words){const r=rows.length-1;if((rows[r]+" "+w).length>30&&rows[r])rows.push(w);else rows[r]=rows[r]?rows[r]+" "+w:w}
-  const width=Math.max(...rows.map(r=>c.measureText(r).width))+26,x=Math.max(width/2+8,Math.min(1528-width/2,buddy.x)),y=buddy.y-135-rows.length*23;
+  const width=Math.max(...rows.map(r=>c.measureText(r).width))+26,side=buddy.x<(player?.x??768)?-1:1,x=Math.max(width/2+8,Math.min(1528-width/2,buddy.x+side*(width/2-34))),y=buddy.y-135-rows.length*23;
   c.fillStyle="#12101ff0";c.strokeStyle="#8f85d0";c.lineWidth=2;c.beginPath();c.roundRect?c.roundRect(x-width/2,y,width,rows.length*23+14,10):c.rect(x-width/2,y,width,rows.length*23+14);c.fill();c.stroke();
   c.fillStyle="#eeeaf8";rows.forEach((r,i)=>c.fillText(r,x,y+24+i*23));
  }
@@ -187,13 +191,13 @@ const ring=[...Array(10).keys()].map(i=>[x+Math.cos(i*Math.PI/5)*165,y+Math.sin(
    for(const id of Object.keys(stations))if(stations[id].area===area&&visible(shop,id)&&marked(shop,id)){const p=positions[id];lights.push([p[0],p[1],170])}
    if(q?.id==="dawn"&&area==="grotto")lights.push([455,615,140],[668,615,140]);
    if(buddy)lights.push([buddy.x,buddy.y-50,150]);
-   if(area==="mirror"){lights[0][2]=420;lights.push([768,480,460])}darkness(c,t,lights,area==="mirror"?.5:.8);eyes(c,t);bubble(c,t,shop);
+   if(area==="mirror"){lights[0][2]=420;lights.push([768,480,460])}darkness(c,t,lights,area==="mirror"?.5:.8);eyes(c,t);bubble(c,t,shop,player);
   }
   if(end==="stay"){c.fillStyle="#6a3fb02e";c.fillRect(0,0,1536,1024)}
   if(end==="alone"){c.fillStyle="#50607058";c.fillRect(0,0,1536,1024)}
   if(end==="together"){c.fillStyle="#ffc86a1c";c.fillRect(0,0,1536,1024)}
   c.restore();
  }
- const positions={nightHandle:[545,690],nightDoor:[1090,470],nightDiary:[1080,720],nightLamp:[450,700],nightMarks:[450,650],nightSteps:[800,610],nightBox:[505,690],nightCircle:[560,670]};
- return {darkness,items,answer,chapters,endings,stations,fresh,normalize,state,current,active,started,unlockDay,offer,accept,needs,examine,allFound,blocked,mirrorOpen,carried,answer_,actors,ground,needsCircle,place,clearCircle,ready,option,meets,affordable,decide,ending,giftLeft,takeGift,visible,marked,label,nextStation,draw,echo,dark};
+ const positions={nightHandle:[545,690],nightDoor:[1275,290],nightDiary:[1080,720],nightLamp:[450,700],nightMarks:[450,650],nightSteps:[800,610],nightBox:[505,690],nightCircle:[560,670]};
+ return {lost,circleLine,darkness,items,answer,chapters,endings,stations,fresh,normalize,state,current,active,started,unlockDay,offer,accept,needs,examine,allFound,blocked,mirrorOpen,carried,answer_,actors,ground,needsCircle,place,clearCircle,ready,option,meets,affordable,decide,ending,giftLeft,takeGift,visible,marked,label,nextStation,draw,echo,dark};
 })();
