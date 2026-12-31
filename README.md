@@ -31,4 +31,15 @@ Claude prüft die fertigen Bilder, baut sie ins Spiel ein und löscht dann die z
 Was in `1-vorlagen-von-claude/` liegt, ist also immer genau das, was noch fehlt.
 
 ## Liste
-Zurzeit ist nichts offen. Alle 31 Bilder sind fertig und seit Version 0.39.0 im Spiel.
+![Übersicht](uebersicht.png)
+
+Fünf Zeichen, die nachts im Steinkreis liegen. Im Spiel sind sie klein (etwa 60 Pixel) und liegen im Dunkeln:
+klarer Umriss, kräftiges Licht. Alle fünf sollen wie ein zusammengehöriger Satz aussehen.
+
+1. `prop-ritual-glocke.png` – kleine alte Messingglocke mit Klöppel
+2. `prop-ritual-laterne.png` – Handlaterne aus Messing, warmes Kerzenlicht hinter Glas
+3. `prop-ritual-kreide.png` – abgenutztes Stück weiße Kreide mit etwas Kreidestaub
+4. `prop-ritual-spiegel.png` – Handspiegel mit Messingrahmen, das Glas hat einen Sprung
+5. `prop-ritual-schluessel.png` – alter, schwerer Messingschlüssel
+
+Die 31 Bilder der ersten Runde sind fertig und seit Version 0.39.0 im Spiel.
