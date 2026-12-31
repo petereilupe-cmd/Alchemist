@@ -1003,6 +1003,146 @@ function packCameraRail(entries,top,bottom,gap=48){
 }
 
 
+// ----- view.js -----
+"use strict";
+// Freies Sichtfeld: Fenster und Sprechblasen dürfen nicht verdecken, womit man sich gerade beschäftigt.
+// Nur Darstellung. Laufwege, Stationen und Spielstände bleiben unberührt.
+const View=(()=>{
+ const shown=el=>!!el&&el.hidden!==true;
+ // Schneidet ein Rechteck aus der freien Fläche. Es bleibt immer die größte sinnvolle Seite übrig.
+ function cut(free,r,minW,minH){
+  if(!r||r.right<=free.left||r.left>=free.right||r.bottom<=free.top||r.top>=free.bottom)return free;
+  const options=[{...free,right:Math.min(free.right,r.left)},{...free,left:Math.max(free.left,r.right)},{...free,bottom:Math.min(free.bottom,r.top)},{...free,top:Math.max(free.top,r.bottom)}].filter(o=>o.right-o.left>=minW&&o.bottom-o.top>=minH);
+  return options.sort((a,b)=>(b.right-b.left)*(b.bottom-b.top)-(a.right-a.left)*(a.bottom-a.top))[0]||null;
+ }
+ // Verschiebt (und verkleinert nur wenn nötig) den Ausschnitt, bis box in free passt.
+ function fit(frame,box,free,worldW,worldH,pad=10){
+  const fw=free.right-free.left-2*pad,fh=free.bottom-free.top-2*pad,bw=box.right-box.left,bh=box.bottom-box.top;
+  const at=(f)=>({left:f.x+box.left*f.scale,right:f.x+box.right*f.scale,top:f.y+box.top*f.scale,bottom:f.y+box.bottom*f.scale});
+  const inside=p=>p.left>=free.left+pad-.5&&p.right<=free.right-pad+.5&&p.top>=free.top+pad-.5&&p.bottom<=free.bottom-pad+.5;
+  if(inside(at(frame)))return frame;
+  const scale=Math.max(frame.scale*.55,Math.min(frame.scale,fw/bw,fh/bh)),k=scale/frame.scale;
+  // Beim Verkleinern bleibt die Mitte der Auswahl zunächst an ihrem Platz.
+  const mx=(box.left+box.right)/2,my=(box.top+box.bottom)/2;
+  let x=frame.x+mx*frame.scale*(1-k),y=frame.y+my*frame.scale*(1-k);
+  const p=at({x,y,scale}),slide=(lo,hi,a,b)=>b-a>hi-lo?(lo+hi)/2-(a+b)/2:a<lo?lo-a:b>hi?hi-b:0;
+  const range=(size,a,b)=>[Math.min(a,b-size),Math.max(a,b-size)];
+  // Leerer Rand soll möglichst hinter dem Fenster liegen, nicht im Bild.
+  const cx=range(worldW*scale,free.left,free.right),cy=range(worldH*scale,free.top,free.bottom);
+  x=clamp(x,...cx);y=clamp(y,...cy);
+  const q=at({x,y,scale});x+=slide(free.left+pad,free.right-pad,q.left,q.right);y+=slide(free.top+pad,free.bottom-pad,q.top,q.bottom);
+  return {scale,x,y};
+ }
+ // Freie Fläche der Spielwelt in Bildschirmpunkten, gemessen am linken oberen Rand der Welt.
+ function free(world,w,h,b){
+  const view=world.viewport.getBoundingClientRect?.(),panel=$("drawer"),talk=$("talkBubble");
+  if(!view)return null;const local=el=>{const r=el.getBoundingClientRect?.();return r&&r.width>0&&r.height>0?{left:r.left-view.left,right:r.right-view.left,top:r.top-view.top,bottom:r.bottom-view.top}:null};
+  const open=shown(panel)&&!panel.classList.contains("skill-sheet"),speaks=shown(talk);if(!open&&!speaks)return null;
+  const head=b.mobile?Math.min(b.top,(document.querySelector(".top")?.offsetHeight||0)+4):Math.min(b.top,60);
+  let f={left:0,right:w,top:open?head:b.top,bottom:open?h:b.bottom},changed=false;
+  if(open){const n=cut(f,local(panel),150,110);if(n){changed=changed||n!==f;f=n}}
+  if(speaks){const n=cut(f,local(talk),200,130);if(n){changed=changed||n!==f;f=n}}
+  return changed?f:null;
+ }
+ // Was gerade zählt, das Wichtigste zuerst: die Figur, dann Station, Beet oder Rätselstein, dann Kunden mit Schild.
+ function focus(world){
+  const p=world.player,list=[{left:p.x-46,right:p.x+46,top:p.y-122,bottom:p.y+14}];
+  const id=typeof drawer==="undefined"?null:drawer;
+  if(id&&!$("drawer").hidden&&!Ways.moving){
+   const st=world.currentStations().find(z=>z.id===id);
+   if(st&&dist(p,st)<=480)list.push({left:st.lx-70,right:st.lx+70,top:st.ly-34,bottom:st.ly+40});
+   if(!world.inCourtyard&&(id==="customer"||id==="counter"))for(const a of [...world.npc.values()].filter(a=>id==="customer"?a.uid===selectedUid:dist(a,p)<330).sort((a,b)=>dist(a,p)-dist(b,p)))list.push({left:a.x-100,right:a.x+100,top:a.y-168,bottom:a.y+8});
+  }
+  return list;
+ }
+ const join=(a,b)=>({left:Math.min(a.left,b.left),right:Math.max(a.right,b.right),top:Math.min(a.top,b.top),bottom:Math.max(a.bottom,b.bottom)});
+ // Nimmt so viel mit ins Bild, wie ohne winzige Figuren hineinpasst.
+ function gather(list,free,scale,pad=10){
+  const fits=(b,k)=>(b.right-b.left)*scale*k<=free.right-free.left-2*pad&&(b.bottom-b.top)*scale*k<=free.bottom-free.top-2*pad;
+  return list.reduce((box,b,i)=>{const all=join(box,b);return fits(all,i<2?.55:.72)?all:box});
+ }
+ function adjust(world,frame,w,h,b){
+  const f=free(world,w,h,b);world.freeRect=f;if(!f)return frame;
+  return fit(frame,gather(focus(world),f,frame.scale),f,WORLD_W,WORLD_H);
+ }
+ // Fenster und Sprechblase melden selbst, wenn sich ihre Größe ändert.
+ function observe(world){
+  if(typeof ResizeObserver==="undefined")return;let raf=0;
+  const again=()=>{if(raf)return;raf=requestAnimationFrame(()=>{raf=0;world.easeCamera?.();world.camera()})};
+  const ro=new ResizeObserver(again);for(const id of ["drawer","talkBubble"]){const el=$(id);if(el)ro.observe(el)}
+ }
+ return Object.freeze({cut,fit,free,focus,gather,adjust,observe});
+})();
+
+
+// ----- ways.js -----
+"use strict";
+// Laufwege. Neue Orte, der Wald und jede Geschichte bleiben zu Fuß.
+// Wege, die man schon kennt und auf denen nichts wartet, werden kurz überblendet.
+const Ways=(()=>{
+ const PLACES=["yard","garden","village","annex","forest"];
+ const normalize=(raw,day=1)=>{const w={};for(const p of PLACES)w[p]=raw&&typeof raw==="object"?Math.min(9,Math.max(0,Math.floor(Number(raw[p])||0))):day>=3?2:0;return w};
+ const state=shop=>shop.ways??=normalize(null,shop.day);
+ const visit=(shop,place)=>{const w=state(shop);if(place in w)w[place]=Math.min(9,w[place]+1)};
+ // Nacht, Mission und Irrwege leben vom Gehen.
+ const story=shop=>!!Night.active(shop)||!!Night.lost(shop)||!!Mission.active(shop);
+ const known=(shop,place)=>place==="shop"||state(shop)[place]>=2;
+ const PASSAGE=new Set(["gate","return","village","greenhouse","annex","forest","gardenExit","villageExit","annexExit","forestExit"]);
+ const home=w=>w.pendingAfterGarden||w.pendingGardenCustomer!=null;
+ const onward=w=>home(w)||w.pendingInteriorStation||w.pendingInteriorCustomer!=null||w.pendingExteriorStation||w.pendingChildStation;
+ const START=260,CUT=170;
+ // Prüft, ob der Rest dieses Weges nur noch Wartezeit wäre.
+ function shortcut(world,t){
+  const id=world.destination,shop=world.getShop();
+  if(!id||!world.path.length||world.pickupIntent&&!onward(world)){world.wayId=null;return false}
+  if(world.wayId!==id){world.wayId=id;world.waySince=t}
+  const chained=t-(world.lastCut??-1e9)<900;
+  const skip=PASSAGE.has(id)?onward(world)||chained:!!FOREST_PORTALS[id]&&home(world);
+  if(!skip||story(shop)||TRAINING_MODE||!known(shop,world.childScene()||(world.inCourtyard?"yard":"shop")))return false;
+  if(t-world.waySince<START)return false;
+  world.lastCut=t;world.wayId=null;fade(world);
+  const end=world.path.at(-1);world.path=[end];Object.assign(world.player,{x:end.x,y:end.y});return true;
+ }
+ function fade(world){
+  const el=$("wayFade");if(!el?.classList)return;el.hidden=false;el.classList.remove("way-out");void el.offsetWidth;el.classList.add("way-out");clearTimeout(world.fadeTimer);world.fadeTimer=setTimeout(()=>{el.hidden=true},CUT*2);
+ }
+ // Auf langen Strecken fällt die Figur in Trab und wird vor dem Ziel wieder langsamer.
+ function pace(world){
+  if(!world.path.length||story(world.getShop()))return 360;
+  let left=0,from=world.player;for(const q of world.path){left+=dist(from,q);from=q}
+  return 360+clamp((left-140)*.8,0,230);
+ }
+ // ---------- Schneller Wechsel im Fenster ----------
+ const RAILS=()=>[["herbs","brew","shelf","counter",...(sl("refinery")?["refine"]:[])],["market","villageBoard","builder"],Array.from({length:gardenState().beds||0},(_,i)=>"plot"+i)];
+ const allowed=()=>!TRAINING_MODE&&!introActive()&&!guidedPractice()&&!story(shop);
+ let riding=false,moving=false;
+ function mark(id){
+  const d=shop.devices[id];if(d)return Date.now()>=d.end?"✓":"…";
+  if(id==="counter")return shop.queue.some(q=>arrived(q.uid)&&canServe(q))?"!":"";
+  if(id.startsWith("plot")){const p=gardenState().plots?.[Number(id.slice(4))];return p?p.end<=Date.now()?"✓":"…":""}
+  return "";
+ }
+ function railHTML(){
+  const list=allowed()&&RAILS().find(r=>r.includes(drawer));if(!list||list.length<2)return "";
+  const all=world.currentStations();
+  return list.map(id=>{const st=all.find(z=>z.id===id);if(!st)return "";const m=mark(id);return '<button type="button" data-ui="rail:'+id+'"'+(id===drawer?' aria-current="page"':"")+' aria-label="'+st.name+'"><i aria-hidden="true">'+st.icon+'</i><span>'+(CAMERA_SHORT[id]||st.name)+'</span>'+(m?'<b class="'+(m==="…"?"":"ready")+'" aria-hidden="true">'+m+'</b>':"")+'</button>'}).join("");
+ }
+ let railKey="";
+ function renderRail(){const el=$("stationRail");if(!el)return;const html=world&&drawer?railHTML():"";if(html!==railKey){railKey=html;el.innerHTML=html;}el.hidden=!html}
+ // Das Fenster bleibt beim Wechsel stehen, die Figur läuft sichtbar hinüber.
+ function ride(id){
+  if(id===drawer||!allowed()||!RAILS().some(r=>r.includes(drawer)&&r.includes(id)))return false;
+  riding=true;let ok=false;try{ok=world.goto(id)}finally{riding=false}
+  if(ok&&world.destination===id){moving=true;$("drawer").classList.add("on-the-way");$("drawerTitle").textContent=STATION_NAME(id);world.camera()}else if(!ok)toast("Dorthin führt gerade kein Weg.");
+  return ok;
+ }
+ const STATION_NAME=id=>world.currentStations().find(z=>z.id===id)?.name||"";
+ function arrive(){if(moving){moving=false;$("drawer").classList.remove("on-the-way")}}
+ const watch=()=>{if(moving&&world&&!world.path.length&&!world.destination){arrive();closeDrawer()}renderRail()};
+ return {fresh:()=>normalize(null,1),normalize,state,visit,known,story,shortcut,pace,ride,arrive,watch,renderRail,railHTML,get riding(){return riding},get moving(){return moving}};
+})();
+
+
 // ----- world.js -----
 "use strict";
 // Die Spielwelt: Eingaben, Laufen, Raumwechsel, Kamera und Schilder. Gezeichnet wird in world-draw.js.
@@ -1029,7 +1169,7 @@ class WorldCore{
   const keys=["arrowup","arrowdown","arrowleft","arrowright","w","a","s","d"];
   window.addEventListener("keydown",e=>{const target=e.target;if(target?.matches?.("input,select,textarea")||$("modal").open)return;let k=e.key.toLowerCase();if(keys.includes(k)){e.preventDefault();if(!this.keys.size){this.onMove();this.cancelRoute()}this.keys.add(k)}else if(k==="e"&&!e.repeat){e.preventDefault();this.use()}else if(k==="escape"){this.cancelRoute();this.clearCustomer()}});
   document.querySelectorAll("[data-key]").forEach(b=>{const k=b.dataset.key;b.addEventListener("pointerdown",e=>{e.preventDefault();this.onMove();this.cancelRoute();this.keys.add(k);b.setPointerCapture?.(e.pointerId)});const release=()=>this.keys.delete(k);b.addEventListener("pointerup",release);b.addEventListener("pointercancel",release);b.addEventListener("lostpointercapture",release)});window.addEventListener("keyup",e=>this.keys.delete(e.key.toLowerCase()));window.addEventListener("blur",()=>this.keys.clear());$("use").onclick=()=>this.use();
-  window.addEventListener("resize",()=>this.camera());if(typeof ResizeObserver!=="undefined")new ResizeObserver(()=>this.camera()).observe(this.viewport);
+  window.addEventListener("resize",()=>this.camera());if(typeof ResizeObserver!=="undefined")new ResizeObserver(()=>this.camera()).observe(this.viewport);View.observe(this);
   this.camera();requestAnimationFrame(t=>this.loop(t));
  }
  // The two image elements keep their sources for the entire session. Replacing
@@ -1081,7 +1221,7 @@ class WorldCore{
   if(this.inCourtyard)return false;
   const next=this.pendingExteriorStation;
   this.onMove();this.keys.clear();this.cancelRoute();this.clearCustomer();
-  this.inCourtyard=true;this.inGarden=false;this.inVillage=false;this.inAnnex=false;this.inForest=false;this.player={...OUTSIDE_START,dir:"south",moving:false};
+  this.inCourtyard=true;Ways.visit(this.getShop(),"yard");this.inGarden=false;this.inVillage=false;this.inAnnex=false;this.inForest=false;this.player={...OUTSIDE_START,dir:"south",moving:false};
   this.onPosition({x:768,y:930});this.particles=[];this.syncSceneGraphics();
   this.viewport.setAttribute("aria-label","Vorhof des Alchemistenladens. Tippe auf den Briefkasten, einen Besucher oder den Eingang.");
   this.renderStations();this.camera();this.onNear("Du bist im Vorhof. Tippe auf den Briefkasten oder den Eingang.");
@@ -1098,7 +1238,7 @@ class WorldCore{
  }
  enterGarden(){
   if(!this.inCourtyard||this.childScene()||TRAINING_MODE||!Enterprise.state(this.getShop()).garden.built)return false;
-  this.onMove();this.keys.clear();this.cancelRoute();this.inGarden=true;this.player={x:768,y:430,dir:"south",moving:false};this.particles=[];this.syncSceneGraphics();this.renderStations();this.camera();
+  this.onMove();this.keys.clear();this.cancelRoute();this.inGarden=true;Ways.visit(this.getShop(),"garden");this.player={x:768,y:430,dir:"south",moving:false};this.particles=[];this.syncSceneGraphics();this.renderStations();this.camera();
   this.viewport.setAttribute("aria-label","Gewächshaus des Alchemisten. Tippe auf ein Beet oder den Eingang.");this.onNear("Im Gewächshaus: Wähle ein freies Beet.");return true;
  }
  exitGarden(){
@@ -1108,7 +1248,7 @@ class WorldCore{
  }
  enterVillage(){
   if(!this.inCourtyard||this.childScene())return false;
-  this.onMove();this.keys.clear();this.cancelRoute();this.inVillage=true;this.player={x:768,y:870,dir:"north",moving:false};this.particles=[];this.syncSceneGraphics();this.renderStations();this.camera();
+  this.onMove();this.keys.clear();this.cancelRoute();this.inVillage=true;Ways.visit(this.getShop(),"village");this.player={x:768,y:870,dir:"north",moving:false};this.particles=[];this.syncSceneGraphics();this.renderStations();this.camera();
   this.viewport.setAttribute("aria-label","Dorfplatz mit Dorfmarkt, schwarzem Brett und Baumeister");this.onNear("Willkommen im Dorf. Der Laden pausiert, solange du hier bist.");return true;
  }
  exitVillage(){
@@ -1118,7 +1258,7 @@ class WorldCore{
  }
  enterAnnex(){
   if(!this.inCourtyard||this.childScene()||TRAINING_MODE||!Village.state(this.getShop()).annex)return false;
-  this.onMove();this.keys.clear();this.cancelRoute();this.inAnnex=true;this.player={x:768,y:470,dir:"south",moving:false};this.particles=[];this.syncSceneGraphics();this.renderStations();this.camera();
+  this.onMove();this.keys.clear();this.cancelRoute();this.inAnnex=true;Ways.visit(this.getShop(),"annex");this.player={x:768,y:470,dir:"south",moving:false};this.particles=[];this.syncSceneGraphics();this.renderStations();this.camera();
   this.viewport.setAttribute("aria-label","Vorratslager mit geschütztem Regal.");this.onNear("Dein Lagerhaus. Lagere am Vorratsregal Elixiere ein.");return true;
  }
  exitAnnex(){
@@ -1127,7 +1267,7 @@ class WorldCore{
  }
  enterForest(){
   if(!this.inCourtyard||this.childScene()||TRAINING_MODE||!storyEnabled())return false;
-  this.onMove();this.keys.clear();this.cancelRoute();this.inForest=true;this.forestArea="clearing";Expedition.visit(this.getShop(),"clearing");this.forestHostActor=null;this.forestHostInitialized=false;this.player={x:768,y:870,dir:"north",moving:false};this.particles=[];this.syncSceneGraphics();this.renderStations();this.camera();this.viewport.setAttribute("aria-label","Alte Waldlichtung. Sammelstellen und Auftraggeber.");this.onNear("Willkommen im Wald.");return true;
+  this.onMove();this.keys.clear();this.cancelRoute();this.inForest=true;Ways.visit(this.getShop(),"forest");this.forestArea="clearing";Expedition.visit(this.getShop(),"clearing");this.forestHostActor=null;this.forestHostInitialized=false;this.player={x:768,y:870,dir:"north",moving:false};this.particles=[];this.syncSceneGraphics();this.renderStations();this.camera();this.viewport.setAttribute("aria-label","Alte Waldlichtung. Sammelstellen und Auftraggeber.");this.onNear("Willkommen im Wald.");return true;
  }
  changeForestArea(id){
   const portal=FOREST_PORTALS[id];if(!portal||!this.inForest||!this.nearExterior(id)||!Expedition.allowed(this.getShop(),portal.to))return false;
@@ -1154,12 +1294,12 @@ class WorldCore{
  customerSignGeometry(p){let bw=this.orderBubbleWidth(p),x=p.x,top=p.y-160,dir="",visible=true;
   const w=this.viewport.clientWidth,h=this.viewport.clientHeight,sc=this.scale;
   if(document.body.classList.contains("mobile-ui")&&sc>0&&h>0){
-   const b=this.cameraBounds(w,h),left=Math.max(0,-this.camX/sc),right=Math.min(WORLD_W,(w-this.camX)/sc),upper=Math.max(0,(b.top-this.camY)/sc),lower=Math.min(WORLD_H,(b.bottom-this.camY)/sc);
+   const b=this.cameraBounds(w,h),left=Math.max(0,(b.left-this.camX)/sc),right=Math.min(WORLD_W,(b.right-this.camX)/sc),upper=Math.max(0,(b.top-this.camY)/sc),lower=Math.min(WORLD_H,(b.bottom-this.camY)/sc);
    const off=a=>a.x<left-25||a.x>right+25||a.y<upper||a.y-105>lower;
    if(off(p)){const hidden=[...this.npc.values()].filter(off),selected=hidden.find(a=>a.uid===this.selectedCustomer),urgent=hidden.find(a=>patienceWarning(this.customerInfo(a.uid)));visible=p.uid===(selected||urgent||hidden[0])?.uid;dir=p.x<left?"←":p.x>right?"→":p.y<upper?"↑":"↓";bw=Math.min(245,bw+25)}
    if(right-left>16){bw=Math.min(bw,right-left-12);x=clamp(x,left+bw/2+6,right-bw/2-6)}
    if(lower-upper>90)top=clamp(top,upper+25,lower-65);
-  }else if(sc>0&&w>0){const l=Math.max(0,-this.camX/sc),e=Math.min(WORLD_W,(w-this.camX)/sc);if(e-l>bw+12)x=clamp(x,l+bw/2+6,e-bw/2-6)}return {x,top,bw,dir,visible};
+  }else if(sc>0&&w>0){const f=this.freeRect,l=Math.max(0,((f?.left||0)-this.camX)/sc),e=Math.min(WORLD_W,((f?f.right:w)-this.camX)/sc);if(f){top=clamp(top,(f.top-this.camY)/sc+25,Math.max((f.top-this.camY)/sc+25,(f.bottom-this.camY)/sc-65))}if(e-l>bw+12)x=clamp(x,l+bw/2+6,e-bw/2-6)}return {x,top,bw,dir,visible};
  }
  hitCustomer(point){if(this.inCourtyard)return null;const live=new Set(this.getCustomers().map(q=>q.uid));const actors=[...this.npc.entries()].filter(([uid])=>live.has(uid)).sort((a,b)=>b[1].y-a[1].y);
   for(const [uid,p] of actors){const sprite=this.characterSprites.get(Characters.actor(p));const width=sprite?.naturalWidth&&sprite.naturalHeight?Math.max(28,101*sprite.naturalWidth/sprite.naturalHeight/2+6):30;const dx=Math.abs(point.x-p.x),dy=p.y-point.y;const selected=uid===this.selectedCustomer;
@@ -1256,20 +1396,11 @@ class WorldCore{
  contextTarget(){if(this.player.moving||this.path.length||this.destination||this.customerDestination!==null)return null;const customer=this.nearCustomer();if(customer)return {customer};const near=this.near();return near?.d<=98?{station:near.s}:null}
  setCameraMode(overview,zoom=this.cameraZoom){this.cameraOverview=!!overview;this.cameraZoom=zoom>1?1.3:1;this.cameraPeek=false;clearTimeout(this.cameraPeekTimer);this.camera()}
  setCameraZoom(value){const z=value>1?1.3:1;if(z===this.cameraZoom&&!this.cameraOverview&&!this.cameraPeek)return;this.cameraZoom=z;this.cameraOverview=false;this.cameraPeek=false;clearTimeout(this.cameraPeekTimer);this.camera()}
- cameraBounds(w,h){const mobile=document.body.classList.contains("mobile-ui"),head=document.querySelector(".top")?.offsetHeight||88,portrait=w<h;const top=mobile?Math.min(h*.34,head+(portrait?48:8)):76;const bottom=h-(mobile?Math.min(h*.31,portrait?(document.body.classList.contains("guiding")?170:114):102):138);return {mobile,top:Math.max(4,top),bottom:Math.max(top+48,bottom)}}
- camera(){let w=this.viewport.clientWidth,h=this.viewport.clientHeight;if(!w||!h)return;const b=this.cameraBounds(w,h),overview=this.cameraOverview||this.cameraPeek;
-  const frame=cameraFrame(w,h,this.player,this.cameraZoom,overview,b.mobile||overview?b.top:0,b.mobile||overview?b.bottom:h);
-  // While speaking, temporarily raise the unchanged full-room composition above the sheet.
-  // Never switch the player's chosen camera mode or zoom.
-  const sheet=$("drawer");
-  if(sheet?.classList.contains("visitor-sheet")&&!sheet.hidden){
-   if(b.mobile&&overview&&w<h)frame.y=Math.min(frame.y,Math.max(4,b.top-30));
-   const rect=sheet.getBoundingClientRect?.(),view=this.viewport.getBoundingClientRect?.();
-   if(rect&&view&&rect.height>0){
-    const visitor=this.currentStations().find(st=>st.id==="visitor"),ground=Math.max(this.player.y,visitor?.y||0),limit=rect.top-view.top-48;
-    if(limit>b.top+48)frame.y=Math.min(frame.y,limit-ground*frame.scale);
-   }
-  }
+ cameraBounds(w,h){const mobile=document.body.classList.contains("mobile-ui"),head=document.querySelector(".top")?.offsetHeight||88,portrait=w<h;const top=mobile?Math.min(h*.34,head+(portrait?48:8)):76;const bottom=h-(mobile?Math.min(h*.31,portrait?(document.body.classList.contains("guiding")?170:114):102):138);const free=this.freeRect;if(free)return {mobile,left:free.left,right:free.right,top:Math.max(4,free.top),bottom:free.bottom};return {mobile,left:0,right:w,top:Math.max(4,top),bottom:Math.max(top+48,bottom)}}
+ camera(){let w=this.viewport.clientWidth,h=this.viewport.clientHeight;if(!w||!h)return;this.freeRect=null;const b=this.cameraBounds(w,h),overview=this.cameraOverview||this.cameraPeek;
+  let frame=cameraFrame(w,h,this.player,this.cameraZoom,overview,b.mobile||overview?b.top:0,b.mobile||overview?b.bottom:h);
+  // Offene Fenster und Sprechblasen verschieben den Ausschnitt, siehe view.js.
+  frame=View.adjust(this,frame,w,h,b);this.viewport.classList.toggle("window-free",!!this.freeRect);
   this.scale=frame.scale;this.camX=frame.x;this.camY=frame.y;
   this.world.style.transform=`translate(${this.camX}px,${this.camY}px) scale(${this.scale})`;
   this.viewport.classList.toggle("camera-overview",overview);$("stations").style.setProperty?.("--label-inverse",String(1/this.scale));
@@ -1277,9 +1408,12 @@ class WorldCore{
  }
  // Actual station anchors are projected into screen pixels. Off-screen or HUD-
  // covered targets become compact directional buttons (physical walks, not teleport).
+ // Weicher Schwenk, wenn ein Fenster auf- oder zugeht. Beim Laufen folgt die Kamera direkt.
+ easeCamera(){if(this.path.length||this.keys.size)return;this.world.classList.add("cam-ease");clearTimeout(this.easeTimer);this.easeTimer=setTimeout(()=>this.world.classList.remove("cam-ease"),280)}
  positionStationLabels(){const w=this.viewport.clientWidth,h=this.viewport.clientHeight,sc=this.scale;if(!w||!h||!sc)return;
   const b=this.cameraBounds(w,h),overview=b.mobile&&this.cameraOverview,top=Math.min(h-50,Math.max(b.top+22,overview?this.camY+22:0)),bottom=Math.max(top,Math.min(b.bottom-22,overview?this.camY+WORLD_H*sc-22:h)),rails={left:[],right:[]},visible=[];
   for(const st of this.currentStations()){const el=this.validLabels.get(st.id);if(!el)continue;const x=this.camX+st.lx*sc,y=this.camY+st.ly*sc,edge=!overview&&(x<16||x>w-16||y<top||y>bottom);el.style.visibility="";
+   const free=this.freeRect;if(free&&(x<free.left+8||x>free.right-8||y<free.top-4||y>free.bottom+4)){el.dataset.edge="";el.classList.remove("camera-edge");el.style.visibility="hidden";continue}
    const dir=edge?(x<16?"left":x>w-16?"right":y<top?"up":"down"):"";el.dataset.edge=dir;el.classList.toggle("camera-edge",edge);
    if(edge){const neededForest=this.inForest&&(Story.target(this.getShop(),st.id)||FOREST_PORTALS[st.id]||Expedition.required(this.getShop())&&Expedition.primaryNode(this.getShop())===st.id);el.classList.toggle("story-needed-edge",!!neededForest);if(!b.mobile||document.body.classList.contains("mobile-edge-guides")||el.classList.contains("tutorial-target")||neededForest)rails[x<w/2?"left":"right"].push({el,x,y});else el.style.visibility="hidden";continue}
    const normalized=b.mobile,hw=Math.min(w/2-5,(el.offsetWidth||90)*(normalized?1:sc)/2),hh=Math.min(h/2-5,Math.max(normalized?22:0,(el.offsetHeight||44)*(normalized?1:sc)/2));
@@ -1303,7 +1437,7 @@ class WorldCore{
   const pos=candidates.find(fits)||candidates[1];(this.staffNameRects??=[]).push({x:this.camX+pos[0]*sc,y:this.camY+(pos[1]+10)*sc,hw,hh});return pos
  }
  vector(){const has=(...ks)=>ks.some(k=>this.keys.has(k));return {x:(has("d","arrowright")?1:0)-(has("a","arrowleft")?1:0),y:(has("s","arrowdown")?1:0)-(has("w","arrowup")?1:0)}}
- loop(t){if(saveConflict){this.now=t;requestAnimationFrame(next=>this.loop(next));return}let dt=clamp((t-this.now)/1000,0,.4);this.now=t;if(this.inCourtyard){this.loopExterior(t,dt);return}let p=this.player,v=this.vector(),moving=false,spd=360;if(v.x||v.y){const l=Math.hypot(v.x,v.y);let dx=v.x/l*spd*dt,dy=v.y/l*spd*dt;let parts=Math.max(1,Math.ceil(Math.hypot(dx,dy)/10));for(let j=0;j<parts;j++){if(validPoint(p.x+dx/parts,p.y))p.x+=dx/parts;if(validPoint(p.x,p.y+dy/parts))p.y+=dy/parts;}moving=true;p.dir=Math.abs(v.x)>Math.abs(v.y)?v.x<0?"west":"east":v.y<0?"north":"south"}else if(this.path.length){let q=this.path[0],d=dist(p,q);if(d<Math.max(3,spd*dt)){p.x=q.x;p.y=q.y;this.path.shift()}else{let dx=(q.x-p.x)/d*spd*dt,dy=(q.y-p.y)/d*spd*dt;p.x+=dx;p.y+=dy;p.dir=Math.abs(dx)>Math.abs(dy)?dx<0?"west":"east":dy<0?"north":"south"}moving=true;if(!this.path.length){if(this.customerDestination!==null){this.finishCustomerRoute()}else if(this.destination){let id=this.destination,intent=this.pickupIntent;this.destination=null;this.pickupIntent=null;if(intent?.id===id)this.finishPickup(id,intent);else this.onStation(id)}}}if(this.inCourtyard){this.drawCourtyard(t,dt);requestAnimationFrame(next=>this.loop(next));return}p.moving=moving;
+ loop(t){if(saveConflict){this.now=t;requestAnimationFrame(next=>this.loop(next));return}let dt=clamp((t-this.now)/1000,0,.4);this.now=t;if(this.inCourtyard){this.loopExterior(t,dt);return}let p=this.player,v=this.vector(),moving=false,spd=360;if(!(v.x||v.y)&&this.path.length){Ways.shortcut(this,t);spd=Ways.pace(this)}if(v.x||v.y){const l=Math.hypot(v.x,v.y);let dx=v.x/l*spd*dt,dy=v.y/l*spd*dt;let parts=Math.max(1,Math.ceil(Math.hypot(dx,dy)/10));for(let j=0;j<parts;j++){if(validPoint(p.x+dx/parts,p.y))p.x+=dx/parts;if(validPoint(p.x,p.y+dy/parts))p.y+=dy/parts;}moving=true;p.dir=Math.abs(v.x)>Math.abs(v.y)?v.x<0?"west":"east":v.y<0?"north":"south"}else if(this.path.length){let q=this.path[0],d=dist(p,q);if(d<Math.max(3,spd*dt)){p.x=q.x;p.y=q.y;this.path.shift()}else{let dx=(q.x-p.x)/d*spd*dt,dy=(q.y-p.y)/d*spd*dt;p.x+=dx;p.y+=dy;p.dir=Math.abs(dx)>Math.abs(dy)?dx<0?"west":"east":dy<0?"north":"south"}moving=true;if(!this.path.length){if(this.customerDestination!==null){this.finishCustomerRoute()}else if(this.destination){let id=this.destination,intent=this.pickupIntent;this.destination=null;this.pickupIntent=null;if(intent?.id===id)this.finishPickup(id,intent);else this.onStation(id)}}}if(this.inCourtyard){this.drawCourtyard(t,dt);requestAnimationFrame(next=>this.loop(next));return}p.moving=moving;
   if(moving){this.onPosition({x:p.x,y:p.y});this.camera()}
   const near=this.near(),npc=this.nearCustomer();const n=near.d<=98?near.s.id:"";let h=this.customerDestination!==null?"Auf dem Weg: "+(this.customerInfo(this.customerDestination)?.name||"Kunde"):this.destination?"Auf dem Weg: "+(STATIONS.find(s=>s.id===this.destination)?.name||"Station"):npc?"E / Interagieren · "+npc.customer.name:n?"E / Interagieren · "+near.s.name:"Tippe auf einen Kunden, eine Station oder auf den Boden.";
   if(h!==this.lastNear){this.lastNear=h;this.onNear(h);window.alchemistUpdateContext?.();for(let st of STATIONS){this.validLabels.get(st.id)?.classList.toggle("near",st.id===n);document.querySelector(`[data-go="${st.id}"]`)?.classList.toggle("active",st.id===n)}}
@@ -1314,7 +1448,7 @@ class WorldCore{
   let p=this.player,v=this.vector(),moving=false,spd=360;
   if(v.x||v.y){const l=Math.hypot(v.x,v.y),dx=v.x/l*spd*dt,dy=v.y/l*spd*dt;const q=this.exteriorClamp({x:p.x+dx,y:p.y+dy});moving=dist(p,q)>0;p.x=q.x;p.y=q.y;p.dir=Math.abs(v.x)>Math.abs(v.y)?v.x<0?"west":"east":v.y<0?"north":"south"}
   else if(this.path.length){
-   const q=this.path[0],d=dist(p,q);
+   Ways.shortcut(this,t);spd=Ways.pace(this);const q=this.path[0],d=dist(p,q);
    if(d<=Math.max(3,spd*dt)){p.x=q.x;p.y=q.y;this.path.shift()}else{let dx=(q.x-p.x)/d*spd*dt,dy=(q.y-p.y)/d*spd*dt;p.x+=dx;p.y+=dy;p.dir=Math.abs(dx)>Math.abs(dy)?dx<0?"west":"east":dy<0?"north":"south"}
    moving=true;
    if(!this.path.length&&this.destination){const destination=this.destination;this.destination=null;this.finishExteriorStation(destination)}
@@ -2961,7 +3095,7 @@ const MissionUI=(()=>{
 // ----- savegame.js -----
 "use strict";
 // Spielstand anlegen, laden, umziehen.
-const freshShop=()=>({version:2,supplyVersion:1,resourceVersion:2,enterprise:{...Enterprise.fresh(),traffic:NEW_TRAFFIC},village:Village.fresh(),story:Story.fresh(),forest:Forest.fresh(),night:Night.fresh(),mission:Mission.fresh(),gifts:Gifts.fresh(),rep:0,served:0,missed:0,milestones:[],revenue:0,stock:Array(ITEMS.length).fill(0),special:Array(SPECIAL.length).fill(0),discovered:[],up:{},devices:{brew:null,refine:null},queue:[],customerIndex:0,position:{...PLAYER_START},activeMs:0,day:1,daySales:0,dayRevenue:0,dayTarget:2,dayGoal:{kind:"customers"},dayProductSales:Array(ITEMS.length).fill(0),patienceVersion:2,dayRewarded:false,dayElapsed:0,evening:false,dayHistory:[],crates:{},lastRestock:0,lastAutoBrew:Date.now(),lastClerk:0,spawnTimer:0,first:true,resonanceVerified:[],resonanceHints:{},byproducts:{slag:0,odd:0},failedExperiments:0,failedMixes:{},dailyLimits:null,unpaidStaff:[],unpaidNext:[],wageStatement:[],ledger:{},dayLost:0});
+const freshShop=()=>({version:2,supplyVersion:1,resourceVersion:2,enterprise:{...Enterprise.fresh(),traffic:NEW_TRAFFIC},village:Village.fresh(),story:Story.fresh(),forest:Forest.fresh(),night:Night.fresh(),mission:Mission.fresh(),gifts:Gifts.fresh(),ways:Ways.fresh(),rep:0,served:0,missed:0,milestones:[],revenue:0,stock:Array(ITEMS.length).fill(0),special:Array(SPECIAL.length).fill(0),discovered:[],up:{},devices:{brew:null,refine:null},queue:[],customerIndex:0,position:{...PLAYER_START},activeMs:0,day:1,daySales:0,dayRevenue:0,dayTarget:2,dayGoal:{kind:"customers"},dayProductSales:Array(ITEMS.length).fill(0),patienceVersion:2,dayRewarded:false,dayElapsed:0,evening:false,dayHistory:[],crates:{},lastRestock:0,lastAutoBrew:Date.now(),lastClerk:0,spawnTimer:0,first:true,resonanceVerified:[],resonanceHints:{},byproducts:{slag:0,odd:0},failedExperiments:0,failedMixes:{},dailyLimits:null,unpaidStaff:[],unpaidNext:[],wageStatement:[],ledger:{},dayLost:0});
 const initial=()=>({version:1,gold:100,rp:0,xp:0,materials:[5,5,0,0,0,0,0,0,0,0,0],potions:Array(ITEMS.length).fill(0),known:[],up:{},selection:[],mode:"Fluss",job:null,last:null,lastGather:0,lastAuto:Date.now(),lastAt:Date.now(),logs:[],contracts:0,autoRecipe:null,autoLimits:{},lastBrew:null,brewBatch:1,experiments:0,sold:0,shop:freshShop(),campaign:Campaign.initial({}),tutorial:TRAINING_MODE?{step:0}:null,onboarding:TRAINING_MODE?null:newOnboarding()});
 function padded(arr,len){return Array.from({length:len},(_,i)=>Math.max(0,Number(arr?.[i])||0))}
 function snapshot(state){return {legacy:!state.campaign,xp:state.xp,rep:state.shop?.rep||0,day:state.shop?.day||1,known:state.known||[],discovered:state.shop?.discovered||[],materials:state.materials||[],served:state.shop?.served||0,contracts:state.contracts||0}}
@@ -2971,7 +3105,7 @@ function failureKey(mix,mode){return Array.isArray(mix)&&mix.length===2&&mix.eve
 const PATIENCE_GRACE=2,PATIENCE=Object.freeze({grace:120000,regular:75000,urgent:45000,stockup:90000,gift:80000,patient:120000,large:180000});
 function patienceFor(day,profile){return day<=PATIENCE_GRACE?PATIENCE.grace:PATIENCE[profile]||PATIENCE.regular}
 let loadedSaveRaw=null;
-function load(){try{const raw=loadedSaveRaw=localStorage.getItem(KEY),d=raw&&JSON.parse(raw);if(d?.version===1&&Array.isArray(d.materials)&&d.materials.length>=5&&Array.isArray(d.potions)&&d.potions.length>=15){let base={...initial(),...d};base.shop={...freshShop(),...(d.shop||{})};base.shop.devices={brew:null,refine:null,...base.shop.devices};base.shop.story=Story.normalize(d.shop?.story);base.shop.forest=Forest.normalize(d.shop?.forest);base.shop.night=Night.normalize(d.shop?.night);base.shop.mission=Mission.normalize(d.shop?.mission);base.shop.gifts=Gifts.normalize(d.shop?.gifts);base.shop.folk=Folk.normalize(d.shop?.folk);base.shop.weeds=(d.shop?.weeds||[]).map(Number);base.shop.ownMixes=(d.shop?.ownMixes||[]).map(Number);base.shop.reserveDone=!!d.shop?.reserveDone;base.shop.find=d.shop?.find?{step:Number(d.shop.find.step)||0,tried:(d.shop.find.tried||[]).map(Number)}:null;const questJob=base.shop.devices.brew;Mission.repair(base.shop);if(questJob?.kind==="quest"&&questJob.questId!=="ilvi"&&(base.shop.story.active?.stage!=="brewing"||base.shop.story.active.id!==questJob.questId))base.shop.devices.brew=null;if(base.shop.story.active?.stage==="brewing"&&base.shop.devices.brew?.kind!=="quest")base.shop.story.active.stage="gather";base.shop.enterprise=Enterprise.normalize(d.shop?.enterprise,base.shop.up);base.shop.village=Village.normalize(d.shop?.village,base.shop.up);
+function load(){try{const raw=loadedSaveRaw=localStorage.getItem(KEY),d=raw&&JSON.parse(raw);if(d?.version===1&&Array.isArray(d.materials)&&d.materials.length>=5&&Array.isArray(d.potions)&&d.potions.length>=15){let base={...initial(),...d};base.shop={...freshShop(),...(d.shop||{})};base.shop.devices={brew:null,refine:null,...base.shop.devices};base.shop.story=Story.normalize(d.shop?.story);base.shop.forest=Forest.normalize(d.shop?.forest);base.shop.night=Night.normalize(d.shop?.night);base.shop.mission=Mission.normalize(d.shop?.mission);base.shop.gifts=Gifts.normalize(d.shop?.gifts);base.shop.folk=Folk.normalize(d.shop?.folk);base.shop.ways=Ways.normalize(d.shop?.ways,Number(d.shop?.day)||1);base.shop.weeds=(d.shop?.weeds||[]).map(Number);base.shop.ownMixes=(d.shop?.ownMixes||[]).map(Number);base.shop.reserveDone=!!d.shop?.reserveDone;base.shop.find=d.shop?.find?{step:Number(d.shop.find.step)||0,tried:(d.shop.find.tried||[]).map(Number)}:null;const questJob=base.shop.devices.brew;Mission.repair(base.shop);if(questJob?.kind==="quest"&&questJob.questId!=="ilvi"&&(base.shop.story.active?.stage!=="brewing"||base.shop.story.active.id!==questJob.questId))base.shop.devices.brew=null;if(base.shop.story.active?.stage==="brewing"&&base.shop.devices.brew?.kind!=="quest")base.shop.story.active.stage="gather";base.shop.enterprise=Enterprise.normalize(d.shop?.enterprise,base.shop.up);base.shop.village=Village.normalize(d.shop?.village,base.shop.up);
  if(!TRAINING_MODE&&d.shop?.enterprise?.version!==2){if(!base.shop.dayRewarded&&!base.shop.evening)base.shop.dayTarget=Math.min(base.shop.dayTarget||2,targetForDay(base.shop.rep));base.shop.spawnTimer=Math.max(15000,base.shop.spawnTimer||0);base.shop.queue=base.shop.queue.map(q=>({...q,patience:Math.max(q.patience||0,300000)}));}base.materials=padded(d.materials,M.length);base.potions=padded(d.potions,ITEMS.length);base.shop.stock=padded(d.shop?.stock,ITEMS.length);base.shop.special=padded(d.shop?.special,SPECIAL.length);if(!TRAINING_MODE&&d.shop?.resourceVersion!==2){let converted=0;for(let i=0;i<base.shop.enterprise.garden.plots.length;i++){const p=base.shop.enterprise.garden.plots[i];if(p&&!isPlant(p.material)){const q=Enterprise.cropYield(p.material,base.shop.up.greenhouse||0,p.watered);base.materials[p.material]+=q;converted+=q;base.shop.enterprise.garden.plots[i]=null}}base.shop.resourceVersion=2;if(converted)base.logs.unshift({text:"Gartenumstellung: "+converted+" Mineralien aus alten Beeten geerntet und sicher in den Rucksack gelegt.",time:Date.now()});}base.shop.dayElapsed=d.shop?.dayElapsed??((d.shop?.activeMs||0)%210000);base.campaign=Campaign.normalize(d.campaign,{...snapshot(d),legacy:!d.campaign&&!TRAINING_MODE,testMode:TEST_MODE});if(TEST_MODE&&base.campaign.testUnlockAll&&d.materials.length<11){for(const i of [8,9,10])base.materials[i]=Math.max(8,base.materials[i]||0);base.known=[...new Set([...(base.known||[]),...Forest.recipes.map(r=>r.id)])]}if(!TRAINING_MODE&&d.shop&&!d.shop.supplyVersion){for(let i=0;i<5;i++)if(base.xp>=M[i].xp)base.materials[i]+=12;base.logs.unshift({text:"Neue Versorgung: 12 zusätzliche Rohstoffe je freigeschaltetem Material zum Update.",time:Date.now()});base.shop.supplyVersion=1}if(!d.shop?.dayTarget)base.shop.dayTarget=targetForDay(base.shop.rep);if(!d.campaign&&!TRAINING_MODE)base.logs.unshift({text:"Neue Reise: Besuche den Hof. Dein Labor, Ruf und alle bisherigen Entdeckungen bleiben erhalten.",time:Date.now()});if(!TRAINING_MODE){base.onboarding=normalizeOnboarding(d);if(PRACTICE_MODE&&!d.onboarding&&d.tutorial)base.onboarding.step=Math.max(0,Math.min(INTRO_COUNT,Math.floor(Number(d.tutorial.step)||0)));if(base.shop.enterprise.garden.built&&!base.campaign.seeds.includes(5))base.campaign.seeds.push(5);if(base.shop.up.refinery&&!base.campaign.scrolls.includes(15))base.campaign.scrolls.push(15)}base.shop.resonanceVerified=Array.isArray(d.shop?.resonanceVerified)?[...new Set(d.shop.resonanceVerified.filter(isBase))]:[];if(d.last?.perfect&&isBase(d.last.id)&&!base.shop.resonanceVerified.includes(d.last.id))base.shop.resonanceVerified.push(d.last.id);base.shop.resonanceHints=d.shop?.resonanceHints&&typeof d.shop.resonanceHints==="object"?d.shop.resonanceHints:{};base.shop.byproducts={slag:Math.max(0,Math.floor(Number(d.shop?.byproducts?.slag)||0)),odd:Math.max(0,Math.floor(Number(d.shop?.byproducts?.odd)||0))};base.shop.failedExperiments=Math.max(0,Math.floor(Number(d.shop?.failedExperiments)||0));base.shop.failedMixes=normalizeFailedMixes(d.shop?.failedMixes);base.shop.dayProductSales=padded(d.shop?.dayProductSales,ITEMS.length);if(!d.shop?.dayGoal||!["customers","product","revenue","perfect"].includes(d.shop.dayGoal.kind)||(d.shop.dayGoal.kind==="product"&&!ITEMS[d.shop.dayGoal.item]))base.shop.dayGoal={kind:"customers"};if(!d.shop?.patienceVersion)base.shop.queue=base.shop.queue.map(q=>({...q,patience:Math.max(1,Math.min(Number(q.patience)||patienceFor(base.shop.day,q.profile),patienceFor(base.shop.day,q.profile)))}));if((d.shop?.patienceVersion||0)<2)base.shop.queue=base.shop.queue.map(q=>q.qty>=5?({...q,patience:Math.max(Number(q.patience)||0,180000)}):q);base.shop.patienceVersion=2;base.gold=Math.max(0,Number(base.gold)||0);
  let memory=d.lastBrew,oldJob=base.shop.devices.brew,oldRecipe=oldJob&&baseRecipe(oldJob.id);
  if(!memory&&oldRecipe&&["Ruhe","Fluss","Impuls"].includes(oldJob.mode))memory={mix:[oldRecipe.a,oldRecipe.b],mode:oldJob.mode,batch:oldJob.q};
@@ -3583,9 +3717,9 @@ function declineCustomer(uid){if(!trainingAllows(-1))return;let q=shop.queue.fin
 "use strict";
 // Fenster und ihre Inhalte.
 function resetDrawerScroll(){for(const id of ["drawer","drawerScroll","drawerBody","recipeList"]){let el=$(id);if(el)el.scrollTop=0}}
-function openDrawer(id){window.alchemistCloseDesktopLayers?.();const changed=drawer!==id||$("drawer").hidden;if(changed){window.alchemistStopVoice?.();recipeExpanded=false;recipeQuery="";if($("recipeSearch"))$("recipeSearch").value="";recipeListKey=null;drawerHTMLCache=null;drawerKey=null;resetDrawerScroll()}drawer=id;if(changed&&id==="research")Skilltree.opened();$("drawer").classList.toggle("visitor-sheet",id==="visitor");$("drawer").classList.toggle("skill-sheet",id==="research"&&!TRAINING_MODE);$("drawer").hidden=false;document.body.classList.add("drawer-open");renderDrawer(true);if(changed){resetDrawerScroll();if(id==="visitor")world?.camera()}}
+function openDrawer(id){window.alchemistCloseDesktopLayers?.();Ways.arrive();const changed=drawer!==id||$("drawer").hidden;if(changed){window.alchemistStopVoice?.();recipeExpanded=false;recipeQuery="";if($("recipeSearch"))$("recipeSearch").value="";recipeListKey=null;drawerHTMLCache=null;drawerKey=null;resetDrawerScroll()}drawer=id;if(changed&&id==="research")Skilltree.opened();$("drawer").classList.toggle("visitor-sheet",id==="visitor");$("drawer").classList.toggle("skill-sheet",id==="research"&&!TRAINING_MODE);$("drawer").hidden=false;document.body.classList.add("drawer-open");renderDrawer(true);if(id==="customer"&&Talk.current&&!Talk.current.hold&&!Talk.current.actions.length&&Talk.current.name===selectedOrder()?.name)Talk.close();if(changed){resetDrawerScroll();if(world){world.easeCamera?.();world.camera()}}}
 
-function closeDrawer(){const wasVisitor=drawer==="visitor";if(drawer==="forestKeeper"&&lastStoryEnding){lastStoryEnding=null;refreshStory()}window.alchemistStopVoice?.();$("drawer").classList.remove("visitor-sheet","skill-sheet");drawer=null;drawerKey=null;drawerHTMLCache=null;recipeExpanded=false;recipeQuery="";recipeListKey=null;drawerDirty=false;$("drawer").hidden=true;document.body.classList.remove("drawer-open");resetDrawerScroll();window.alchemistSyncDrawerPrimary?.();renderTutorial();if(wasVisitor)world?.camera()}
+function closeDrawer(){const wasOpen=!!drawer;Ways.arrive();if(drawer==="forestKeeper"&&lastStoryEnding){lastStoryEnding=null;refreshStory()}window.alchemistStopVoice?.();$("drawer").classList.remove("visitor-sheet","skill-sheet");drawer=null;drawerKey=null;drawerHTMLCache=null;recipeExpanded=false;recipeQuery="";recipeListKey=null;drawerDirty=false;$("drawer").hidden=true;document.body.classList.remove("drawer-open");resetDrawerScroll();window.alchemistSyncDrawerPrimary?.();renderTutorial();if(wasOpen&&world){world.easeCamera?.();world.camera()}}
 function near(id){if(world?.inCourtyard)return !!world.nearExterior(id);let st=STATIONS.find(x=>x.id===id);return st&&world&&dist(world.player,st)<=110}
 function interact(id,quick=false){if(!checkSaveAuthority()||!near(id))return;
  if(id==="gate"){closeDrawer();world.enterCourtyard();refreshVisitor();return}
@@ -3734,7 +3868,7 @@ let st=STATIONS.find(z=>z.id===drawer)||Object.values(FOREST_AREAS).flat().find(
  if(!force&&backgroundTick&&(Date.now()<drawerInteractionUntil||body.contains?.(document.activeElement)&&document.activeElement?.matches?.("select,input,textarea"))){drawerDirty=true;updateDynamic();return}
  $("drawerSub").textContent=st?"STATION · "+st.icon:"DEIN LABOR";$("drawerTitle").textContent=st?st.name:titles[drawer]||"Labor";
  let funcs={forestJournal:()=>MissionUI.card()+nightHTML()+expeditionHTML(false),nightLamp:()=>nightNodeHTML("nightLamp"),nightHandle:()=>nightNodeHTML("nightHandle"),nightDoor:()=>nightNodeHTML("nightDoor"),nightDiary:()=>nightNodeHTML("nightDiary"),nightMarks:()=>nightNodeHTML("nightMarks"),nightSteps:()=>nightNodeHTML("nightSteps"),nightBox:()=>nightNodeHTML("nightBox"),nightHandle:()=>nightNodeHTML("nightHandle"),nightDoor:()=>nightNodeHTML("nightDoor"),nightCircle:()=>nightNodeHTML("nightCircle"),story:storyHTML,forestKeeper:storyHTML,forestLantern:()=>storyNodeHTML("forestLantern"),forestBloom:()=>storyNodeHTML("forestBloom"),forestSpring:()=>storyNodeHTML("forestSpring"),forestResin:()=>storyNodeHTML("forestResin"),test:testDashboard,market:marketHTML,villageBoard:villageBoardHTML,builder:builderHTML,annex:annexHTML,reserve:reserveHTML,staff:staffHTML,greenhouse:greenhouseHTML,plot0:()=>plotHTML(0),plot1:()=>plotHTML(1),plot2:()=>plotHTML(2),plot3:()=>plotHTML(3),herbs:herbsHTML,brew:()=>MissionUI.brewHTML()+(Mission.stage(shop)==="home"&&!shop.devices.brew?"":storyBrewHTML()+brewHTML()+focusHTML()),shelf:shelfHTML,guild:guildHTML,research:researchHTML,refine:refineHTML,counter:counterHTML,bag:bagHTML,codex:()=>codexHTML()+storyCodexHTML(),customer:customerHTML,daybook:daybookHTML,contracts:()=>contractsHTML(false),mailbox:()=>contractsHTML(true),visitor:visitorHTML,letters:lettersHTML};let html=(Expedition.nodes[drawer]||Expedition.consoles[drawer]?expeditionNodeHTML(drawer):funcs[drawer]?.())||"",scroll=$("drawerScroll").scrollTop,bodyScroll=body.scrollTop,previousKey=drawerKey,detailsOpen=previousKey===drawer&&!!$("researchMore")?.open;
- if(drawerKey!==drawer||drawerHTMLCache!==html){body.innerHTML=html;compactStationHelp(body);if(drawer==="research")Skilltree.mounted(body);if(["visitor","story","forestKeeper"].includes(drawer))window.alchemistAnimateDialogue?.();if(detailsOpen&&$("researchMore"))$("researchMore").open=true;$("drawerScroll").scrollTop=previousKey===drawer?scroll:0;body.scrollTop=previousKey===drawer?bodyScroll:0;drawerHTMLCache=html;drawerKey=drawer}drawerDirty=false;renderRecipeControl(force);syncPurchaseLock();updateDynamic();renderTutorial();window.alchemistSyncDrawerPrimary?.();window.alchemistUpdateContext?.()}
+ if(drawerKey!==drawer||drawerHTMLCache!==html){body.innerHTML=html;compactStationHelp(body);if(drawer==="research")Skilltree.mounted(body);if(["visitor","story","forestKeeper"].includes(drawer))window.alchemistAnimateDialogue?.();if(detailsOpen&&$("researchMore"))$("researchMore").open=true;$("drawerScroll").scrollTop=previousKey===drawer?scroll:0;body.scrollTop=previousKey===drawer?bodyScroll:0;drawerHTMLCache=html;drawerKey=drawer}drawerDirty=false;Ways.renderRail();renderRecipeControl(force);syncPurchaseLock();updateDynamic();renderTutorial();window.alchemistSyncDrawerPrimary?.();window.alchemistUpdateContext?.()}
 // Aufgeklappte Hinweise bleiben offen, zugeklappte bleiben zu – auch wenn sich das Fenster neu zeichnet.
 const keptDetails={};
 document.addEventListener("toggle",e=>{const k=e.target?.dataset?.keep;if(k)keptDetails[k]=!!e.target.open},true);
@@ -3908,6 +4042,7 @@ function processAction(a){if(a==="reloadSave"){location.reload?.();return}if(!ch
  if(type==="gardenharvest"){if(harvestGarden(id)){markTipUsed("garden-built","resource-v2");save();renderDrawer()}return}
  if(type==="close"){closeDrawer();return}
  if(type==="go"){world.goto(v);return}
+ if(type==="rail"){Ways.ride(v);return}
  if(type==="study"){const st=studyForDay();if(st&&!st.done&&st.kind!=="garden")prepare(st.id,1);return}
  if(type==="laborfocus"){activateFocus();return}
  if(type==="prepare"){prepare(id,Number(extra)||0);return}
@@ -3970,7 +4105,7 @@ function tick(){
  if(tutorialAdvance()){changed=true;drawerChanged=true}
  if(checkMilestones())changed=true;if(dailyGoal())changed=true;checkRankCelebrations();
  if(changed){updateHUD();if(TEST_MODE&&drawer==="test")drawerChanged=true;lastHUD=now}
- if(drawerChanged||drawerDirty)renderDrawer();else updateDynamic();refreshDayClock();refreshGarden(now);refreshCustomerBreak();
+ if(drawerChanged||drawerDirty)renderDrawer();else updateDynamic();Ways.watch();refreshDayClock();refreshGarden(now);refreshCustomerBreak();
  if(changed||now-lastSave>6000){save();lastSave=now}
  }finally{backgroundTick=false}
 }
@@ -3990,7 +4125,7 @@ if(typeof window.matchMedia==="function")(()=>{let last=null,until=0;for(const t
  if(now<until){e.preventDefault();e.stopImmediatePropagation();return}
  if(type==="click")last=e.target.closest?.("#drawer")&&e.detail?{t:now,x:e.clientX,y:e.clientY}:null;
 },true)})();
-let lastSceneForHUD="shop";world=new ShopWorld({position:shop.position,onStation:interact,onNear:t=>{$("nearHint").textContent=t;const scene=world?.world.dataset.scene;if(scene&&scene!==lastSceneForHUD){lastSceneForHUD=scene;updateHUD()}else{refreshCustomerBreak();refreshVillageStations();renderTutorial()}},onCustomerSelect:selectOrder,onCustomerInteract:interactCustomer,onPosition:p=>shop.position=p,onMove:()=>{closeDrawer();window.alchemistCloseDesktopLayers?.()},getCustomers:()=>shop.queue,getShop:()=>shop,getLabor:()=>s.up});
+let lastSceneForHUD="shop";world=new ShopWorld({position:shop.position,onStation:interact,onNear:t=>{$("nearHint").textContent=t;const scene=world?.world.dataset.scene;if(scene&&scene!==lastSceneForHUD){lastSceneForHUD=scene;updateHUD()}else{refreshCustomerBreak();refreshVillageStations();renderTutorial()}},onCustomerSelect:selectOrder,onCustomerInteract:interactCustomer,onPosition:p=>shop.position=p,onMove:()=>{if(Ways.riding)return;closeDrawer();window.alchemistCloseDesktopLayers?.()},getCustomers:()=>shop.queue,getShop:()=>shop,getLabor:()=>s.up});
 shop.position={x:world.player.x,y:world.player.y};if(TEST_MODE){document.body.classList.add("test-mode");$("testModeButton").hidden=false;document.title="ALCHEMIST – TESTMODUS · "+GAME_VERSION;}checkMilestones();checkRankCelebrations();tutorialAdvance();if(TEST_MODE)openDrawer("test");else tutorialWelcome();updateHUD();refreshDayClock();setInterval(tick,250);save();
 
 

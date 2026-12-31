@@ -45,6 +45,7 @@ function processAction(a){if(a==="reloadSave"){location.reload?.();return}if(!ch
  if(type==="gardenharvest"){if(harvestGarden(id)){markTipUsed("garden-built","resource-v2");save();renderDrawer()}return}
  if(type==="close"){closeDrawer();return}
  if(type==="go"){world.goto(v);return}
+ if(type==="rail"){Ways.ride(v);return}
  if(type==="study"){const st=studyForDay();if(st&&!st.done&&st.kind!=="garden")prepare(st.id,1);return}
  if(type==="laborfocus"){activateFocus();return}
  if(type==="prepare"){prepare(id,Number(extra)||0);return}
@@ -107,7 +108,7 @@ function tick(){
  if(tutorialAdvance()){changed=true;drawerChanged=true}
  if(checkMilestones())changed=true;if(dailyGoal())changed=true;checkRankCelebrations();
  if(changed){updateHUD();if(TEST_MODE&&drawer==="test")drawerChanged=true;lastHUD=now}
- if(drawerChanged||drawerDirty)renderDrawer();else updateDynamic();refreshDayClock();refreshGarden(now);refreshCustomerBreak();
+ if(drawerChanged||drawerDirty)renderDrawer();else updateDynamic();Ways.watch();refreshDayClock();refreshGarden(now);refreshCustomerBreak();
  if(changed||now-lastSave>6000){save();lastSave=now}
  }finally{backgroundTick=false}
 }
@@ -127,5 +128,5 @@ if(typeof window.matchMedia==="function")(()=>{let last=null,until=0;for(const t
  if(now<until){e.preventDefault();e.stopImmediatePropagation();return}
  if(type==="click")last=e.target.closest?.("#drawer")&&e.detail?{t:now,x:e.clientX,y:e.clientY}:null;
 },true)})();
-let lastSceneForHUD="shop";world=new ShopWorld({position:shop.position,onStation:interact,onNear:t=>{$("nearHint").textContent=t;const scene=world?.world.dataset.scene;if(scene&&scene!==lastSceneForHUD){lastSceneForHUD=scene;updateHUD()}else{refreshCustomerBreak();refreshVillageStations();renderTutorial()}},onCustomerSelect:selectOrder,onCustomerInteract:interactCustomer,onPosition:p=>shop.position=p,onMove:()=>{closeDrawer();window.alchemistCloseDesktopLayers?.()},getCustomers:()=>shop.queue,getShop:()=>shop,getLabor:()=>s.up});
+let lastSceneForHUD="shop";world=new ShopWorld({position:shop.position,onStation:interact,onNear:t=>{$("nearHint").textContent=t;const scene=world?.world.dataset.scene;if(scene&&scene!==lastSceneForHUD){lastSceneForHUD=scene;updateHUD()}else{refreshCustomerBreak();refreshVillageStations();renderTutorial()}},onCustomerSelect:selectOrder,onCustomerInteract:interactCustomer,onPosition:p=>shop.position=p,onMove:()=>{if(Ways.riding)return;closeDrawer();window.alchemistCloseDesktopLayers?.()},getCustomers:()=>shop.queue,getShop:()=>shop,getLabor:()=>s.up});
 shop.position={x:world.player.x,y:world.player.y};if(TEST_MODE){document.body.classList.add("test-mode");$("testModeButton").hidden=false;document.title="ALCHEMIST – TESTMODUS · "+GAME_VERSION;}checkMilestones();checkRankCelebrations();tutorialAdvance();if(TEST_MODE)openDrawer("test");else tutorialWelcome();updateHUD();refreshDayClock();setInterval(tick,250);save();

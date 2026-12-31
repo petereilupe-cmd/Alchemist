@@ -23,7 +23,7 @@ class WorldCore{
   const keys=["arrowup","arrowdown","arrowleft","arrowright","w","a","s","d"];
   window.addEventListener("keydown",e=>{const target=e.target;if(target?.matches?.("input,select,textarea")||$("modal").open)return;let k=e.key.toLowerCase();if(keys.includes(k)){e.preventDefault();if(!this.keys.size){this.onMove();this.cancelRoute()}this.keys.add(k)}else if(k==="e"&&!e.repeat){e.preventDefault();this.use()}else if(k==="escape"){this.cancelRoute();this.clearCustomer()}});
   document.querySelectorAll("[data-key]").forEach(b=>{const k=b.dataset.key;b.addEventListener("pointerdown",e=>{e.preventDefault();this.onMove();this.cancelRoute();this.keys.add(k);b.setPointerCapture?.(e.pointerId)});const release=()=>this.keys.delete(k);b.addEventListener("pointerup",release);b.addEventListener("pointercancel",release);b.addEventListener("lostpointercapture",release)});window.addEventListener("keyup",e=>this.keys.delete(e.key.toLowerCase()));window.addEventListener("blur",()=>this.keys.clear());$("use").onclick=()=>this.use();
-  window.addEventListener("resize",()=>this.camera());if(typeof ResizeObserver!=="undefined")new ResizeObserver(()=>this.camera()).observe(this.viewport);
+  window.addEventListener("resize",()=>this.camera());if(typeof ResizeObserver!=="undefined")new ResizeObserver(()=>this.camera()).observe(this.viewport);View.observe(this);
   this.camera();requestAnimationFrame(t=>this.loop(t));
  }
  // The two image elements keep their sources for the entire session. Replacing
@@ -75,7 +75,7 @@ class WorldCore{
   if(this.inCourtyard)return false;
   const next=this.pendingExteriorStation;
   this.onMove();this.keys.clear();this.cancelRoute();this.clearCustomer();
-  this.inCourtyard=true;this.inGarden=false;this.inVillage=false;this.inAnnex=false;this.inForest=false;this.player={...OUTSIDE_START,dir:"south",moving:false};
+  this.inCourtyard=true;Ways.visit(this.getShop(),"yard");this.inGarden=false;this.inVillage=false;this.inAnnex=false;this.inForest=false;this.player={...OUTSIDE_START,dir:"south",moving:false};
   this.onPosition({x:768,y:930});this.particles=[];this.syncSceneGraphics();
   this.viewport.setAttribute("aria-label","Vorhof des Alchemistenladens. Tippe auf den Briefkasten, einen Besucher oder den Eingang.");
   this.renderStations();this.camera();this.onNear("Du bist im Vorhof. Tippe auf den Briefkasten oder den Eingang.");
@@ -92,7 +92,7 @@ class WorldCore{
  }
  enterGarden(){
   if(!this.inCourtyard||this.childScene()||TRAINING_MODE||!Enterprise.state(this.getShop()).garden.built)return false;
-  this.onMove();this.keys.clear();this.cancelRoute();this.inGarden=true;this.player={x:768,y:430,dir:"south",moving:false};this.particles=[];this.syncSceneGraphics();this.renderStations();this.camera();
+  this.onMove();this.keys.clear();this.cancelRoute();this.inGarden=true;Ways.visit(this.getShop(),"garden");this.player={x:768,y:430,dir:"south",moving:false};this.particles=[];this.syncSceneGraphics();this.renderStations();this.camera();
   this.viewport.setAttribute("aria-label","Gewächshaus des Alchemisten. Tippe auf ein Beet oder den Eingang.");this.onNear("Im Gewächshaus: Wähle ein freies Beet.");return true;
  }
  exitGarden(){
@@ -102,7 +102,7 @@ class WorldCore{
  }
  enterVillage(){
   if(!this.inCourtyard||this.childScene())return false;
-  this.onMove();this.keys.clear();this.cancelRoute();this.inVillage=true;this.player={x:768,y:870,dir:"north",moving:false};this.particles=[];this.syncSceneGraphics();this.renderStations();this.camera();
+  this.onMove();this.keys.clear();this.cancelRoute();this.inVillage=true;Ways.visit(this.getShop(),"village");this.player={x:768,y:870,dir:"north",moving:false};this.particles=[];this.syncSceneGraphics();this.renderStations();this.camera();
   this.viewport.setAttribute("aria-label","Dorfplatz mit Dorfmarkt, schwarzem Brett und Baumeister");this.onNear("Willkommen im Dorf. Der Laden pausiert, solange du hier bist.");return true;
  }
  exitVillage(){
@@ -112,7 +112,7 @@ class WorldCore{
  }
  enterAnnex(){
   if(!this.inCourtyard||this.childScene()||TRAINING_MODE||!Village.state(this.getShop()).annex)return false;
-  this.onMove();this.keys.clear();this.cancelRoute();this.inAnnex=true;this.player={x:768,y:470,dir:"south",moving:false};this.particles=[];this.syncSceneGraphics();this.renderStations();this.camera();
+  this.onMove();this.keys.clear();this.cancelRoute();this.inAnnex=true;Ways.visit(this.getShop(),"annex");this.player={x:768,y:470,dir:"south",moving:false};this.particles=[];this.syncSceneGraphics();this.renderStations();this.camera();
   this.viewport.setAttribute("aria-label","Vorratslager mit geschütztem Regal.");this.onNear("Dein Lagerhaus. Lagere am Vorratsregal Elixiere ein.");return true;
  }
  exitAnnex(){
@@ -121,7 +121,7 @@ class WorldCore{
  }
  enterForest(){
   if(!this.inCourtyard||this.childScene()||TRAINING_MODE||!storyEnabled())return false;
-  this.onMove();this.keys.clear();this.cancelRoute();this.inForest=true;this.forestArea="clearing";Expedition.visit(this.getShop(),"clearing");this.forestHostActor=null;this.forestHostInitialized=false;this.player={x:768,y:870,dir:"north",moving:false};this.particles=[];this.syncSceneGraphics();this.renderStations();this.camera();this.viewport.setAttribute("aria-label","Alte Waldlichtung. Sammelstellen und Auftraggeber.");this.onNear("Willkommen im Wald.");return true;
+  this.onMove();this.keys.clear();this.cancelRoute();this.inForest=true;Ways.visit(this.getShop(),"forest");this.forestArea="clearing";Expedition.visit(this.getShop(),"clearing");this.forestHostActor=null;this.forestHostInitialized=false;this.player={x:768,y:870,dir:"north",moving:false};this.particles=[];this.syncSceneGraphics();this.renderStations();this.camera();this.viewport.setAttribute("aria-label","Alte Waldlichtung. Sammelstellen und Auftraggeber.");this.onNear("Willkommen im Wald.");return true;
  }
  changeForestArea(id){
   const portal=FOREST_PORTALS[id];if(!portal||!this.inForest||!this.nearExterior(id)||!Expedition.allowed(this.getShop(),portal.to))return false;
@@ -148,12 +148,12 @@ class WorldCore{
  customerSignGeometry(p){let bw=this.orderBubbleWidth(p),x=p.x,top=p.y-160,dir="",visible=true;
   const w=this.viewport.clientWidth,h=this.viewport.clientHeight,sc=this.scale;
   if(document.body.classList.contains("mobile-ui")&&sc>0&&h>0){
-   const b=this.cameraBounds(w,h),left=Math.max(0,-this.camX/sc),right=Math.min(WORLD_W,(w-this.camX)/sc),upper=Math.max(0,(b.top-this.camY)/sc),lower=Math.min(WORLD_H,(b.bottom-this.camY)/sc);
+   const b=this.cameraBounds(w,h),left=Math.max(0,(b.left-this.camX)/sc),right=Math.min(WORLD_W,(b.right-this.camX)/sc),upper=Math.max(0,(b.top-this.camY)/sc),lower=Math.min(WORLD_H,(b.bottom-this.camY)/sc);
    const off=a=>a.x<left-25||a.x>right+25||a.y<upper||a.y-105>lower;
    if(off(p)){const hidden=[...this.npc.values()].filter(off),selected=hidden.find(a=>a.uid===this.selectedCustomer),urgent=hidden.find(a=>patienceWarning(this.customerInfo(a.uid)));visible=p.uid===(selected||urgent||hidden[0])?.uid;dir=p.x<left?"←":p.x>right?"→":p.y<upper?"↑":"↓";bw=Math.min(245,bw+25)}
    if(right-left>16){bw=Math.min(bw,right-left-12);x=clamp(x,left+bw/2+6,right-bw/2-6)}
    if(lower-upper>90)top=clamp(top,upper+25,lower-65);
-  }else if(sc>0&&w>0){const l=Math.max(0,-this.camX/sc),e=Math.min(WORLD_W,(w-this.camX)/sc);if(e-l>bw+12)x=clamp(x,l+bw/2+6,e-bw/2-6)}return {x,top,bw,dir,visible};
+  }else if(sc>0&&w>0){const f=this.freeRect,l=Math.max(0,((f?.left||0)-this.camX)/sc),e=Math.min(WORLD_W,((f?f.right:w)-this.camX)/sc);if(f){top=clamp(top,(f.top-this.camY)/sc+25,Math.max((f.top-this.camY)/sc+25,(f.bottom-this.camY)/sc-65))}if(e-l>bw+12)x=clamp(x,l+bw/2+6,e-bw/2-6)}return {x,top,bw,dir,visible};
  }
  hitCustomer(point){if(this.inCourtyard)return null;const live=new Set(this.getCustomers().map(q=>q.uid));const actors=[...this.npc.entries()].filter(([uid])=>live.has(uid)).sort((a,b)=>b[1].y-a[1].y);
   for(const [uid,p] of actors){const sprite=this.characterSprites.get(Characters.actor(p));const width=sprite?.naturalWidth&&sprite.naturalHeight?Math.max(28,101*sprite.naturalWidth/sprite.naturalHeight/2+6):30;const dx=Math.abs(point.x-p.x),dy=p.y-point.y;const selected=uid===this.selectedCustomer;
@@ -250,20 +250,11 @@ class WorldCore{
  contextTarget(){if(this.player.moving||this.path.length||this.destination||this.customerDestination!==null)return null;const customer=this.nearCustomer();if(customer)return {customer};const near=this.near();return near?.d<=98?{station:near.s}:null}
  setCameraMode(overview,zoom=this.cameraZoom){this.cameraOverview=!!overview;this.cameraZoom=zoom>1?1.3:1;this.cameraPeek=false;clearTimeout(this.cameraPeekTimer);this.camera()}
  setCameraZoom(value){const z=value>1?1.3:1;if(z===this.cameraZoom&&!this.cameraOverview&&!this.cameraPeek)return;this.cameraZoom=z;this.cameraOverview=false;this.cameraPeek=false;clearTimeout(this.cameraPeekTimer);this.camera()}
- cameraBounds(w,h){const mobile=document.body.classList.contains("mobile-ui"),head=document.querySelector(".top")?.offsetHeight||88,portrait=w<h;const top=mobile?Math.min(h*.34,head+(portrait?48:8)):76;const bottom=h-(mobile?Math.min(h*.31,portrait?(document.body.classList.contains("guiding")?170:114):102):138);return {mobile,top:Math.max(4,top),bottom:Math.max(top+48,bottom)}}
- camera(){let w=this.viewport.clientWidth,h=this.viewport.clientHeight;if(!w||!h)return;const b=this.cameraBounds(w,h),overview=this.cameraOverview||this.cameraPeek;
-  const frame=cameraFrame(w,h,this.player,this.cameraZoom,overview,b.mobile||overview?b.top:0,b.mobile||overview?b.bottom:h);
-  // While speaking, temporarily raise the unchanged full-room composition above the sheet.
-  // Never switch the player's chosen camera mode or zoom.
-  const sheet=$("drawer");
-  if(sheet?.classList.contains("visitor-sheet")&&!sheet.hidden){
-   if(b.mobile&&overview&&w<h)frame.y=Math.min(frame.y,Math.max(4,b.top-30));
-   const rect=sheet.getBoundingClientRect?.(),view=this.viewport.getBoundingClientRect?.();
-   if(rect&&view&&rect.height>0){
-    const visitor=this.currentStations().find(st=>st.id==="visitor"),ground=Math.max(this.player.y,visitor?.y||0),limit=rect.top-view.top-48;
-    if(limit>b.top+48)frame.y=Math.min(frame.y,limit-ground*frame.scale);
-   }
-  }
+ cameraBounds(w,h){const mobile=document.body.classList.contains("mobile-ui"),head=document.querySelector(".top")?.offsetHeight||88,portrait=w<h;const top=mobile?Math.min(h*.34,head+(portrait?48:8)):76;const bottom=h-(mobile?Math.min(h*.31,portrait?(document.body.classList.contains("guiding")?170:114):102):138);const free=this.freeRect;if(free)return {mobile,left:free.left,right:free.right,top:Math.max(4,free.top),bottom:free.bottom};return {mobile,left:0,right:w,top:Math.max(4,top),bottom:Math.max(top+48,bottom)}}
+ camera(){let w=this.viewport.clientWidth,h=this.viewport.clientHeight;if(!w||!h)return;this.freeRect=null;const b=this.cameraBounds(w,h),overview=this.cameraOverview||this.cameraPeek;
+  let frame=cameraFrame(w,h,this.player,this.cameraZoom,overview,b.mobile||overview?b.top:0,b.mobile||overview?b.bottom:h);
+  // Offene Fenster und Sprechblasen verschieben den Ausschnitt, siehe view.js.
+  frame=View.adjust(this,frame,w,h,b);this.viewport.classList.toggle("window-free",!!this.freeRect);
   this.scale=frame.scale;this.camX=frame.x;this.camY=frame.y;
   this.world.style.transform=`translate(${this.camX}px,${this.camY}px) scale(${this.scale})`;
   this.viewport.classList.toggle("camera-overview",overview);$("stations").style.setProperty?.("--label-inverse",String(1/this.scale));
@@ -271,9 +262,12 @@ class WorldCore{
  }
  // Actual station anchors are projected into screen pixels. Off-screen or HUD-
  // covered targets become compact directional buttons (physical walks, not teleport).
+ // Weicher Schwenk, wenn ein Fenster auf- oder zugeht. Beim Laufen folgt die Kamera direkt.
+ easeCamera(){if(this.path.length||this.keys.size)return;this.world.classList.add("cam-ease");clearTimeout(this.easeTimer);this.easeTimer=setTimeout(()=>this.world.classList.remove("cam-ease"),280)}
  positionStationLabels(){const w=this.viewport.clientWidth,h=this.viewport.clientHeight,sc=this.scale;if(!w||!h||!sc)return;
   const b=this.cameraBounds(w,h),overview=b.mobile&&this.cameraOverview,top=Math.min(h-50,Math.max(b.top+22,overview?this.camY+22:0)),bottom=Math.max(top,Math.min(b.bottom-22,overview?this.camY+WORLD_H*sc-22:h)),rails={left:[],right:[]},visible=[];
   for(const st of this.currentStations()){const el=this.validLabels.get(st.id);if(!el)continue;const x=this.camX+st.lx*sc,y=this.camY+st.ly*sc,edge=!overview&&(x<16||x>w-16||y<top||y>bottom);el.style.visibility="";
+   const free=this.freeRect;if(free&&(x<free.left+8||x>free.right-8||y<free.top-4||y>free.bottom+4)){el.dataset.edge="";el.classList.remove("camera-edge");el.style.visibility="hidden";continue}
    const dir=edge?(x<16?"left":x>w-16?"right":y<top?"up":"down"):"";el.dataset.edge=dir;el.classList.toggle("camera-edge",edge);
    if(edge){const neededForest=this.inForest&&(Story.target(this.getShop(),st.id)||FOREST_PORTALS[st.id]||Expedition.required(this.getShop())&&Expedition.primaryNode(this.getShop())===st.id);el.classList.toggle("story-needed-edge",!!neededForest);if(!b.mobile||document.body.classList.contains("mobile-edge-guides")||el.classList.contains("tutorial-target")||neededForest)rails[x<w/2?"left":"right"].push({el,x,y});else el.style.visibility="hidden";continue}
    const normalized=b.mobile,hw=Math.min(w/2-5,(el.offsetWidth||90)*(normalized?1:sc)/2),hh=Math.min(h/2-5,Math.max(normalized?22:0,(el.offsetHeight||44)*(normalized?1:sc)/2));
@@ -297,7 +291,7 @@ class WorldCore{
   const pos=candidates.find(fits)||candidates[1];(this.staffNameRects??=[]).push({x:this.camX+pos[0]*sc,y:this.camY+(pos[1]+10)*sc,hw,hh});return pos
  }
  vector(){const has=(...ks)=>ks.some(k=>this.keys.has(k));return {x:(has("d","arrowright")?1:0)-(has("a","arrowleft")?1:0),y:(has("s","arrowdown")?1:0)-(has("w","arrowup")?1:0)}}
- loop(t){if(saveConflict){this.now=t;requestAnimationFrame(next=>this.loop(next));return}let dt=clamp((t-this.now)/1000,0,.4);this.now=t;if(this.inCourtyard){this.loopExterior(t,dt);return}let p=this.player,v=this.vector(),moving=false,spd=360;if(v.x||v.y){const l=Math.hypot(v.x,v.y);let dx=v.x/l*spd*dt,dy=v.y/l*spd*dt;let parts=Math.max(1,Math.ceil(Math.hypot(dx,dy)/10));for(let j=0;j<parts;j++){if(validPoint(p.x+dx/parts,p.y))p.x+=dx/parts;if(validPoint(p.x,p.y+dy/parts))p.y+=dy/parts;}moving=true;p.dir=Math.abs(v.x)>Math.abs(v.y)?v.x<0?"west":"east":v.y<0?"north":"south"}else if(this.path.length){let q=this.path[0],d=dist(p,q);if(d<Math.max(3,spd*dt)){p.x=q.x;p.y=q.y;this.path.shift()}else{let dx=(q.x-p.x)/d*spd*dt,dy=(q.y-p.y)/d*spd*dt;p.x+=dx;p.y+=dy;p.dir=Math.abs(dx)>Math.abs(dy)?dx<0?"west":"east":dy<0?"north":"south"}moving=true;if(!this.path.length){if(this.customerDestination!==null){this.finishCustomerRoute()}else if(this.destination){let id=this.destination,intent=this.pickupIntent;this.destination=null;this.pickupIntent=null;if(intent?.id===id)this.finishPickup(id,intent);else this.onStation(id)}}}if(this.inCourtyard){this.drawCourtyard(t,dt);requestAnimationFrame(next=>this.loop(next));return}p.moving=moving;
+ loop(t){if(saveConflict){this.now=t;requestAnimationFrame(next=>this.loop(next));return}let dt=clamp((t-this.now)/1000,0,.4);this.now=t;if(this.inCourtyard){this.loopExterior(t,dt);return}let p=this.player,v=this.vector(),moving=false,spd=360;if(!(v.x||v.y)&&this.path.length){Ways.shortcut(this,t);spd=Ways.pace(this)}if(v.x||v.y){const l=Math.hypot(v.x,v.y);let dx=v.x/l*spd*dt,dy=v.y/l*spd*dt;let parts=Math.max(1,Math.ceil(Math.hypot(dx,dy)/10));for(let j=0;j<parts;j++){if(validPoint(p.x+dx/parts,p.y))p.x+=dx/parts;if(validPoint(p.x,p.y+dy/parts))p.y+=dy/parts;}moving=true;p.dir=Math.abs(v.x)>Math.abs(v.y)?v.x<0?"west":"east":v.y<0?"north":"south"}else if(this.path.length){let q=this.path[0],d=dist(p,q);if(d<Math.max(3,spd*dt)){p.x=q.x;p.y=q.y;this.path.shift()}else{let dx=(q.x-p.x)/d*spd*dt,dy=(q.y-p.y)/d*spd*dt;p.x+=dx;p.y+=dy;p.dir=Math.abs(dx)>Math.abs(dy)?dx<0?"west":"east":dy<0?"north":"south"}moving=true;if(!this.path.length){if(this.customerDestination!==null){this.finishCustomerRoute()}else if(this.destination){let id=this.destination,intent=this.pickupIntent;this.destination=null;this.pickupIntent=null;if(intent?.id===id)this.finishPickup(id,intent);else this.onStation(id)}}}if(this.inCourtyard){this.drawCourtyard(t,dt);requestAnimationFrame(next=>this.loop(next));return}p.moving=moving;
   if(moving){this.onPosition({x:p.x,y:p.y});this.camera()}
   const near=this.near(),npc=this.nearCustomer();const n=near.d<=98?near.s.id:"";let h=this.customerDestination!==null?"Auf dem Weg: "+(this.customerInfo(this.customerDestination)?.name||"Kunde"):this.destination?"Auf dem Weg: "+(STATIONS.find(s=>s.id===this.destination)?.name||"Station"):npc?"E / Interagieren · "+npc.customer.name:n?"E / Interagieren · "+near.s.name:"Tippe auf einen Kunden, eine Station oder auf den Boden.";
   if(h!==this.lastNear){this.lastNear=h;this.onNear(h);window.alchemistUpdateContext?.();for(let st of STATIONS){this.validLabels.get(st.id)?.classList.toggle("near",st.id===n);document.querySelector(`[data-go="${st.id}"]`)?.classList.toggle("active",st.id===n)}}
@@ -308,7 +302,7 @@ class WorldCore{
   let p=this.player,v=this.vector(),moving=false,spd=360;
   if(v.x||v.y){const l=Math.hypot(v.x,v.y),dx=v.x/l*spd*dt,dy=v.y/l*spd*dt;const q=this.exteriorClamp({x:p.x+dx,y:p.y+dy});moving=dist(p,q)>0;p.x=q.x;p.y=q.y;p.dir=Math.abs(v.x)>Math.abs(v.y)?v.x<0?"west":"east":v.y<0?"north":"south"}
   else if(this.path.length){
-   const q=this.path[0],d=dist(p,q);
+   Ways.shortcut(this,t);spd=Ways.pace(this);const q=this.path[0],d=dist(p,q);
    if(d<=Math.max(3,spd*dt)){p.x=q.x;p.y=q.y;this.path.shift()}else{let dx=(q.x-p.x)/d*spd*dt,dy=(q.y-p.y)/d*spd*dt;p.x+=dx;p.y+=dy;p.dir=Math.abs(dx)>Math.abs(dy)?dx<0?"west":"east":dy<0?"north":"south"}
    moving=true;
    if(!this.path.length&&this.destination){const destination=this.destination;this.destination=null;this.finishExteriorStation(destination)}
