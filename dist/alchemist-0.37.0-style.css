@@ -1070,7 +1070,7 @@ body.mobile-ui .viewport .near-hint{display:none!important}
 body.mobile-ui .station:not(.camera-edge){transform:translate(-50%,-50%) scale(var(--label-inverse,1));min-width:44px;min-height:44px;max-width:min(158px,42vw);padding:5px 8px;border-width:1px;border-radius:var(--r);gap:4px;font-size:13px;line-height:1.15;background:#241a12db;box-shadow:0 3px 10px #0007}
 body.mobile-ui .station:not(.camera-edge) .st-icon{font-size:17px}
 body.mobile-ui .station:not(.camera-edge) span:nth-child(2){overflow:hidden;text-overflow:ellipsis;max-width:100%}
-body.mobile-ui .station.camera-edge{width:72px;min-width:72px;min-height:44px;height:44px;padding:3px 4px;display:grid;grid-template-columns:12px 1fr;grid-template-rows:17px 15px;gap:0;align-content:center;justify-content:center;text-align:center}
+body.mobile-ui .station.camera-edge{width:max-content;min-width:72px;max-width:33vw;min-height:44px;height:44px;padding:3px 7px;display:grid;grid-template-columns:12px 1fr;grid-template-rows:17px 15px;gap:0;align-content:center;justify-content:center;text-align:center}
 body.mobile-ui .station.camera-edge span:nth-child(2){display:none}
 body.mobile-ui .station.camera-edge::after{content:attr(data-short);grid-column:1/-1;font-size:11px;line-height:1.15;white-space:nowrap}
 body.mobile-ui .station.camera-edge .st-icon{font-size:16px}

@@ -42,7 +42,7 @@ Sicherung des Ausgangsstands: Git-Zweig `sicherung-0.36.0`.
 - `game.js` wird nur an Schnittkanten geteilt (gleiche Reihenfolge), damit sich nichts verändert.
 
 ## Stand jedes Punkts in 0.37.0
-„geprüft“ heißt: automatische Prüfung **und** im Browser angesehen, sofern nichts anderes dasteht.
+„geprüft“ heißt: automatische Prüfung **und** im Browser angesehen. Einschränkungen stehen ganz unten.
 
 | Punkt | Stand | Was sich geändert hat |
 |---|---|---|
@@ -88,3 +88,10 @@ Sicherung des Ausgangsstands: Git-Zweig `sicherung-0.36.0`.
 | Genug Zeit für Geschichte | Zeit steht im Wald in allen drei Tempi |
 | 30 gespielte Tage je Modus | **nicht gespielt**, nur gerechnet |
 | Gilden, Kämpfe, Ende | bewusst offen gelassen |
+
+## Womit geprüft wurde und was offen ist
+- **Im Browser mit einem Spiel-Skript gespielt** (Chromium, nicht von Hand): Normal ab Tag 1 mehr als fünf Tage, Geschäftig vier Tage, Ruhig drei Tage auf Englisch. Keine Programmfehler. Auf Ruhig hat das Skript nur wenig verkauft.
+- **Im Browser Schritt für Schritt angesehen:** Tutorial, Laterne bis zum offenen Tor, Lange Nacht Kapitel 1 und 2 bis zum Steinkreis, Stammkunde, Anliegen, Skilltree, sieben Bildschirmgrößen, alter Spielstand aus 0.36.0, Neuladen beim Brauen, im Gespräch und in der Mission, Sicherungscode von Welt zu Welt.
+- **Nur automatisch geprüft:** Wurzeln und Herz von Anfang bis Ende, Lange Nacht Kapitel 3 und alle Enden, sämtliche Entscheidungen, Begegnungen vier bis sechs der Stammkunden.
+- **Nur gerechnet:** Wirtschaft über 30 Tage.
+- **Nicht geprüft:** Klang mit den Ohren, echte Handys, Safari und Firefox, das Spielgefühl eines Menschen über viele Tage.
