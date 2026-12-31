@@ -110,4 +110,12 @@ Eigene Entscheidungen:
 - Eigener Ort statt des Wurzelarchivs, weil Peter keine wiederverwendeten Waldorte möchte.
 - Die Mission kostet keinen Vorrat und hat keine Frist. Fehler geben Hinweise, keinen Verlust.
 - Aus dem Spieltest-Bericht zu 0.33.0 übernommen: mehr Eigenleistung im Wald, mehr Handgriff am Kessel, sichtbare Folgen. Die dort genannten sieben Fehler sind seit 0.37.0 erledigt und mit Tests abgesichert.
-- Die Zeichnungen der Mission sind Vorlagen und werden ersetzt, sobald gemalte Fassungen im Zweig `bilder` unter `2-fertig-von-chatgpt/` liegen.
+- Die Zeichnungen der Mission wurden in 0.39.0 durch gemalte Bilder ersetzt.
+
+## 0.39.0 – Gemalte Bilder
+| Punkt | Stand | Nachweis |
+|---|---|---|
+| 31 Bilder eingebaut | geprüft | Jeden Ort am PC angesehen; Nachtgegenstände dafür von Hand eingeblendet |
+| Missionstag mit neuen Bildern | geprüft | Beide Wege im Browser gespielt (PC und Handygröße) |
+
+Eigene Entscheidungen: Die Katze blinzelt nicht mehr, sie atmet nur. Lose Blätter im Baumbild sind entfernt, weil Blätter im Skilltree den Fortschritt zeigen.

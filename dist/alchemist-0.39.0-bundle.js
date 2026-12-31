@@ -1,7 +1,7 @@
 
 // ----- economy.js -----
 "use strict";
-const GAME_VERSION="0.38.0"; // wird von build.cjs gesetzt
+const GAME_VERSION="0.39.0"; // wird von build.cjs gesetzt
 const $=id=>document.getElementById(id);
 const M=[
  {name:"Mondmoos",icon:"🌿",type:"Leben",xp:0,glow:"#8cdba8"},
@@ -460,13 +460,12 @@ const Night=(()=>{
  // ---------- Zeichnung in der Spielwelt ----------
  function glow(c,x,y,r,color){const g=c.createRadialGradient(x,y,2,x,y,r);g.addColorStop(0,color+"aa");g.addColorStop(1,color+"00");c.fillStyle=g;c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fill()}
  function prop(c,id,t){
-  if(id==="nightHandle"){const x=548,y=640;glow(c,x,y-6,48,"#ffd87a");c.strokeStyle="#d9a94a";c.lineWidth=8;c.lineCap="round";c.beginPath();c.moveTo(x-22,y);c.lineTo(x+14,y);c.stroke();c.beginPath();c.arc(x+24,y,11,0,Math.PI*2);c.stroke()}
-  if(id==="nightDoor"){const x=1180,y=470;glow(c,x,y-70,90,"#7fd8ff");c.fillStyle="#1a100cee";c.beginPath();c.moveTo(x-42,y);c.lineTo(x-42,y-104);c.quadraticCurveTo(x,y-150,x+42,y-104);c.lineTo(x+42,y);c.closePath();c.fill();c.strokeStyle="#8a6a3a";c.lineWidth=6;c.stroke();c.fillStyle="#d9a94a";c.beginPath();c.arc(x+22,y-52,6,0,Math.PI*2);c.fill();c.strokeStyle="#bfefff66";c.lineWidth=2;for(let i=0;i<9;i++){const dx=-38+i*9.5,o=(t/6+i*41)%120;c.beginPath();c.moveTo(x+dx,y-130+o);c.lineTo(x+dx,y-112+o);c.stroke()}}
-  if(id==="nightDiary"){const x=1080,y=728;glow(c,x,y-8,55,"#e8dcb0");c.fillStyle="#e9dfc2";c.beginPath();c.moveTo(x-34,y-14);c.lineTo(x,y-8);c.lineTo(x+34,y-14);c.lineTo(x+34,y+12);c.lineTo(x,y+18);c.lineTo(x-34,y+12);c.closePath();c.fill();c.strokeStyle="#5a3824";c.lineWidth=3;c.stroke();c.beginPath();c.moveTo(x,y-8);c.lineTo(x,y+18);c.stroke()}
-  if(id==="nightLamp"){const x=450,y=718;glow(c,x,y-10,55,"#ffb866");c.save();c.translate(x,y);c.rotate(1.25);c.fillStyle="#2d241a";c.fillRect(-16,-30,32,52);c.fillStyle="#f0b355";c.fillRect(-9,-20,18,30);c.strokeStyle="#c9d8dd";c.lineWidth=2;c.beginPath();c.moveTo(-9,-20);c.lineTo(3,-4);c.lineTo(-5,8);c.moveTo(3,-4);c.lineTo(9,-12);c.stroke();c.restore()}
-  if(id==="nightSteps"){// zwei Paar nasse Schuhabdrücke
-   for(let i=0;i<7;i++)for(const [ox,oy] of [[0,0],[42,20]]){const x=905-i*34+ox,y=505+i*31+oy+(i%2?13:-4),foot=i%2?1:-1;c.save();c.translate(x,y);c.rotate(.78);c.globalAlpha=1-i*.07;c.fillStyle="#0c1c24b8";c.beginPath();c.ellipse(foot*5,-7,8,13,foot*.12,0,Math.PI*2);c.fill();c.beginPath();c.ellipse(foot*5,13,6,6,0,0,Math.PI*2);c.fill();c.strokeStyle="#bfe9f2aa";c.lineWidth=1.5;c.beginPath();c.ellipse(foot*5-1,-9,6,10,foot*.12,Math.PI,Math.PI*1.8);c.stroke();c.restore()}}
-  if(id==="nightBox"){const x=505,y=700;glow(c,x,y-12,60,"#b9a0ff");c.fillStyle="#5a3824";c.fillRect(x-26,y-18,52,28);c.fillStyle="#7a5030";c.fillRect(x-26,y-40,52,16);c.strokeStyle="#e0b860";c.lineWidth=3;c.strokeRect(x-26,y-18,52,28);c.strokeRect(x-26,y-40,52,16);c.fillStyle="#efe6c8";c.font="24px AlchText,sans-serif";c.textAlign="center";c.fillText("♪",x+Math.sin(t/500)*12,y-52-((t/40)%26))}
+  if(id==="nightHandle"){glow(c,548,634,48,"#ffd87a");Puzzles.place(c,"tuergriff",550,662,44)}
+  if(id==="nightDoor"){const x=1180,y=472;glow(c,x,y-70,96,"#7fd8ff");Puzzles.place(c,"wassertuer",x,y,138);c.save();c.lineWidth=2;c.strokeStyle="#bfefff66";for(let i=0;i<8;i++){const o=(t/6+i*41)%96;c.beginPath();c.moveTo(x-34+i*9.5,y-104+o);c.lineTo(x-34+i*9.5,y-92+o);c.stroke()}c.restore()}
+  if(id==="nightDiary"){glow(c,1080,720,55,"#e8dcb0");Puzzles.place(c,"laborbuch",1080,750,44)}
+  if(id==="nightLamp"){glow(c,450,708,55,"#ffb866");Puzzles.place(c,"lampe-zerbrochen",450,750,66)}
+  if(id==="nightSteps")Puzzles.place(c,"nasse-spuren",824,723,238); // zwei Paar nasse Schuhabdrücke
+  if(id==="nightBox"){const x=505,y=700;glow(c,x,y-14,60,"#b9a0ff");Puzzles.place(c,"spieluhr",x,y+13,66);c.fillStyle="#efe6c8";c.font="24px AlchText,sans-serif";c.textAlign="center";c.fillText("♪",x+Math.sin(t/500)*12,y-58-((t/40)%26))}
  }
  function circle(c,shop,t){
   const x=560,y=690,a=state(shop).active;
@@ -475,9 +474,7 @@ const ring=[...Array(10).keys()].map(i=>[x+Math.cos(i*Math.PI/5)*165,y+Math.sin(
  }
  function shade(c,x,y,t,patient){
   // die zweite Mira: eine ruhige Silhouette über dem Wasser
-  c.save();glow(c,x,y-60,120,patient?"#6b4aa8":"#d8a35a");c.fillStyle="#0d0814ee";c.beginPath();c.ellipse(x,y-116,20,23,0,0,Math.PI*2);c.fill();c.beginPath();c.moveTo(x-18,y-96);c.quadraticCurveTo(x-52,y-20,x-40+Math.sin(t/600)*6,y);c.lineTo(x+40+Math.sin(t/500)*6,y);c.quadraticCurveTo(x+52,y-20,x+18,y-96);c.fill();
-  if((t%5200)>160){c.fillStyle="#f4f0ff";for(const s of [-7,7]){c.beginPath();c.arc(x+s,y-118,3,0,Math.PI*2);c.fill()}}
-  c.strokeStyle="#f4f0ff";c.lineWidth=2;c.beginPath();c.arc(x,y-112,9,.25,Math.PI-.25);c.stroke();c.restore();
+  glow(c,x,y-60,120,patient?"#6b4aa8":"#d8a35a");Puzzles.place(c,"schatten-mira",x,y+4,146+Math.sin(t/700)*1.5,Math.sin(t/1300)*.012);
  }
  let veil=null;
  function darkness(c,t,lights,depth){
@@ -523,7 +520,7 @@ const ring=[...Array(10).keys()].map(i=>[x+Math.cos(i*Math.PI/5)*165,y+Math.sin(
   const kx=776,ky=172;c.fillStyle="#070b1c";c.beginPath();c.ellipse(kx,ky,56,19,0,0,Math.PI*2);c.fill();
   for(let i=0;i<16;i++){const a=i*2.4+t/9000,r=(i%5+1)/5.6;c.fillStyle="rgba(225,232,255,"+(.45+.5*Math.sin(t/500+i*1.7))+")";c.fillRect(kx+Math.cos(a)*52*r,ky+Math.sin(a)*16*r,2.5,2.5)}
   // Drei Kunden stehen still und warten. Keiner atmet.
-  for(const [x,y,h] of [[1190,640,1],[1290,690,1.06],[1100,745,.94]]){c.save();c.translate(x,y);c.scale(h,h);c.fillStyle="#0006";c.beginPath();c.ellipse(0,2,30,8,0,0,Math.PI*2);c.fill();c.fillStyle="#141021e8";c.beginPath();c.ellipse(0,-92,16,18,0,0,Math.PI*2);c.fill();c.beginPath();c.moveTo(-15,-76);c.quadraticCurveTo(-32,-30,-24,0);c.lineTo(24,0);c.quadraticCurveTo(32,-30,15,-76);c.fill();c.restore()}
+  for(const [x,y,h] of [[1190,640,1],[1290,690,1.06],[1195,775,.94]]){c.save();c.translate(x,y);c.scale(h,h);c.fillStyle="#0006";c.beginPath();c.ellipse(0,2,30,8,0,0,Math.PI*2);c.fill();Puzzles.place(c,"stiller-kunde",0,4,118);c.restore()}
   const tag=(x,y,text)=>{c.font="600 20px AlchText,sans-serif";c.textAlign="center";const w=c.measureText(text).width+22;c.fillStyle="#1b1830e8";c.fillRect(x-w/2,y-20,w,29);c.strokeStyle="#7f78b8";c.lineWidth=1.5;c.strokeRect(x-w/2,y-20,w,29);c.save();c.translate(x,0);c.scale(-1,1);c.fillStyle="#cfc8f0";c.fillText(text,0,y+1);c.restore()};
   tag(1190,505,"Lebenslicht ×44");
   // Nasse Abdrücke führen von der Tür zur Theke. Zurück führt keiner.
@@ -630,7 +627,7 @@ const Mission=(()=>{
 
  // ---------- Zeichnung ----------
  let steps={x:0,y:0,way:0,n:0,rest:0,said:0};
- const art=(c,name,x,y,h,rot=0,alpha=1)=>{const im=Puzzles.art(name);if(!im)return false;const w=h*im.naturalWidth/im.naturalHeight;c.save();c.translate(x,y);c.rotate(rot);c.globalAlpha=alpha;c.imageSmoothingEnabled=true;c.drawImage(im,-w/2,-h,w,h);c.restore();return true};
+ const art=(...a)=>Puzzles.place(...a);
  const shadow=(c,x,y,rx)=>{c.save();c.fillStyle="#0007";c.beginPath();c.ellipse(x,y,rx,rx*.28,0,0,Math.PI*2);c.fill();c.restore()};
  const waves=(c,x,y,f,rgb="190,232,255")=>{c.save();c.lineWidth=2.5;for(let i=0;i<3;i++){const r=14+f*38+i*11;c.strokeStyle="rgba("+rgb+","+(.75*(1-f)*(1-i*.25))+")";for(const s of [0,Math.PI]){c.beginPath();c.arc(x,y,r,s-.6,s+.6);c.stroke()}}c.restore()};
  // Jede Blume läutet reihum, eine nie. Man muss eine Weile hinsehen.
@@ -719,6 +716,16 @@ const Ambience=(()=>{
 const Puzzles=(()=>{
  const img={};
  const art=name=>{if(!img[name]&&typeof Image!=="undefined"){img[name]=new Image();img[name].src="assets/prop-"+name+".webp"}return img[name]?.complete&&img[name].naturalWidth?img[name]:null};
+ // Setzt ein Bild auf den Punkt (x,y): Mitte unten, h hoch, bei Bedarf um diesen Punkt geneigt.
+ function place(c,name,x,y,h,rot=0,alpha=1){const im=art(name);if(!im)return false;const w=h*im.naturalWidth/im.naturalHeight;c.save();c.translate(x,y);if(rot)c.rotate(rot);c.globalAlpha*=alpha;c.imageSmoothingEnabled=true;c.imageSmoothingQuality="high";c.drawImage(im,-w/2,-h,w,h);c.restore();return true}
+ // Eine Flasche in der Farbe ihres Elixiers. Jede Farbe wird nur einmal gemischt.
+ const flasks=new Map();
+ function flask(color){
+  if(flasks.has(color))return flasks.get(color);const base=art("flasche"),juice=art("flasche-saft");if(!base||!juice)return null;
+  const make=()=>{const n=document.createElement("canvas");n.width=base.naturalWidth;n.height=base.naturalHeight;return n},tint=make(),out=make(),d=tint.getContext("2d"),o=out.getContext("2d");
+  d.drawImage(juice,0,0);d.globalCompositeOperation="multiply";d.fillStyle=color;d.fillRect(0,0,tint.width,tint.height);d.globalCompositeOperation="destination-in";d.drawImage(juice,0,0);
+  o.drawImage(base,0,0);o.drawImage(tint,0,0);flasks.set(color,out);return out;
+ }
  const glow=(c,x,y,r,rgb,a)=>{const g=c.createRadialGradient(x,y,1,x,y,r);g.addColorStop(0,"rgba("+rgb+","+a+")");g.addColorStop(1,"rgba("+rgb+",0)");c.fillStyle=g;c.fillRect(x-r,y-r,r*2,r*2)};
  function sign(c,text,x,y,size,color,light=0){c.save();if(light)glow(c,x,y,size*1.5,"255,214,120",light);c.font="bold "+size+"px AlchText,sans-serif";c.textAlign="center";c.fillStyle=color;c.fillText(text,x,y+size*.36);c.restore()}
  // Ein Zeichenstein steht auf (x,y); das Zeichen sitzt in der Fassung.
@@ -763,14 +770,14 @@ const Puzzles=(()=>{
   }
   if(area==="clearing"){
    const a=shop.story?.active,step=a?.stage==="ready"?a.ritual||0:0;
-   if(a?.id==="lantern"&&step>=1){c.save();c.globalAlpha=.75;flow(c,t,[[768,262],[315,272]],"255,226,150",step>1?3:7);c.restore();c.save();c.translate(768,262);c.rotate(.5);c.fillStyle="#e4f3f4";c.beginPath();c.moveTo(-14,10);c.lineTo(-4,-16);c.lineTo(13,-4);c.lineTo(8,14);c.fill();c.restore();glow(c,768,262,60,"255,240,190",.5)}
+   if(a?.id==="lantern"&&step>=1){c.save();c.globalAlpha=.75;flow(c,t,[[768,262],[315,272]],"255,226,150",step>1?3:7);c.restore();place(c,"mondscherbe",768,280,38);glow(c,768,262,60,"255,240,190",.5)}
    if(a?.id==="roots"&&step>=1){flow(c,t,[[840,330],[930,365],[1050,372],[1190,410]],"120,215,235",7);if(step>=2)glow(c,1250,400,150,"255,205,110",.4)}
    if(a?.id==="heart"&&step>=1){glow(c,315,300,150,"255,220,140",.5);if(step>=2){glow(c,1260,400,150,"170,240,150",.5);flow(c,t,[[340,430],[560,400],[768,345]],"255,220,140",5);flow(c,t,[[1210,430],[980,400],[768,345]],"170,240,150",5)}}
   }
  }
  // Eine Spur statt eines Wegweisers: Leuchtkäfer sammeln sich dort, wo es weitergeht.
  function trail(c,t,x,y,color="#f5d992"){c.save();for(let i=0;i<9;i++){const a=t/1400+i*2.4,r=18+(i*13)%34;c.globalAlpha=.35+.6*Math.max(0,Math.sin(t/420+i*1.9));c.fillStyle=color;c.beginPath();c.arc(x+Math.cos(a)*r,y-38-((t/60+i*17)%64)+Math.sin(a*1.7)*6,2.4,0,Math.PI*2);c.fill()}c.restore()}
- return {art,actors,ground,trail,stone,wall,chalk,glow,sign,STONES};
+ return {art,place,flask,actors,ground,trail,stone,wall,chalk,glow,sign,STONES};
 })();
 
 
@@ -778,22 +785,16 @@ const Puzzles=(()=>{
 "use strict";
 // Erinnerungsstücke im Laden und das Verhalten des Kessels. Nur Zeichnung.
 const Keepsakes=(()=>{
- const px=(c,x,y,u)=>(dx,dy,w,h,col)=>{c.fillStyle=col;c.fillRect(Math.round(x+dx*u),Math.round(y+dy*u),w*u,h*u)};
- // k Umriss, g Fell, l helles Fell, s Streifen, y Auge, n Nase
- const CAT=["..k....k..............","..kk..kk..............",".kggkkggk..kkkkkkk....",".kgsggsgk.kgsggsggk...",".kygggygkkgsggsggsgk..",".kglnnlgkggsggsggsggk.","..kglglkggggggggggggk.","...kkkkgggggggggggggk.","....kglggggggggggggkkk","....kllgklllgggggggksgk","....kkkk.kkkkkkkkkkkksk",".............kkkkkkkkk."];
- const TONE={k:"#26232a",g:"#7d7a85",l:"#c9c4c2",s:"#5b5763",y:"#f2d774",n:"#d99a92"};
- function cat(c,x,y,t){const u=3,blink=t%5200<240,br=Math.sin(t/900)>.3?1:0;c.fillStyle="#0006";c.beginPath();c.ellipse(x+33,y+34,38,8,0,0,Math.PI*2);c.fill();
-  CAT.forEach((row,j)=>[...row].forEach((k,i)=>{if(!TONE[k])return;c.fillStyle=TONE[k==="y"&&blink?"s":k];c.fillRect(x+i*u,y+j*u-(i>9&&j<7?br:0),u,u+(i>9&&j===6?br:0))}))}
+ // Die Katze liegt auf dem Teppichrand und atmet.
+ function cat(c,x,y,t){c.save();c.fillStyle="#0006";c.beginPath();c.ellipse(x+34,y+38,42,8,0,0,Math.PI*2);c.fill();c.restore();Puzzles.place(c,"katze",x+34,y+42,49+Math.sin(t/900)*.7)}
  function draw(c,shop,t){
   const keep=shop.folk?.keep||[];if(!keep.length)return;c.save();
-  if(keep.includes("bell")){const x=688,y=458,sw=Math.sin(t/1600)*.08;c.translate(x,y);c.rotate(sw);c.fillStyle="#6b4720";c.fillRect(-3,-26,6,8);c.fillStyle="#c08a35";c.beginPath();c.moveTo(-14,2);c.quadraticCurveTo(-11,-20,0,-20);c.quadraticCurveTo(11,-20,14,2);c.fill();c.fillStyle="#f1cf78";c.fillRect(-7,-14,3,12);c.fillStyle="#8a5d23";c.fillRect(-15,1,30,4);c.fillStyle="#f1cf78";c.beginPath();c.arc(0,7,3,0,Math.PI*2);c.fill()}
-  c.restore();c.save();
-  if(keep.includes("bread")){const x=810,y=462;c.fillStyle="#6b4522";c.beginPath();c.ellipse(x,y,30,11,0,0,Math.PI);c.fill();c.fillStyle="#8d6132";c.fillRect(x-30,y-6,60,7);for(const [dx,dy] of [[-15,-9],[3,-12],[17,-8]]){c.fillStyle="#8a5527";c.beginPath();c.ellipse(x+dx,y+dy,13,8,0,0,Math.PI*2);c.fill();c.fillStyle="#d59a4e";c.beginPath();c.ellipse(x+dx,y+dy-2,11,6,0,0,Math.PI*2);c.fill();c.fillStyle="#f0cb8a";c.fillRect(x+dx-5,y+dy-5,3,2);c.fillRect(x+dx+1,y+dy-5,3,2)}}
+  if(keep.includes("bell")){c.save();c.translate(688,424);c.rotate(Math.sin(t/1600)*.08);Puzzles.place(c,"gloeckchen",0,48,50);c.restore()}
+  if(keep.includes("bread"))Puzzles.place(c,"brotkorb",810,474,44);
   // Die Frostglocke läutet, sobald jemand mit einem Anliegen im Laden steht.
   if(keep.includes("vase")){const im=Puzzles.art("glockenvase"),x=915,y=470,call=(shop.queue||[]).some(q=>q.wish),h=78;if(im){const w=h*im.naturalWidth/im.naturalHeight;c.save();c.translate(x,y);c.rotate(call?Math.sin(t/110)*.04:0);c.drawImage(im,-w/2,-h,w,h);c.restore();if(call){const f=(t%1400)/1400;c.globalAlpha=1-f;c.fillStyle="#cfeaf8";c.font="bold 22px AlchText,sans-serif";c.textAlign="center";c.fillText("♪",x-8,y-h-f*22);c.globalAlpha=1}}}
-  const frame=(x,y,fn)=>{c.fillStyle="#2a1a0e";c.fillRect(x-25,y-21,50,42);c.fillStyle="#a87a3a";c.fillRect(x-23,y-19,46,38);c.fillStyle="#ead9ae";c.fillRect(x-18,y-14,36,28);fn(x,y)};
-  if(keep.includes("drawing"))frame(415,150,(x,y)=>{c.fillStyle="#7a5230";c.fillRect(x-10,y-4,6,14);c.beginPath();c.arc(x-7,y-7,4,0,Math.PI*2);c.fill();c.strokeStyle="#5f8fb0";c.lineWidth=2;c.beginPath();for(let k=0;k<3;k++){c.moveTo(x,y-7+k*6);c.quadraticCurveTo(x+7,y-13+k*6,x+15,y-6+k*6)}c.stroke()});
-  if(keep.includes("glove"))frame(478,150,(x,y)=>{c.fillStyle="#5b3a52";c.fillRect(x-7,y-2,14,13);for(let k=0;k<4;k++)c.fillRect(x-7+k*4,y-11+(k===0||k===3?2:0),3,10);c.fillRect(x+7,y+1,4,6)});
+  if(keep.includes("drawing"))Puzzles.place(c,"bild-ilvi",413,178,56);
+  if(keep.includes("glove"))Puzzles.place(c,"bild-handschuh",480,178,56);
   if(keep.includes("name")){c.fillStyle="#f0e2b8";c.font="italic 600 17px AlchTitel,serif";c.textAlign="center";c.save();c.translate(905,905);c.rotate(-.06);c.fillText("Tarek",0,0);c.restore()}
   if(keep.includes("cat"))cat(c,560,590,t);
   c.restore();
@@ -1335,7 +1336,7 @@ class ShopWorld extends WorldCore{
    rect(-16,-11-(step?3:0),13,10,"#33241a");rect(3,-11-(step?0:3),13,10,"#33241a");rect(-20,-47,40,36,"#1b241b");rect(-18,-45,36,32,color);rect(-24,-40,8,20,color);rect(16,-40,8,20,color);rect(-23,-24,7,9,"#d4ab80");rect(16,-24,7,9,"#d4ab80");rect(-16,-18,32,5,"#b39250");rect(-3,-42,6,26,"#d2b778");rect(-13,-72,26,27,"#4c3525");rect(-12,-66,24,22,back?"#573d2b":"#d6a77a");rect(-14,-72,28,8,"#453023");rect(-16,-68,5,11,"#453023");rect(10,-68,5,11,"#453023");if(!back){rect(-7,-57,4,4,"#25231f");rect(3,-57,4,4,"#25231f");rect(-6,-47,12,4,"#8c5a3e")};if(side){rect(p.dir==="east"?7:-12,-59,5,4,"#312c22")}
   }if(isPlayer){c.font="bold 15px AlchText,sans-serif";let txt="DU";c.textAlign="center";c.fillStyle="#1d140de8";c.fillRect(p.x-20,y-123,40,20);c.fillStyle="#f1d89c";c.fillText(txt,p.x,y-108)}c.restore();
  }
- drawBottle(c,x,y,color,scale=1){c.save();c.translate(x,y);c.scale(scale,scale);c.fillStyle="#130f0a70";c.beginPath();c.ellipse(0,1,11,3,0,0,Math.PI*2);c.fill();c.fillStyle="#553c27";c.fillRect(-3,-27,6,5);c.fillStyle="#d7ddc4";c.fillRect(-3,-22,6,7);c.fillStyle="#192e27";c.strokeStyle="#d8cbb0";c.lineWidth=1.5;c.beginPath();c.moveTo(-3,-15);c.lineTo(-9,-7);c.quadraticCurveTo(-11,0,0,0);c.quadraticCurveTo(11,0,9,-7);c.lineTo(3,-15);c.closePath();c.fill();c.stroke();c.fillStyle=color;c.beginPath();c.ellipse(0,-5,7,4,0,0,Math.PI*2);c.fill();c.fillStyle="#faf9de";c.fillRect(-5,-11,2,5);c.restore()}
+ drawBottle(c,x,y,color,scale=1){const im=Puzzles.flask(color);if(!im)return;c.save();c.translate(x,y);c.scale(scale,scale);c.fillStyle="#130f0a70";c.beginPath();c.ellipse(0,1,11,3,0,0,Math.PI*2);c.fill();c.imageSmoothingEnabled=true;c.imageSmoothingQuality="high";c.drawImage(im,-11.4,-29,22.8,31);c.restore()}
  drawStock(c,shop){
   const stock=shop.stock||[],ids=[];
   // At most 20 visible bottles, balanced across genuinely stocked varieties.
@@ -1516,8 +1517,8 @@ c.restore()}
  hideVillagers(){if(!this.inVillage)for(const n of document.querySelectorAll?.(".villagerHit")||[])n.hidden=true}
  // Was im Wald geschafft wurde, ist im Laden zu sehen; der Kessel zeigt, was er tut.
  drawEcho(c,shop,t){const done=shop.story?.done||[],orb=(x,y,r,color)=>{const g=c.createRadialGradient(x,y,2,x,y,r);g.addColorStop(0,color);g.addColorStop(1,"#0000");c.fillStyle=g;c.fillRect(x-r,y-r,r*2,r*2)};c.save();
-  if(done.includes("lantern")){const x=925,y=170;orb(x,y,70,"#ffd27a80");c.strokeStyle="#3a2a18";c.lineWidth=4;c.beginPath();c.moveTo(x,y-58);c.lineTo(x,y-24);c.stroke();c.fillStyle="#3a2a18";c.fillRect(x-18,y-28,36,8);c.fillRect(x-18,y+20,36,8);c.fillStyle="#ffdc8c";c.fillRect(x-13,y-20,26,40);c.strokeRect(x-13,y-20,26,40);c.beginPath();c.moveTo(x,y-20);c.lineTo(x,y+20);c.stroke()}
-  if(done.includes("roots")){const x=610,y=190;c.fillStyle="#8a5a36";c.fillRect(x-16,y,32,22);c.strokeStyle="#5f7d3a";c.lineWidth=4;c.beginPath();c.moveTo(x,y);c.quadraticCurveTo(x+6,y-24,x,y-44);c.stroke();c.fillStyle="#9cc66a";for(const [dx,dy,a] of [[-12,-18,-.7],[13,-26,.7],[-9,-38,-.6],[5,-48,.2]]){c.beginPath();c.ellipse(x+dx,y+dy,11,5,a,0,Math.PI*2);c.fill()}}
+  if(done.includes("lantern")){const x=925,y=170;orb(x,y,70,"#ffd27a80");Puzzles.place(c,"haengelaterne",x,y+32,92)}
+  if(done.includes("roots")){Puzzles.place(c,"setzling-topf",610,213,80)}
   if(done.includes("heart"))orb(760,70+Math.sin(t/900)*6,38,"#b8f5ffcc");
   Keepsakes.draw(c,shop,t);const d=shop.devices?.brew;if(d&&d.mode&&Date.now()<d.end)Keepsakes.resonance(c,d.mode,t);if(d){const hue=["#8fe39a","#ffe59a","#ff9a6a","#9ad8ff","#c9a6ff","#e6e6e6"];for(let i=0;i<14;i++){const f=(t/900+i/14)%1;c.globalAlpha=1-f;c.fillStyle=hue[(d.mix?.[i%2]??i)%hue.length];c.beginPath();c.arc(762+Math.sin(i*2.3+f*4)*34,205-f*110,3+(i%3)*2,0,Math.PI*2);c.fill()}}
   c.restore();
@@ -1556,10 +1557,10 @@ c.restore()}
   this.drawAtmosphere(c,t,shop,true);
   g.plots.forEach((crop,i)=>{
    if(!crop||i>=g.beds)return;
-   let b=GARDEN_BEDS[i],material=M[crop.material],stage=clamp((now-crop.start)/(crop.end-crop.start),.04,1);
+   let b=GARDEN_BEDS[i],stage=clamp((now-crop.start)/(crop.end-crop.start),.04,1);
    c.save();for(let j=0;j<8;j++){
     const row=Math.floor(j/4),col=j%4,x=b.x+32+col*(b.w-64)/3+Math.sin(j*12.7+i)*5+(row?9:-5),y=b.y+34+row*(b.h-44);
-    drawPlant(c,x,y,crop.material,stage,material.glow||"#d6ce92",j+i*8,crop.watered&&j%3===0);
+    drawPlant(c,x,y,crop.material,stage,j+i*8,crop.watered&&j%3===0);
    }c.restore()
   });
   const staff=Enterprise.workers(shop,"garden"),people=[this.player];staff.forEach((w,i)=>{const a=t/2200+i*2.7,active=g.plots.map((p,j)=>p?j:null).filter(j=>j!==null),bed=active.length?active[i%active.length]:i%g.beds,b=GARDEN_BEDS[bed],left=bed%2===0,working=Math.sin(a)>.2&&active.length>0,offset=Math.max(0,.2-Math.sin(a))*55;people.push({x:left?b.x+b.w+45+offset:b.x-45-offset,y:b.y+b.h+10,dir:left?"west":"east",moving:!working,work:working,role:"garden",clerk:true,staffName:w.name,color:"#8f9365"})});
@@ -1570,22 +1571,12 @@ c.restore()}
 }
 
 // Pixel-Pflanzen: gezackte Blätter mit Umriss und Mittelrippe, je Art eigene Blüte.
-function drawPlant(c,x,y,kind,stage,bloom,seed,wet){
- const u=3,X=Math.round(x),Y=Math.round(y),R=(px,py,w,h,col)=>{c.fillStyle=col;c.fillRect(X+px*u,Y+py*u,w*u,h*u)};
- const tone=kind===5?["#1e332f","#5f8578","#93b7a6","#cfe3d6"]:kind===6?["#1d2b33","#3d6660","#5d8f7c","#a4c9a8"]:["#17301c","#3f6b35","#669648","#a9c96a"];
- const leaf=(dx,dy,dir,len)=>{for(let k=0;k<len;k++){const t=k<2?k+1:len-k>1?2:1,lx=dx+dir*k,ly=dy-Math.floor(k/2);R(lx,ly-t,1,t*2+1,tone[0]);if(t>1||k<len-1){R(lx,ly-t+1,1,t*2-1,tone[1]);R(lx,ly-t+1,1,1,tone[2]);R(lx,ly,1,1,k%2?tone[3]:tone[2])}}};
- R(-4,1,9,1,"#00000055");R(-3,2,7,1,"#00000033");
- if(stage<.25){R(0,-2,1,3,tone[1]);leaf(1,-2,1,3);leaf(-1,-2,-1,3);return}
- const h=Math.round(4+stage*7)+seed%2;
- R(-1,1-h,3,h,tone[0]);R(0,1-h,1,h,tone[2]);
- leaf(1,-1,1,3+Math.round(stage*3));leaf(-1,-2,-1,3+Math.round(stage*3));
- if(stage>.45){leaf(1,-Math.round(h*.55),1,2+Math.round(stage*2));leaf(-1,-Math.round(h*.7),-1,2+Math.round(stage*2))}
- const top=-h;
- if(stage<.75){R(-1,top-1,3,2,tone[2]);R(0,top-2,1,1,tone[3])}
- else if(kind===6){[-3,0,3].forEach((d,k)=>{R(d-1,top-2-(k===1?2:0),3,3,"#4a2f66");R(d,top-3-(k===1?2:0),1,3,bloom);R(d,top-1-(k===1?2:0),1,1,"#f6e4ff")})}
- else if(kind===5){for(let k=0;k<4;k++){R(-2+(k%2)*3,top-k*2,2,2,"#e6eef8");R(-2+(k%2)*3,top-k*2+1,2,1,"#8fa3bd")}}
- else{[[-3,0],[2,-1],[0,-4]].forEach(([dx,dy])=>{R(dx,top+dy,3,3,"#2c5a44");R(dx+1,top+dy,1,3,bloom);R(dx,top+dy+1,3,1,bloom);R(dx+1,top+dy+1,1,1,"#f4fff2")})}
- if(wet){R(4,-4,1,2,"#9fe0ea");R(4,-5,1,1,"#e6fbff")}
+// Keimling, halb gewachsen, reif. Dazwischen wächst die Pflanze sichtbar weiter.
+function drawPlant(c,x,y,kind,stage,seed,wet){
+ const ripe=stage>=.75,name=stage<.25?"keimling":!ripe?"halb":kind===5?"silberwurzel":kind===6?"traumbluete":"moos",h=(stage<.25?15+stage*24:ripe?46+stage*12:22+stage*30)*(1+(seed%3-1)*.05);
+ c.fillStyle="#0004";c.beginPath();c.ellipse(x,y+3,stage<.25?9:15,4,0,0,Math.PI*2);c.fill();
+ Puzzles.place(c,"pflanze-"+name,x,y+5,h);
+ if(wet){c.fillStyle="#c9f2fa";for(const [dx,dy] of [[-7,-.34],[6,-.5]]){c.beginPath();c.ellipse(x+dx,y+h*dy,1.7,2.6,0,0,Math.PI*2);c.fill()}}
 }
 
 
@@ -2915,7 +2906,7 @@ const MissionUI=(()=>{
  function brewHTML(){
   const m=shop.mission;if(m?.stage==="brewing")return stirHTML(m);if(m?.stage!=="home")return "";const whole=m.flower==="whole",b=(id,txt,on)=>'<button type="button" class="btn small'+(on?"":" secondary")+'" data-talk="mission-'+id+'">'+txt+(on?" ✓":"")+'</button>';
   const busy=!!shop.devices.brew;
-  return '<div class="story-card story-brew"><span class="eyebrow">FÜR ILVI · NUR EINMAL</span><h3>Heimweg</h3><p>'+(whole?"Die ganze Frostglocke läutet so laut, dass die Flaschen zittern.":"Die einzelne Frostblüte ist kaum zu hören. Du hältst den Atem an.")+'</p>'
+  return '<div class="story-card story-brew"><span class="eyebrow">FÜR ILVI · NUR EINMAL</span><img class="brew-flower" alt="" src="assets/prop-'+(whole?"frostglocke":"frostbluete")+'.webp"><h3>Heimweg</h3><p>'+(whole?"Die ganze Frostglocke läutet so laut, dass die Flaschen zittern.":"Die einzelne Frostblüte ist kaum zu hören. Du hältst den Atem an.")+'</p>'
    +'<h4>Was kommt dazu?</h4><div class="segmented">'+Object.entries(Mission.MIX).map(([k,v])=>b("pick-"+k,v.icon+" "+v.name+" · "+v.info,m.mix===k)).join("")+'</div>'
    +'<h4>Wie soll der Kessel klingen?</h4><div class="segmented">'+modes.map(k=>b("tone-"+k,k,m.mode===k)).join("")+'</div>'
    +(m.hint?'<p class="experiment-risk" role="status">'+(m.hint==="mix"?(m.mix==="moss"?"Noch mehr Schlaf hilft ihr nicht. Ihre Hände sind kalt.":"Klar wäre ihr Kopf dann. Ihre Hände blieben kalt."):whole?"Die Blume dröhnt im Kessel. Sie braucht etwas, das sie leiser macht.":"Die Blüte ist noch immer kaum zu hören. Sie braucht einen Stoß.")+' Es wurde nichts verbraucht.</p>':"")
@@ -3419,8 +3410,9 @@ const Skilltree=(()=>{
  // Äste: Stamm unten, jeder Ast wächst zu seinem Zeichen und von dort zu den Knoten.
  function branchPath(x1,y1,x2,y2){const m=(y1+y2)/2;return x1===x2?"M"+x1+" "+y1+"V"+y2:"M"+x1+" "+y1+"C"+x1+" "+m+" "+x2+" "+m+" "+x2+" "+y2}
  function edges(list){
-  const floor=py(0),trunk=px(5.5),ground=ROWS*CY+16;let bark="",glow="",leaves="",cross="";
-  const add=(d,on,w,tone)=>{bark+='<path d="'+d+'" class="st-bark" style="stroke-width:'+(w+7)+'"/><path d="'+d+'" class="st-wood'+(on?" on":"")+'" style="stroke-width:'+w+'"/>';if(on)glow+='<path d="'+d+'" class="st-sap" style="stroke:'+tone+'"/>'};
+  // Das Holz ist ein gemaltes Bild. Gekaufte Äste zeigt es hell, alle anderen im Schatten.
+  const floor=py(0),trunk=px(5.5),ground=ROWS*CY+16,W=COLS*CX,H=ROWS*CY+92;let lit="",glow="",leaves="",cross="";
+  const add=(d,on,w,tone)=>{if(on){lit+='<path d="'+d+'" style="stroke-width:'+(w+16)+'"/>';glow+='<path d="'+d+'" class="st-sap" style="stroke:'+tone+'"/>'}};
   for(const b of BRANCH){const on=list.some(x=>PLACE[x.u.id]?.[2]===b.id&&x.l>0),bx=px(b.x),d="M"+trunk+" "+ground+"C"+trunk+" "+(floor+20)+" "+(trunk+(bx-trunk)*.35)+" "+(floor+58)+" "+bx+" "+floor;add(d,on,15,b.tone)}
   for(const x of list){const [cx,r,b]=PLACE[x.u.id],br=BRANCH.find(z=>z.id===b),ps=parentsOf(x).filter(p=>PLACE[p]);
    const main=ps.find(p=>PLACE[p][2]===b),from=main?[px(PLACE[main][0]),py(PLACE[main][1])]:[px(br.x),py(0)],on=x.l>0,d=branchPath(from[0],from[1],px(cx),py(r));
@@ -3428,8 +3420,8 @@ const Skilltree=(()=>{
    for(const p of ps)if(p!==main){const q=PLACE[p];cross+='<path class="st-cross'+(owned(p)?" on":"")+'" d="'+branchPath(px(q[0]),py(q[1]),px(cx),py(r))+'"/>'}
    if(on)for(let i=0;i<Math.min(6,2+x.l);i++){const a=i*2.4+cx,lx=px(cx)+Math.cos(a)*(35+i%2*5),ly=py(r)+Math.sin(a)*(31+i%3*3);leaves+='<path class="st-leaf" style="fill:'+(i%2?"#7f9d4e":"#5f8242")+'" transform="translate('+lx.toFixed(1)+" "+ly.toFixed(1)+") rotate("+Math.round(a*57)+')" d="M0-7C5-4 5 3 0 8C-5 3-5-4 0-7Z"/>'}
   }
-  const T='<path class="st-trunk" d="M'+(trunk-15)+" "+(ground-12)+"C"+(trunk-13)+" "+(ground+34)+" "+(trunk-26)+" "+(ground+52)+" "+(trunk-74)+" "+(ground+66)+"L"+(trunk-20)+" "+(ground+60)+"L"+(trunk-6)+" "+(ground+74)+"L"+(trunk+12)+" "+(ground+60)+"L"+(trunk+80)+" "+(ground+68)+"C"+(trunk+28)+" "+(ground+50)+" "+(trunk+14)+" "+(ground+34)+" "+(trunk+15)+" "+(ground-12)+'Z"/>';
-  return '<svg class="st-lines" viewBox="0 0 '+COLS*CX+" "+(ROWS*CY+92)+'" width="'+COLS*CX+'" height="'+(ROWS*CY+92)+'" aria-hidden="true">'+T+bark+cross+glow+leaves+"</svg>";
+  const wood='<image href="assets/skilltree-baum.webp" width="'+W+'" height="'+H+'"';
+  return '<svg class="st-lines" viewBox="0 0 '+W+" "+H+'" width="'+W+'" height="'+H+'" aria-hidden="true"><mask id="stLit" maskUnits="userSpaceOnUse" x="0" y="0" width="'+W+'" height="'+H+'"><g class="st-lit">'+lit+'<ellipse cx="'+trunk+'" cy="'+(ground+22)+'" rx="95" ry="52"/></g></mask>'+wood+' class="st-shade"/>'+wood+' mask="url(#stLit)"/>'+cross+glow+leaves+"</svg>";
  }
  const stateOf=x=>x.full?"owned":x.ready?"ready":x.l>0?"grown":x.eligible?"near":"locked";
  const STATE={owned:"vollständig",ready:"jetzt möglich",grown:"weiter ausbaubar",near:"bald bezahlbar",locked:"noch verschlossen"};
@@ -3802,7 +3794,7 @@ function prepare(id,desired=0){
 // Testwerkzeuge (nur Testmodus).
 function testDashboard(){
  const led=Object.keys(shop.ledger).map(Number).concat(shop.day).filter((x,i,a)=>a.indexOf(x)===i).sort((a,b)=>b-a);
- return '<div class="jobbox"><h3>TESTMODUS · separater Spielstand</h3><p>Wähle einen Starttag. Testwerkzeuge und Tempo kannst du jederzeit über TESTMODUS oben erneut öffnen. Der normale Spielstand bleibt unverändert.</p>'+uiButton("testunlockall","Alles freischalten · Unlock All",false,"block")+(s.campaign.testUnlockAll?'<p class="caption">✓ Unlock All aktiv: alle Rezepte, Ausbauten, Helfer, Räume, Waldaufträge und offenen Fernaufträge verfügbar.</p>':'<p class="caption">Schaltet alle Inhalte sofort frei und füllt Testvorräte auf. Wähle einen Starttag, um regulären Fortschritt zu testen.</p>')+[1,10,20,30].map(day=>uiButton("teststart:"+day,day===1?"Tag 1 · neu":"Tag "+day+" · "+({10:60,20:150,30:250}[day])+" Ruf",false,"block secondary")).join("")+'</div>'+uiButton("close","Zum Spiel · Testmodus bleibt aktiv",false,"block")+'<h3>Testwerkzeuge</h3>'+(storyEnabled()?uiButton("story","Waldgeschichten testen",false,"block secondary"):"")+uiButton("testmission","Missionstag mit Ilvi starten",false,"block secondary")+uiButton("testgold","+1.000 Gold",false,"block")+uiButton("testrp","+100 Forschung",false,"block")+uiButton("testrep","+10 Ruf",false,"block")+uiButton("testend",shop.evening?"Nächsten Tag starten":"Tag beenden",false,"block secondary")+'<div class="segmented">'+[1,4,10].map(x=>uiButton("testspeed:"+x,x+"×"+(testSpeed===x?" ✓":""),false,"small secondary")).join("")+'</div><h3>Klänge</h3><p id="testPlaying">'+testPlayingText()+'</p><p id="testSoundLog">'+testSoundHistory.map(e=>e.time+" · "+e.text).join("<br>")+'</p><h3>Tagesübersicht</h3>'+led.slice(0,30).map(day=>{let l=shop.ledger[day]||{};return row("☀","Tag "+day,"Einnahmen "+n(l.income||0)+" · Löhne "+n(l.wages||0)+" · Einkäufe "+n(l.purchases||0)+" Gold · Bedient "+(l.served||0)+" · Verloren "+(l.lost||0))}).join("")+uiButton("testdelete","Test-Spielstand löschen",false,"block ghost")+'<p class="caption"><a href="index.html?menu=1">Hauptmenü / Spielstände</a> · <a href="game.html?tutorial=1&v=0.38.0">Separaten Übungsladen testen</a></p>';
+ return '<div class="jobbox"><h3>TESTMODUS · separater Spielstand</h3><p>Wähle einen Starttag. Testwerkzeuge und Tempo kannst du jederzeit über TESTMODUS oben erneut öffnen. Der normale Spielstand bleibt unverändert.</p>'+uiButton("testunlockall","Alles freischalten · Unlock All",false,"block")+(s.campaign.testUnlockAll?'<p class="caption">✓ Unlock All aktiv: alle Rezepte, Ausbauten, Helfer, Räume, Waldaufträge und offenen Fernaufträge verfügbar.</p>':'<p class="caption">Schaltet alle Inhalte sofort frei und füllt Testvorräte auf. Wähle einen Starttag, um regulären Fortschritt zu testen.</p>')+[1,10,20,30].map(day=>uiButton("teststart:"+day,day===1?"Tag 1 · neu":"Tag "+day+" · "+({10:60,20:150,30:250}[day])+" Ruf",false,"block secondary")).join("")+'</div>'+uiButton("close","Zum Spiel · Testmodus bleibt aktiv",false,"block")+'<h3>Testwerkzeuge</h3>'+(storyEnabled()?uiButton("story","Waldgeschichten testen",false,"block secondary"):"")+uiButton("testmission","Missionstag mit Ilvi starten",false,"block secondary")+uiButton("testgold","+1.000 Gold",false,"block")+uiButton("testrp","+100 Forschung",false,"block")+uiButton("testrep","+10 Ruf",false,"block")+uiButton("testend",shop.evening?"Nächsten Tag starten":"Tag beenden",false,"block secondary")+'<div class="segmented">'+[1,4,10].map(x=>uiButton("testspeed:"+x,x+"×"+(testSpeed===x?" ✓":""),false,"small secondary")).join("")+'</div><h3>Klänge</h3><p id="testPlaying">'+testPlayingText()+'</p><p id="testSoundLog">'+testSoundHistory.map(e=>e.time+" · "+e.text).join("<br>")+'</p><h3>Tagesübersicht</h3>'+led.slice(0,30).map(day=>{let l=shop.ledger[day]||{};return row("☀","Tag "+day,"Einnahmen "+n(l.income||0)+" · Löhne "+n(l.wages||0)+" · Einkäufe "+n(l.purchases||0)+" Gold · Bedient "+(l.served||0)+" · Verloren "+(l.lost||0))}).join("")+uiButton("testdelete","Test-Spielstand löschen",false,"block ghost")+'<p class="caption"><a href="index.html?menu=1">Hauptmenü / Spielstände</a> · <a href="game.html?tutorial=1&v=0.39.0">Separaten Übungsladen testen</a></p>';
 }
 const testSoundHistory=[],testPlaying=new Set();
 const testPlayingText=()=>testPlaying.size?"Gerade aktiv: "+[...testPlaying].join(" · "):"Gerade aktiv: kein Dauerton (Ton startet nach Interaktion).";

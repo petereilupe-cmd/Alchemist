@@ -3,6 +3,16 @@
 const Puzzles=(()=>{
  const img={};
  const art=name=>{if(!img[name]&&typeof Image!=="undefined"){img[name]=new Image();img[name].src="assets/prop-"+name+".webp"}return img[name]?.complete&&img[name].naturalWidth?img[name]:null};
+ // Setzt ein Bild auf den Punkt (x,y): Mitte unten, h hoch, bei Bedarf um diesen Punkt geneigt.
+ function place(c,name,x,y,h,rot=0,alpha=1){const im=art(name);if(!im)return false;const w=h*im.naturalWidth/im.naturalHeight;c.save();c.translate(x,y);if(rot)c.rotate(rot);c.globalAlpha*=alpha;c.imageSmoothingEnabled=true;c.imageSmoothingQuality="high";c.drawImage(im,-w/2,-h,w,h);c.restore();return true}
+ // Eine Flasche in der Farbe ihres Elixiers. Jede Farbe wird nur einmal gemischt.
+ const flasks=new Map();
+ function flask(color){
+  if(flasks.has(color))return flasks.get(color);const base=art("flasche"),juice=art("flasche-saft");if(!base||!juice)return null;
+  const make=()=>{const n=document.createElement("canvas");n.width=base.naturalWidth;n.height=base.naturalHeight;return n},tint=make(),out=make(),d=tint.getContext("2d"),o=out.getContext("2d");
+  d.drawImage(juice,0,0);d.globalCompositeOperation="multiply";d.fillStyle=color;d.fillRect(0,0,tint.width,tint.height);d.globalCompositeOperation="destination-in";d.drawImage(juice,0,0);
+  o.drawImage(base,0,0);o.drawImage(tint,0,0);flasks.set(color,out);return out;
+ }
  const glow=(c,x,y,r,rgb,a)=>{const g=c.createRadialGradient(x,y,1,x,y,r);g.addColorStop(0,"rgba("+rgb+","+a+")");g.addColorStop(1,"rgba("+rgb+",0)");c.fillStyle=g;c.fillRect(x-r,y-r,r*2,r*2)};
  function sign(c,text,x,y,size,color,light=0){c.save();if(light)glow(c,x,y,size*1.5,"255,214,120",light);c.font="bold "+size+"px AlchText,sans-serif";c.textAlign="center";c.fillStyle=color;c.fillText(text,x,y+size*.36);c.restore()}
  // Ein Zeichenstein steht auf (x,y); das Zeichen sitzt in der Fassung.
@@ -47,12 +57,12 @@ const Puzzles=(()=>{
   }
   if(area==="clearing"){
    const a=shop.story?.active,step=a?.stage==="ready"?a.ritual||0:0;
-   if(a?.id==="lantern"&&step>=1){c.save();c.globalAlpha=.75;flow(c,t,[[768,262],[315,272]],"255,226,150",step>1?3:7);c.restore();c.save();c.translate(768,262);c.rotate(.5);c.fillStyle="#e4f3f4";c.beginPath();c.moveTo(-14,10);c.lineTo(-4,-16);c.lineTo(13,-4);c.lineTo(8,14);c.fill();c.restore();glow(c,768,262,60,"255,240,190",.5)}
+   if(a?.id==="lantern"&&step>=1){c.save();c.globalAlpha=.75;flow(c,t,[[768,262],[315,272]],"255,226,150",step>1?3:7);c.restore();place(c,"mondscherbe",768,280,38);glow(c,768,262,60,"255,240,190",.5)}
    if(a?.id==="roots"&&step>=1){flow(c,t,[[840,330],[930,365],[1050,372],[1190,410]],"120,215,235",7);if(step>=2)glow(c,1250,400,150,"255,205,110",.4)}
    if(a?.id==="heart"&&step>=1){glow(c,315,300,150,"255,220,140",.5);if(step>=2){glow(c,1260,400,150,"170,240,150",.5);flow(c,t,[[340,430],[560,400],[768,345]],"255,220,140",5);flow(c,t,[[1210,430],[980,400],[768,345]],"170,240,150",5)}}
   }
  }
  // Eine Spur statt eines Wegweisers: Leuchtkäfer sammeln sich dort, wo es weitergeht.
  function trail(c,t,x,y,color="#f5d992"){c.save();for(let i=0;i<9;i++){const a=t/1400+i*2.4,r=18+(i*13)%34;c.globalAlpha=.35+.6*Math.max(0,Math.sin(t/420+i*1.9));c.fillStyle=color;c.beginPath();c.arc(x+Math.cos(a)*r,y-38-((t/60+i*17)%64)+Math.sin(a*1.7)*6,2.4,0,Math.PI*2);c.fill()}c.restore()}
- return {art,actors,ground,trail,stone,wall,chalk,glow,sign,STONES};
+ return {art,place,flask,actors,ground,trail,stone,wall,chalk,glow,sign,STONES};
 })();

@@ -96,13 +96,12 @@ const Night=(()=>{
  // ---------- Zeichnung in der Spielwelt ----------
  function glow(c,x,y,r,color){const g=c.createRadialGradient(x,y,2,x,y,r);g.addColorStop(0,color+"aa");g.addColorStop(1,color+"00");c.fillStyle=g;c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fill()}
  function prop(c,id,t){
-  if(id==="nightHandle"){const x=548,y=640;glow(c,x,y-6,48,"#ffd87a");c.strokeStyle="#d9a94a";c.lineWidth=8;c.lineCap="round";c.beginPath();c.moveTo(x-22,y);c.lineTo(x+14,y);c.stroke();c.beginPath();c.arc(x+24,y,11,0,Math.PI*2);c.stroke()}
-  if(id==="nightDoor"){const x=1180,y=470;glow(c,x,y-70,90,"#7fd8ff");c.fillStyle="#1a100cee";c.beginPath();c.moveTo(x-42,y);c.lineTo(x-42,y-104);c.quadraticCurveTo(x,y-150,x+42,y-104);c.lineTo(x+42,y);c.closePath();c.fill();c.strokeStyle="#8a6a3a";c.lineWidth=6;c.stroke();c.fillStyle="#d9a94a";c.beginPath();c.arc(x+22,y-52,6,0,Math.PI*2);c.fill();c.strokeStyle="#bfefff66";c.lineWidth=2;for(let i=0;i<9;i++){const dx=-38+i*9.5,o=(t/6+i*41)%120;c.beginPath();c.moveTo(x+dx,y-130+o);c.lineTo(x+dx,y-112+o);c.stroke()}}
-  if(id==="nightDiary"){const x=1080,y=728;glow(c,x,y-8,55,"#e8dcb0");c.fillStyle="#e9dfc2";c.beginPath();c.moveTo(x-34,y-14);c.lineTo(x,y-8);c.lineTo(x+34,y-14);c.lineTo(x+34,y+12);c.lineTo(x,y+18);c.lineTo(x-34,y+12);c.closePath();c.fill();c.strokeStyle="#5a3824";c.lineWidth=3;c.stroke();c.beginPath();c.moveTo(x,y-8);c.lineTo(x,y+18);c.stroke()}
-  if(id==="nightLamp"){const x=450,y=718;glow(c,x,y-10,55,"#ffb866");c.save();c.translate(x,y);c.rotate(1.25);c.fillStyle="#2d241a";c.fillRect(-16,-30,32,52);c.fillStyle="#f0b355";c.fillRect(-9,-20,18,30);c.strokeStyle="#c9d8dd";c.lineWidth=2;c.beginPath();c.moveTo(-9,-20);c.lineTo(3,-4);c.lineTo(-5,8);c.moveTo(3,-4);c.lineTo(9,-12);c.stroke();c.restore()}
-  if(id==="nightSteps"){// zwei Paar nasse Schuhabdrücke
-   for(let i=0;i<7;i++)for(const [ox,oy] of [[0,0],[42,20]]){const x=905-i*34+ox,y=505+i*31+oy+(i%2?13:-4),foot=i%2?1:-1;c.save();c.translate(x,y);c.rotate(.78);c.globalAlpha=1-i*.07;c.fillStyle="#0c1c24b8";c.beginPath();c.ellipse(foot*5,-7,8,13,foot*.12,0,Math.PI*2);c.fill();c.beginPath();c.ellipse(foot*5,13,6,6,0,0,Math.PI*2);c.fill();c.strokeStyle="#bfe9f2aa";c.lineWidth=1.5;c.beginPath();c.ellipse(foot*5-1,-9,6,10,foot*.12,Math.PI,Math.PI*1.8);c.stroke();c.restore()}}
-  if(id==="nightBox"){const x=505,y=700;glow(c,x,y-12,60,"#b9a0ff");c.fillStyle="#5a3824";c.fillRect(x-26,y-18,52,28);c.fillStyle="#7a5030";c.fillRect(x-26,y-40,52,16);c.strokeStyle="#e0b860";c.lineWidth=3;c.strokeRect(x-26,y-18,52,28);c.strokeRect(x-26,y-40,52,16);c.fillStyle="#efe6c8";c.font="24px AlchText,sans-serif";c.textAlign="center";c.fillText("♪",x+Math.sin(t/500)*12,y-52-((t/40)%26))}
+  if(id==="nightHandle"){glow(c,548,634,48,"#ffd87a");Puzzles.place(c,"tuergriff",550,662,44)}
+  if(id==="nightDoor"){const x=1180,y=472;glow(c,x,y-70,96,"#7fd8ff");Puzzles.place(c,"wassertuer",x,y,138);c.save();c.lineWidth=2;c.strokeStyle="#bfefff66";for(let i=0;i<8;i++){const o=(t/6+i*41)%96;c.beginPath();c.moveTo(x-34+i*9.5,y-104+o);c.lineTo(x-34+i*9.5,y-92+o);c.stroke()}c.restore()}
+  if(id==="nightDiary"){glow(c,1080,720,55,"#e8dcb0");Puzzles.place(c,"laborbuch",1080,750,44)}
+  if(id==="nightLamp"){glow(c,450,708,55,"#ffb866");Puzzles.place(c,"lampe-zerbrochen",450,750,66)}
+  if(id==="nightSteps")Puzzles.place(c,"nasse-spuren",824,723,238); // zwei Paar nasse Schuhabdrücke
+  if(id==="nightBox"){const x=505,y=700;glow(c,x,y-14,60,"#b9a0ff");Puzzles.place(c,"spieluhr",x,y+13,66);c.fillStyle="#efe6c8";c.font="24px AlchText,sans-serif";c.textAlign="center";c.fillText("♪",x+Math.sin(t/500)*12,y-58-((t/40)%26))}
  }
  function circle(c,shop,t){
   const x=560,y=690,a=state(shop).active;
@@ -111,9 +110,7 @@ const ring=[...Array(10).keys()].map(i=>[x+Math.cos(i*Math.PI/5)*165,y+Math.sin(
  }
  function shade(c,x,y,t,patient){
   // die zweite Mira: eine ruhige Silhouette über dem Wasser
-  c.save();glow(c,x,y-60,120,patient?"#6b4aa8":"#d8a35a");c.fillStyle="#0d0814ee";c.beginPath();c.ellipse(x,y-116,20,23,0,0,Math.PI*2);c.fill();c.beginPath();c.moveTo(x-18,y-96);c.quadraticCurveTo(x-52,y-20,x-40+Math.sin(t/600)*6,y);c.lineTo(x+40+Math.sin(t/500)*6,y);c.quadraticCurveTo(x+52,y-20,x+18,y-96);c.fill();
-  if((t%5200)>160){c.fillStyle="#f4f0ff";for(const s of [-7,7]){c.beginPath();c.arc(x+s,y-118,3,0,Math.PI*2);c.fill()}}
-  c.strokeStyle="#f4f0ff";c.lineWidth=2;c.beginPath();c.arc(x,y-112,9,.25,Math.PI-.25);c.stroke();c.restore();
+  glow(c,x,y-60,120,patient?"#6b4aa8":"#d8a35a");Puzzles.place(c,"schatten-mira",x,y+4,146+Math.sin(t/700)*1.5,Math.sin(t/1300)*.012);
  }
  let veil=null;
  function darkness(c,t,lights,depth){
@@ -159,7 +156,7 @@ const ring=[...Array(10).keys()].map(i=>[x+Math.cos(i*Math.PI/5)*165,y+Math.sin(
   const kx=776,ky=172;c.fillStyle="#070b1c";c.beginPath();c.ellipse(kx,ky,56,19,0,0,Math.PI*2);c.fill();
   for(let i=0;i<16;i++){const a=i*2.4+t/9000,r=(i%5+1)/5.6;c.fillStyle="rgba(225,232,255,"+(.45+.5*Math.sin(t/500+i*1.7))+")";c.fillRect(kx+Math.cos(a)*52*r,ky+Math.sin(a)*16*r,2.5,2.5)}
   // Drei Kunden stehen still und warten. Keiner atmet.
-  for(const [x,y,h] of [[1190,640,1],[1290,690,1.06],[1100,745,.94]]){c.save();c.translate(x,y);c.scale(h,h);c.fillStyle="#0006";c.beginPath();c.ellipse(0,2,30,8,0,0,Math.PI*2);c.fill();c.fillStyle="#141021e8";c.beginPath();c.ellipse(0,-92,16,18,0,0,Math.PI*2);c.fill();c.beginPath();c.moveTo(-15,-76);c.quadraticCurveTo(-32,-30,-24,0);c.lineTo(24,0);c.quadraticCurveTo(32,-30,15,-76);c.fill();c.restore()}
+  for(const [x,y,h] of [[1190,640,1],[1290,690,1.06],[1195,775,.94]]){c.save();c.translate(x,y);c.scale(h,h);c.fillStyle="#0006";c.beginPath();c.ellipse(0,2,30,8,0,0,Math.PI*2);c.fill();Puzzles.place(c,"stiller-kunde",0,4,118);c.restore()}
   const tag=(x,y,text)=>{c.font="600 20px AlchText,sans-serif";c.textAlign="center";const w=c.measureText(text).width+22;c.fillStyle="#1b1830e8";c.fillRect(x-w/2,y-20,w,29);c.strokeStyle="#7f78b8";c.lineWidth=1.5;c.strokeRect(x-w/2,y-20,w,29);c.save();c.translate(x,0);c.scale(-1,1);c.fillStyle="#cfc8f0";c.fillText(text,0,y+1);c.restore()};
   tag(1190,505,"Lebenslicht ×44");
   // Nasse Abdrücke führen von der Tür zur Theke. Zurück führt keiner.

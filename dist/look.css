@@ -37,3 +37,4 @@ body:has(#drawer:not([hidden])) .gift-chip{display:none}
 @media (orientation:landscape) and (max-height:500px){.mission-chip{top:62px!important;bottom:auto!important}}
 /* Handy quer: Das Fenster braucht die volle Höhe. Die untere Leiste lag sonst über seinem Hauptknopf. */
 @media (orientation:landscape) and (max-height:500px){body.mobile-ui.drawer-open .mobile-nav{display:none!important}.stir-track{height:92px}.stir-row{margin:6px 0}.stir-card h3,.stir-card p{margin:2px 0}}
+.brew-flower{float:right;height:74px;width:auto;margin:-14px 0 4px 10px}

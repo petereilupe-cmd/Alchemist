@@ -1,5 +1,5 @@
 # ALCHEMIST – From Matter to Mastery
-**Version 0.38.0**
+**Version 0.39.0**
 
 Ein gemütlicher Alchemistenladen, hinter dem ein düsterer Wald beginnt. Eigene Mischungen entdecken, Kundschaft kennenlernen, den Laden ausbauen und Waldgeschichten lösen.
 

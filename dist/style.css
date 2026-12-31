@@ -1346,10 +1346,10 @@ body:not(.mobile-ui) #drawer.drawer.skill-sheet{width:min(1390px,calc(100vw - 24
 .st-canvas{position:relative;margin:0 auto}
 .st-lines{position:absolute;inset:0;pointer-events:none}
 .st-lines path{fill:none;stroke-linecap:round}
-.st-bark{stroke:#140d07}.st-wood{stroke:#4b3824}.st-wood.on{stroke:#85603a}
-.st-sap{stroke-width:2.5;opacity:.9}
+.st-shade{filter:brightness(.42) saturate(.7)}.st-lit path{stroke:#fff}.st-lit ellipse{fill:#fff}
+.st-sap{stroke-width:2;opacity:.65}
 .st-cross{stroke:#8d7a5a;stroke-width:2;stroke-dasharray:3 8;opacity:.6}.st-cross.on{stroke:var(--gold);opacity:.8}
-.st-lines .st-trunk{fill:#6b4b2c;stroke:#140d07;stroke-width:4}.st-lines .st-leaf{stroke:#1d2a14;stroke-width:1}
+.st-lines .st-leaf{stroke:#1d2a14;stroke-width:1}
 .st-root{position:absolute;transform:translate(-50%,-50%);display:grid;justify-items:center;gap:3px;pointer-events:none;text-align:center}
 .st-root .st-icon{font-size:19px;width:38px;height:38px;display:grid;place-items:center;background:var(--wood-2);border:2px solid var(--tone);color:var(--tone);border-radius:50%}
 .st-root .st-label{font:600 14px/1.15 AlchTitel,serif;color:var(--bright);background:#1a120be0;padding:2px 8px;border-radius:var(--r);white-space:nowrap}

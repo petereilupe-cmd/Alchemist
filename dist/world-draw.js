@@ -15,7 +15,7 @@ class ShopWorld extends WorldCore{
    rect(-16,-11-(step?3:0),13,10,"#33241a");rect(3,-11-(step?0:3),13,10,"#33241a");rect(-20,-47,40,36,"#1b241b");rect(-18,-45,36,32,color);rect(-24,-40,8,20,color);rect(16,-40,8,20,color);rect(-23,-24,7,9,"#d4ab80");rect(16,-24,7,9,"#d4ab80");rect(-16,-18,32,5,"#b39250");rect(-3,-42,6,26,"#d2b778");rect(-13,-72,26,27,"#4c3525");rect(-12,-66,24,22,back?"#573d2b":"#d6a77a");rect(-14,-72,28,8,"#453023");rect(-16,-68,5,11,"#453023");rect(10,-68,5,11,"#453023");if(!back){rect(-7,-57,4,4,"#25231f");rect(3,-57,4,4,"#25231f");rect(-6,-47,12,4,"#8c5a3e")};if(side){rect(p.dir==="east"?7:-12,-59,5,4,"#312c22")}
   }if(isPlayer){c.font="bold 15px AlchText,sans-serif";let txt="DU";c.textAlign="center";c.fillStyle="#1d140de8";c.fillRect(p.x-20,y-123,40,20);c.fillStyle="#f1d89c";c.fillText(txt,p.x,y-108)}c.restore();
  }
- drawBottle(c,x,y,color,scale=1){c.save();c.translate(x,y);c.scale(scale,scale);c.fillStyle="#130f0a70";c.beginPath();c.ellipse(0,1,11,3,0,0,Math.PI*2);c.fill();c.fillStyle="#553c27";c.fillRect(-3,-27,6,5);c.fillStyle="#d7ddc4";c.fillRect(-3,-22,6,7);c.fillStyle="#192e27";c.strokeStyle="#d8cbb0";c.lineWidth=1.5;c.beginPath();c.moveTo(-3,-15);c.lineTo(-9,-7);c.quadraticCurveTo(-11,0,0,0);c.quadraticCurveTo(11,0,9,-7);c.lineTo(3,-15);c.closePath();c.fill();c.stroke();c.fillStyle=color;c.beginPath();c.ellipse(0,-5,7,4,0,0,Math.PI*2);c.fill();c.fillStyle="#faf9de";c.fillRect(-5,-11,2,5);c.restore()}
+ drawBottle(c,x,y,color,scale=1){const im=Puzzles.flask(color);if(!im)return;c.save();c.translate(x,y);c.scale(scale,scale);c.fillStyle="#130f0a70";c.beginPath();c.ellipse(0,1,11,3,0,0,Math.PI*2);c.fill();c.imageSmoothingEnabled=true;c.imageSmoothingQuality="high";c.drawImage(im,-11.4,-29,22.8,31);c.restore()}
  drawStock(c,shop){
   const stock=shop.stock||[],ids=[];
   // At most 20 visible bottles, balanced across genuinely stocked varieties.
@@ -196,8 +196,8 @@ c.restore()}
  hideVillagers(){if(!this.inVillage)for(const n of document.querySelectorAll?.(".villagerHit")||[])n.hidden=true}
  // Was im Wald geschafft wurde, ist im Laden zu sehen; der Kessel zeigt, was er tut.
  drawEcho(c,shop,t){const done=shop.story?.done||[],orb=(x,y,r,color)=>{const g=c.createRadialGradient(x,y,2,x,y,r);g.addColorStop(0,color);g.addColorStop(1,"#0000");c.fillStyle=g;c.fillRect(x-r,y-r,r*2,r*2)};c.save();
-  if(done.includes("lantern")){const x=925,y=170;orb(x,y,70,"#ffd27a80");c.strokeStyle="#3a2a18";c.lineWidth=4;c.beginPath();c.moveTo(x,y-58);c.lineTo(x,y-24);c.stroke();c.fillStyle="#3a2a18";c.fillRect(x-18,y-28,36,8);c.fillRect(x-18,y+20,36,8);c.fillStyle="#ffdc8c";c.fillRect(x-13,y-20,26,40);c.strokeRect(x-13,y-20,26,40);c.beginPath();c.moveTo(x,y-20);c.lineTo(x,y+20);c.stroke()}
-  if(done.includes("roots")){const x=610,y=190;c.fillStyle="#8a5a36";c.fillRect(x-16,y,32,22);c.strokeStyle="#5f7d3a";c.lineWidth=4;c.beginPath();c.moveTo(x,y);c.quadraticCurveTo(x+6,y-24,x,y-44);c.stroke();c.fillStyle="#9cc66a";for(const [dx,dy,a] of [[-12,-18,-.7],[13,-26,.7],[-9,-38,-.6],[5,-48,.2]]){c.beginPath();c.ellipse(x+dx,y+dy,11,5,a,0,Math.PI*2);c.fill()}}
+  if(done.includes("lantern")){const x=925,y=170;orb(x,y,70,"#ffd27a80");Puzzles.place(c,"haengelaterne",x,y+32,92)}
+  if(done.includes("roots")){Puzzles.place(c,"setzling-topf",610,213,80)}
   if(done.includes("heart"))orb(760,70+Math.sin(t/900)*6,38,"#b8f5ffcc");
   Keepsakes.draw(c,shop,t);const d=shop.devices?.brew;if(d&&d.mode&&Date.now()<d.end)Keepsakes.resonance(c,d.mode,t);if(d){const hue=["#8fe39a","#ffe59a","#ff9a6a","#9ad8ff","#c9a6ff","#e6e6e6"];for(let i=0;i<14;i++){const f=(t/900+i/14)%1;c.globalAlpha=1-f;c.fillStyle=hue[(d.mix?.[i%2]??i)%hue.length];c.beginPath();c.arc(762+Math.sin(i*2.3+f*4)*34,205-f*110,3+(i%3)*2,0,Math.PI*2);c.fill()}}
   c.restore();
@@ -236,10 +236,10 @@ c.restore()}
   this.drawAtmosphere(c,t,shop,true);
   g.plots.forEach((crop,i)=>{
    if(!crop||i>=g.beds)return;
-   let b=GARDEN_BEDS[i],material=M[crop.material],stage=clamp((now-crop.start)/(crop.end-crop.start),.04,1);
+   let b=GARDEN_BEDS[i],stage=clamp((now-crop.start)/(crop.end-crop.start),.04,1);
    c.save();for(let j=0;j<8;j++){
     const row=Math.floor(j/4),col=j%4,x=b.x+32+col*(b.w-64)/3+Math.sin(j*12.7+i)*5+(row?9:-5),y=b.y+34+row*(b.h-44);
-    drawPlant(c,x,y,crop.material,stage,material.glow||"#d6ce92",j+i*8,crop.watered&&j%3===0);
+    drawPlant(c,x,y,crop.material,stage,j+i*8,crop.watered&&j%3===0);
    }c.restore()
   });
   const staff=Enterprise.workers(shop,"garden"),people=[this.player];staff.forEach((w,i)=>{const a=t/2200+i*2.7,active=g.plots.map((p,j)=>p?j:null).filter(j=>j!==null),bed=active.length?active[i%active.length]:i%g.beds,b=GARDEN_BEDS[bed],left=bed%2===0,working=Math.sin(a)>.2&&active.length>0,offset=Math.max(0,.2-Math.sin(a))*55;people.push({x:left?b.x+b.w+45+offset:b.x-45-offset,y:b.y+b.h+10,dir:left?"west":"east",moving:!working,work:working,role:"garden",clerk:true,staffName:w.name,color:"#8f9365"})});
@@ -250,20 +250,10 @@ c.restore()}
 }
 
 // Pixel-Pflanzen: gezackte Blätter mit Umriss und Mittelrippe, je Art eigene Blüte.
-function drawPlant(c,x,y,kind,stage,bloom,seed,wet){
- const u=3,X=Math.round(x),Y=Math.round(y),R=(px,py,w,h,col)=>{c.fillStyle=col;c.fillRect(X+px*u,Y+py*u,w*u,h*u)};
- const tone=kind===5?["#1e332f","#5f8578","#93b7a6","#cfe3d6"]:kind===6?["#1d2b33","#3d6660","#5d8f7c","#a4c9a8"]:["#17301c","#3f6b35","#669648","#a9c96a"];
- const leaf=(dx,dy,dir,len)=>{for(let k=0;k<len;k++){const t=k<2?k+1:len-k>1?2:1,lx=dx+dir*k,ly=dy-Math.floor(k/2);R(lx,ly-t,1,t*2+1,tone[0]);if(t>1||k<len-1){R(lx,ly-t+1,1,t*2-1,tone[1]);R(lx,ly-t+1,1,1,tone[2]);R(lx,ly,1,1,k%2?tone[3]:tone[2])}}};
- R(-4,1,9,1,"#00000055");R(-3,2,7,1,"#00000033");
- if(stage<.25){R(0,-2,1,3,tone[1]);leaf(1,-2,1,3);leaf(-1,-2,-1,3);return}
- const h=Math.round(4+stage*7)+seed%2;
- R(-1,1-h,3,h,tone[0]);R(0,1-h,1,h,tone[2]);
- leaf(1,-1,1,3+Math.round(stage*3));leaf(-1,-2,-1,3+Math.round(stage*3));
- if(stage>.45){leaf(1,-Math.round(h*.55),1,2+Math.round(stage*2));leaf(-1,-Math.round(h*.7),-1,2+Math.round(stage*2))}
- const top=-h;
- if(stage<.75){R(-1,top-1,3,2,tone[2]);R(0,top-2,1,1,tone[3])}
- else if(kind===6){[-3,0,3].forEach((d,k)=>{R(d-1,top-2-(k===1?2:0),3,3,"#4a2f66");R(d,top-3-(k===1?2:0),1,3,bloom);R(d,top-1-(k===1?2:0),1,1,"#f6e4ff")})}
- else if(kind===5){for(let k=0;k<4;k++){R(-2+(k%2)*3,top-k*2,2,2,"#e6eef8");R(-2+(k%2)*3,top-k*2+1,2,1,"#8fa3bd")}}
- else{[[-3,0],[2,-1],[0,-4]].forEach(([dx,dy])=>{R(dx,top+dy,3,3,"#2c5a44");R(dx+1,top+dy,1,3,bloom);R(dx,top+dy+1,3,1,bloom);R(dx+1,top+dy+1,1,1,"#f4fff2")})}
- if(wet){R(4,-4,1,2,"#9fe0ea");R(4,-5,1,1,"#e6fbff")}
+// Keimling, halb gewachsen, reif. Dazwischen wächst die Pflanze sichtbar weiter.
+function drawPlant(c,x,y,kind,stage,seed,wet){
+ const ripe=stage>=.75,name=stage<.25?"keimling":!ripe?"halb":kind===5?"silberwurzel":kind===6?"traumbluete":"moos",h=(stage<.25?15+stage*24:ripe?46+stage*12:22+stage*30)*(1+(seed%3-1)*.05);
+ c.fillStyle="#0004";c.beginPath();c.ellipse(x,y+3,stage<.25?9:15,4,0,0,Math.PI*2);c.fill();
+ Puzzles.place(c,"pflanze-"+name,x,y+5,h);
+ if(wet){c.fillStyle="#c9f2fa";for(const [dx,dy] of [[-7,-.34],[6,-.5]]){c.beginPath();c.ellipse(x+dx,y+h*dy,1.7,2.6,0,0,Math.PI*2);c.fill()}}
 }

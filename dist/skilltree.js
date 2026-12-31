@@ -34,8 +34,9 @@ const Skilltree=(()=>{
  // Äste: Stamm unten, jeder Ast wächst zu seinem Zeichen und von dort zu den Knoten.
  function branchPath(x1,y1,x2,y2){const m=(y1+y2)/2;return x1===x2?"M"+x1+" "+y1+"V"+y2:"M"+x1+" "+y1+"C"+x1+" "+m+" "+x2+" "+m+" "+x2+" "+y2}
  function edges(list){
-  const floor=py(0),trunk=px(5.5),ground=ROWS*CY+16;let bark="",glow="",leaves="",cross="";
-  const add=(d,on,w,tone)=>{bark+='<path d="'+d+'" class="st-bark" style="stroke-width:'+(w+7)+'"/><path d="'+d+'" class="st-wood'+(on?" on":"")+'" style="stroke-width:'+w+'"/>';if(on)glow+='<path d="'+d+'" class="st-sap" style="stroke:'+tone+'"/>'};
+  // Das Holz ist ein gemaltes Bild. Gekaufte Äste zeigt es hell, alle anderen im Schatten.
+  const floor=py(0),trunk=px(5.5),ground=ROWS*CY+16,W=COLS*CX,H=ROWS*CY+92;let lit="",glow="",leaves="",cross="";
+  const add=(d,on,w,tone)=>{if(on){lit+='<path d="'+d+'" style="stroke-width:'+(w+16)+'"/>';glow+='<path d="'+d+'" class="st-sap" style="stroke:'+tone+'"/>'}};
   for(const b of BRANCH){const on=list.some(x=>PLACE[x.u.id]?.[2]===b.id&&x.l>0),bx=px(b.x),d="M"+trunk+" "+ground+"C"+trunk+" "+(floor+20)+" "+(trunk+(bx-trunk)*.35)+" "+(floor+58)+" "+bx+" "+floor;add(d,on,15,b.tone)}
   for(const x of list){const [cx,r,b]=PLACE[x.u.id],br=BRANCH.find(z=>z.id===b),ps=parentsOf(x).filter(p=>PLACE[p]);
    const main=ps.find(p=>PLACE[p][2]===b),from=main?[px(PLACE[main][0]),py(PLACE[main][1])]:[px(br.x),py(0)],on=x.l>0,d=branchPath(from[0],from[1],px(cx),py(r));
@@ -43,8 +44,8 @@ const Skilltree=(()=>{
    for(const p of ps)if(p!==main){const q=PLACE[p];cross+='<path class="st-cross'+(owned(p)?" on":"")+'" d="'+branchPath(px(q[0]),py(q[1]),px(cx),py(r))+'"/>'}
    if(on)for(let i=0;i<Math.min(6,2+x.l);i++){const a=i*2.4+cx,lx=px(cx)+Math.cos(a)*(35+i%2*5),ly=py(r)+Math.sin(a)*(31+i%3*3);leaves+='<path class="st-leaf" style="fill:'+(i%2?"#7f9d4e":"#5f8242")+'" transform="translate('+lx.toFixed(1)+" "+ly.toFixed(1)+") rotate("+Math.round(a*57)+')" d="M0-7C5-4 5 3 0 8C-5 3-5-4 0-7Z"/>'}
   }
-  const T='<path class="st-trunk" d="M'+(trunk-15)+" "+(ground-12)+"C"+(trunk-13)+" "+(ground+34)+" "+(trunk-26)+" "+(ground+52)+" "+(trunk-74)+" "+(ground+66)+"L"+(trunk-20)+" "+(ground+60)+"L"+(trunk-6)+" "+(ground+74)+"L"+(trunk+12)+" "+(ground+60)+"L"+(trunk+80)+" "+(ground+68)+"C"+(trunk+28)+" "+(ground+50)+" "+(trunk+14)+" "+(ground+34)+" "+(trunk+15)+" "+(ground-12)+'Z"/>';
-  return '<svg class="st-lines" viewBox="0 0 '+COLS*CX+" "+(ROWS*CY+92)+'" width="'+COLS*CX+'" height="'+(ROWS*CY+92)+'" aria-hidden="true">'+T+bark+cross+glow+leaves+"</svg>";
+  const wood='<image href="assets/skilltree-baum.webp" width="'+W+'" height="'+H+'"';
+  return '<svg class="st-lines" viewBox="0 0 '+W+" "+H+'" width="'+W+'" height="'+H+'" aria-hidden="true"><mask id="stLit" maskUnits="userSpaceOnUse" x="0" y="0" width="'+W+'" height="'+H+'"><g class="st-lit">'+lit+'<ellipse cx="'+trunk+'" cy="'+(ground+22)+'" rx="95" ry="52"/></g></mask>'+wood+' class="st-shade"/>'+wood+' mask="url(#stLit)"/>'+cross+glow+leaves+"</svg>";
  }
  const stateOf=x=>x.full?"owned":x.ready?"ready":x.l>0?"grown":x.eligible?"near":"locked";
  const STATE={owned:"vollständig",ready:"jetzt möglich",grown:"weiter ausbaubar",near:"bald bezahlbar",locked:"noch verschlossen"};

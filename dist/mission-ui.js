@@ -135,7 +135,7 @@ const MissionUI=(()=>{
  function brewHTML(){
   const m=shop.mission;if(m?.stage==="brewing")return stirHTML(m);if(m?.stage!=="home")return "";const whole=m.flower==="whole",b=(id,txt,on)=>'<button type="button" class="btn small'+(on?"":" secondary")+'" data-talk="mission-'+id+'">'+txt+(on?" ✓":"")+'</button>';
   const busy=!!shop.devices.brew;
-  return '<div class="story-card story-brew"><span class="eyebrow">FÜR ILVI · NUR EINMAL</span><h3>Heimweg</h3><p>'+(whole?"Die ganze Frostglocke läutet so laut, dass die Flaschen zittern.":"Die einzelne Frostblüte ist kaum zu hören. Du hältst den Atem an.")+'</p>'
+  return '<div class="story-card story-brew"><span class="eyebrow">FÜR ILVI · NUR EINMAL</span><img class="brew-flower" alt="" src="assets/prop-'+(whole?"frostglocke":"frostbluete")+'.webp"><h3>Heimweg</h3><p>'+(whole?"Die ganze Frostglocke läutet so laut, dass die Flaschen zittern.":"Die einzelne Frostblüte ist kaum zu hören. Du hältst den Atem an.")+'</p>'
    +'<h4>Was kommt dazu?</h4><div class="segmented">'+Object.entries(Mission.MIX).map(([k,v])=>b("pick-"+k,v.icon+" "+v.name+" · "+v.info,m.mix===k)).join("")+'</div>'
    +'<h4>Wie soll der Kessel klingen?</h4><div class="segmented">'+modes.map(k=>b("tone-"+k,k,m.mode===k)).join("")+'</div>'
    +(m.hint?'<p class="experiment-risk" role="status">'+(m.hint==="mix"?(m.mix==="moss"?"Noch mehr Schlaf hilft ihr nicht. Ihre Hände sind kalt.":"Klar wäre ihr Kopf dann. Ihre Hände blieben kalt."):whole?"Die Blume dröhnt im Kessel. Sie braucht etwas, das sie leiser macht.":"Die Blüte ist noch immer kaum zu hören. Sie braucht einen Stoß.")+' Es wurde nichts verbraucht.</p>':"")

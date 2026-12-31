@@ -1,5 +1,11 @@
 # CHANGELOG – ALCHEMIST
 
+## 0.39.0 – Gemalte Bilder
+- Alle 31 einfachen Zeichnungen sind durch gemalte Bilder ersetzt: Glockenhain, Ilvi und ihr Lager, Frostglocken, Klanghalme, Andenken im Laden, Gegenstände der langen Nacht, Schattenfiguren.
+- Gewächshaus: Pflanzen in drei Wachstumsstufen, reife Pflanzen je Sorte eigen.
+- Elixierflaschen in Regal und Auslage tragen die Farbe ihres Elixiers.
+- Skilltree: gemalter Baum. Gekaufte Äste stehen im Licht, die übrigen im Schatten.
+
 ## 0.38.0 – Missionstag mit Ilvi
 - **Missionstag „Ilvi und die Frostglocke“:** Dorians Tochter ist im Frostschlaf. Spuren suchen, ihr Lied auf Klanghalmen spielen, die stille Blume finden, einmaliges Elixier brauen, Ilvi wecken. Zwei Entscheidungen, Folgen sofort und Tage später.
 - **Neuer Ort Glockenhain:** Winterwald mit versunkener Glocke. Öffnet sich mit Ilvis Lied und bleibt danach begehbar.

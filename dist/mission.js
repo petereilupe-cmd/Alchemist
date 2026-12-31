@@ -61,7 +61,7 @@ const Mission=(()=>{
 
  // ---------- Zeichnung ----------
  let steps={x:0,y:0,way:0,n:0,rest:0,said:0};
- const art=(c,name,x,y,h,rot=0,alpha=1)=>{const im=Puzzles.art(name);if(!im)return false;const w=h*im.naturalWidth/im.naturalHeight;c.save();c.translate(x,y);c.rotate(rot);c.globalAlpha=alpha;c.imageSmoothingEnabled=true;c.drawImage(im,-w/2,-h,w,h);c.restore();return true};
+ const art=(...a)=>Puzzles.place(...a);
  const shadow=(c,x,y,rx)=>{c.save();c.fillStyle="#0007";c.beginPath();c.ellipse(x,y,rx,rx*.28,0,0,Math.PI*2);c.fill();c.restore()};
  const waves=(c,x,y,f,rgb="190,232,255")=>{c.save();c.lineWidth=2.5;for(let i=0;i<3;i++){const r=14+f*38+i*11;c.strokeStyle="rgba("+rgb+","+(.75*(1-f)*(1-i*.25))+")";for(const s of [0,Math.PI]){c.beginPath();c.arc(x,y,r,s-.6,s+.6);c.stroke()}}c.restore()};
  // Jede Blume läutet reihum, eine nie. Man muss eine Weile hinsehen.
