@@ -11,12 +11,12 @@ const path = require('node:path');
 const vm = require('node:vm');
 const ROOT = path.resolve(__dirname, '../dist');
 const html = fs.readFileSync(path.join(ROOT, 'game.html'), 'utf8');
-const scriptFiles=['economy.js','enterprise.js','village.js','characters.js','workshop.js','expedition.js','story.js','night.js','ambience.js','world.js','tutorial.js','campaign.js','business.js','celebration.js','story-ui.js','expedition-ui.js','night-ui.js','talk.js','find.js','game.js','mobile.js','desktop.js','audio-prefs.js','soundscape.js'];
-const bundle=fs.readFileSync(path.join(ROOT,'alchemist-0.36.0-bundle.js'),'utf8');
+const {VERSION,scripts:scriptFiles}=require('../build.cjs');
+const bundle=fs.readFileSync(path.join(ROOT,`alchemist-${VERSION}-bundle.js`),'utf8');
 assert.equal(bundle,scriptFiles.map(n=>'\n// ----- '+n+' -----\n'+fs.readFileSync(path.join(ROOT,n),'utf8')+'\n').join(''),'built bundle matches source');
-assert(html.includes('src="alchemist-0.36.0-bundle.js"'));
-assert.equal(fs.readFileSync(path.join(ROOT,'alchemist-0.36.0-style.css'),'utf8'),fs.readFileSync(path.join(ROOT,'style.css'),'utf8'));
-const code=[new vm.Script(bundle,{filename:'alchemist-0.36.0-bundle.js'})];
+assert(html.includes(`src="alchemist-${VERSION}-bundle.js"`));
+assert.equal(fs.readFileSync(path.join(ROOT,`alchemist-${VERSION}-style.css`),'utf8'),fs.readFileSync(path.join(ROOT,'style.css'),'utf8'));
+const code=[new vm.Script(bundle,{filename:`alchemist-${VERSION}-bundle.js`})];
 const localIds = [...html.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]);
 assert.equal(new Set(localIds).size,localIds.length,'HTML IDs must be unique');
 const initialClock=1_800_000_000_000;
@@ -464,7 +464,7 @@ eachGame('Stage 2 research includes every upgrade once, affordable first, 3 goal
  s.onboarding.paused=true;s.gold=100;s.rp=0;let r=researchEntries(),all=[...r.ready,...r.next,...r.later,...r.owned];
  assert.equal(all.length,upgrades.length+STORE_UP.length);
  assert.equal(new Set(all.map(x=>x.action)).size,all.length);assert.equal(r.next.length,3);assert(r.ready.some(x=>x.u.id==="satchel"));
- for(const x of all){assert.equal(x.ready,!x.full&&x.eligible&&s.gold>=x.c.gold&&s.rp>=x.c.rp);if(!x.full){const h=researchCard(x);assert(h.includes(n(x.c.gold)+" ◈ + "+n(x.c.rp)+" ✧"),x.u.id);assert.equal(h.includes("disabled"),!x.ready)}}
+ for(const x of all){assert.equal(x.ready,!x.full&&x.eligible&&s.gold>=x.c.gold&&s.rp>=x.c.rp);if(!x.full){const h=researchCard(x);assert(h.includes(n(x.c.gold)+" ◈ + "+n(x.c.rp)+" ⌬"),x.u.id);assert.equal(h.includes("disabled"),!x.ready)}}
  const h=researchHTML();assert(h.indexOf('data-research-id="satchel"')<h.indexOf("Deine nächsten Ziele"));assert(h.indexOf("Deine nächsten Ziele")<h.indexOf('id="researchMore"'));assert(!h.includes('id="researchMore" open'));
  openDrawer("research");Object.assign(world.player,STATIONS.find(z=>z.id==="research"));processAction("buy:satchel");assert.equal(level("satchel"),1);s.gold=10000;s.rp=500;shop.rep=6;r=researchEntries();assert(r.ready.some(x=>x.u.id==="refinery"));assert(r.ready.some(x=>x.u.id==="lens"));assert.equal(r.next.length,3);
 `);
@@ -472,7 +472,7 @@ test('Stage 2 markup exposes fixed desktop navigation and a single scroll body p
  for(const a of ["bag","codex","staff"])assert(html.match(/<nav class="desktop-nav"[^>]*>.*?<\/nav>/s)[0].includes('data-ui="'+a+'"'));
  for(const a of ["go:research","go:greenhouse","go:village","go:annex"])assert(html.match(/<section id="desktopTravel"[^>]*>.*?<\/section>/s)[0].includes('data-ui="'+a+'"'));
  assert(html.includes('id="desktopTravelToggle"')&&html.includes('id="desktopOverviewToggle"'));
- assert(html.includes('id="drawerScroll"'));assert(html.includes('id="drawerFooter"'));assert(html.includes('id="drawerPrimary"'));assert(html.indexOf('id="drawerScroll"')<html.indexOf('id="drawerFooter"'));assert(html.includes('Version 0.36.0'));
+ assert(html.includes('id="drawerScroll"'));assert(html.includes('id="drawerFooter"'));assert(html.includes('id="drawerPrimary"'));assert(html.indexOf('id="drawerScroll"')<html.indexOf('id="drawerFooter"'));assert(html.includes('Version '+VERSION));
 });
 test('Stage 2 old-version local save: UI changes leave gold, inventory, rank, upgrades and known recipes intact',()=>{
  const local={},g=createGame({local});
@@ -854,7 +854,7 @@ test('0.18 three normal slots, original key, modes, test and practice isolation'
 });
 test('0.18 menu is independent of the simulation and provides all modes and audio settings',()=>{
  const menu=fs.readFileSync(path.join(ROOT,"index.html"),"utf8"),script=fs.readFileSync(path.join(ROOT,"menu.js"),"utf8");
- assert(menu.includes('id="slotList"'));assert(menu.includes('src="menu.js?v=0.36.0"'));assert(!menu.includes('bundle.js'));
+ assert(menu.includes('id="slotList"'));assert(menu.includes(`src="menu.js?v=${VERSION}"`));assert(!menu.includes('bundle.js'));
  for(const mode of ["quiet","normal","busy","test"])assert(menu.includes('data-mode="'+mode+'"'));
  assert(script.includes('i<=WORLDS'));assert(script.includes('alchemist-0.3-normal-slot-'));assert(script.includes('alchemist-sound-v1'));assert(script.includes('p.materials.length>=5'));assert(script.includes('p.potions.length>=15'));
  assert(html.includes('index.html?menu=1'));assert(menu.includes('game.html?test=1'));
@@ -945,7 +945,7 @@ test("0.22 optional decor purchases gate on location, evening, rep and prior sta
 eachGame("0.22 Unlock All previews every visual upgrade and bypasses day 2 gate only in test",`
  assert.equal(currentVisitor(),null);assert(testUnlockAll());assert.equal(Workshop.showcaseLevel(shop),3);assert.equal(Workshop.visiblePatches(shop,s.up).length,5);assert.equal(currentVisitor().id,"mira");
 `,{search:"?test=1"});
-test("0.22 offline furniture art exists",()=>assert(fs.statSync(path.join(ROOT,"assets","shop-upgraded-v22.png")).size>100000));
+test("0.22 offline furniture art exists",()=>assert(fs.statSync(path.join(ROOT,"assets","shop-upgraded-v22.webp")).size>100000));
 
 test("0.23 new game: forest locked on days 1–3, letter on 4, practice stays isolated",()=>{
  createGame().run(`s.onboarding.step=INTRO_COUNT;for(let day=1;day<=3;day++){shop.day=day;assert(!storyOffer());assert(!world.goto("forest"));assert(!world.goto("forestBloom"))}shop.day=4;updateHUD();assert.equal(storyOffer().id,"lantern");assert(contractsHTML().includes("Brief lesen"));assert($("task").innerHTML.includes("Sonderauftrag"));const old=JSON.stringify(shop.story.announced);updateHUD();assert.equal(JSON.stringify(shop.story.announced),old)`);
@@ -1014,7 +1014,7 @@ test("0.27 customer gifts: one per day after four own sales, contents land once,
  const id=s.campaign.scrolls.at(-1);assert(revealed(id));assert(Campaign.normalize(JSON.parse(JSON.stringify(s.campaign)),{}).scrolls.includes(id));
  for(let i=0;i<8;i++)assert(!Gifts.sale(q));shop.day=6;assert(Gifts.sale(q));assert.equal(Gifts.normalize(JSON.parse(JSON.stringify(shop.gifts))).pending.name,"Lina")`)});
 
-test("0.23 forest image and scene wiring included offline",()=>{assert(fs.statSync(path.join(ROOT,"assets","forest-v23.png")).size>100000);assert(html.includes('id="forestArt"'));assert(html.includes('data-story-forest'));assert(bundle.includes('forest:["Wald · Wind & Vögel"'))});
+test("0.23 forest image and scene wiring included offline",()=>{assert(fs.statSync(path.join(ROOT,"assets","forest-state-0.webp")).size>100000);assert(html.includes('id="forestArt"'));assert(html.includes('data-story-forest'));assert(bundle.includes('forest:["Wald · Wind & Vögel"'))});
 
 eachGame("0.36.0 completed gathering offers the next route directly",String.raw`
  s.onboarding.step=INTRO_COUNT;shop.day=4;openDrawer("story");assert(processStoryAction("storyaccept","lantern"));shop.story.active.expedition=Expedition.normalize("lantern",null);world.enterCourtyard();world.enterForest();
@@ -1053,7 +1053,7 @@ test("0.24 recipes, returning customers, and forest storage live through reload"
 test("0.24 migration accepts legacy ready and partial gather without replaying prior work",()=>{
  createGame().run(`const q=Story.quests[0];let old=Story.normalize({active:{id:"lantern",stage:"gather",found:{forestBloom:2}}});assert(old.active.investigated.includes("forestBloom"));assert(!old.active.investigated.includes("forestSpring"));shop.story=Story.normalize({active:{id:"lantern",stage:"ready",found:{forestBloom:2,forestSpring:1}}});assert.equal(shop.story.active.ritual,q.ritual.length);assert(!Story.nextRitual(shop));assert(Story.deliver(shop,"lantern"));assert.equal(Forest.stage(shop),1)`);
 });
-test("0.24 actual 4 forest artworks included and cinematic is skippable",()=>{for(let i=0;i<4;i++)assert(fs.statSync(path.join(ROOT,"assets","forest-state-"+i+".png")).size>100000);assert(html.includes('id="forestSkip"'));assert(html.indexOf('id="forestSkip"')<html.indexOf('src="alchemist-0.36.0-bundle.js"'));});
+test("0.24 actual 4 forest artworks included and cinematic is skippable",()=>{for(let i=0;i<4;i++)assert(fs.statSync(path.join(ROOT,"assets","forest-state-"+i+".webp")).size>100000);assert(html.includes('id="forestSkip"'));assert(html.indexOf('id="forestSkip"')<html.indexOf('src="alchemist-'+VERSION+'-bundle.js"'));});
 test("0.25 exploration state and partial mechanism survive reload without leaking clues",()=>{
  const local={};createGame({local}).run(`s.onboarding.step=INTRO_COUNT;shop.day=4;assert(!Expedition.allowed(shop,"mist"));assert(!world.goto("forestMistGate"));openDrawer("story");assert(processStoryAction("storyaccept","lantern"));assert(Expedition.allowed(shop,"mist"));assert(!Expedition.allowed(shop,"ruins"));assert(!world.goto("forestRuinConsole"));assert(!processStoryAction("storyevidence","forestMistWest"));assert(!expeditionHTML().includes(Expedition.nodes.forestMistWest.clue));world.enterCourtyard();world.enterForest();const walk=()=>{for(let i=0;i<1000&&(world.path.length||world.destination);i++){advance(50);world.loop(performance.now())}};assert(world.goto("forestMistWest"));walk();assert.equal(world.forestArea,"mist");assert(processStoryAction("storyevidence","forestMistWest"));assert(processStoryAction("storyadjust","forestMistWest",1));assert(expeditionHTML().includes(Expedition.nodes.forestMistWest.clue));assert(!expeditionHTML().includes(Expedition.nodes.forestMistEast.clue));assert(!processStoryAction("storyevidence","forestMistEast"));assert(!Story.collect(shop,"forestBloom"));save()`);
  createGame({local}).run(`assert.equal(Expedition.status(shop).values[0],1);assert.deepEqual(Array.from(Expedition.status(shop).evidence),["forestMistWest"]);assert(Story.state(shop).visited.includes("mist"));assert(!Expedition.status(shop).solved);assert(expeditionHTML().includes("Nachtstein"));assert(!expeditionHTML().includes(Expedition.nodes.forestMistMid.clue));`);
@@ -1065,6 +1065,6 @@ test("0.25 old chapter completion and mechanism archive persist",()=>{
 test("0.25 malformed save sanitizes circuit and gates solution",()=>{
  createGame().run(`let e=Expedition.normalize("heart",{path:[6,2,2],evidence:["unknown"],solved:true});assert.deepEqual(Array.from(e.path),[6]);assert(!e.solved);assert(!e.evidence.length);shop.story.done=["lantern","roots"];shop.day=19;assert(Story.accept(shop,"heart"));let q=Expedition.active(shop);for(const n of q.nodes)assert(Expedition.record(shop,n.id));assert(!Expedition.tile(shop,q.console,2));assert(Expedition.tile(shop,q.console,7));assert(Expedition.tile(shop,q.console,6));assert.equal(Expedition.status(shop).path.length,1);assert(Expedition.tile(shop,q.console,3));assert(Expedition.reset(shop,q.console));assert.equal(Expedition.status(shop).path.length,1);assert(!Expedition.solve(shop,q.console));for(const tile of q.answer.slice(1))assert(Expedition.tile(shop,q.console,tile));assert(Expedition.solve(shop,q.console));`);
 });
-test("0.25 all three new map assets are bundled",()=>{for(const area of ["mist","ruins","grotto"])assert(fs.statSync(path.join(ROOT,"assets","forest-"+area+".png")).size>100000)});
+test("0.25 all three new map assets are bundled",()=>{for(const area of ["mist","ruins","grotto"])assert(fs.statSync(path.join(ROOT,"assets","forest-"+area+".webp")).size>100000)});
 console.log(`\n${results.filter(x=>x[1]).length}/${results.length} QA scenarios passed.`);
 if(results.some(x=>!x[1]))process.exitCode=1;

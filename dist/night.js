@@ -2,7 +2,7 @@
 // Zweiter Handlungsbogen nach den drei Waldgeschichten: "Die lange Nacht".
 // Eigene Figuren und Handlung. Entscheidungen werden in shop.night gespeichert.
 const Night=(()=>{
- const items={bell:{name:"Die Glocke",icon:"♪"},lamp:{name:"Die Laterne",icon:"✶"},chalk:{name:"Die Kreide",icon:"✎"},mirror:{name:"Der Spiegel",icon:"◇"},key:{name:"Der Schlüssel",icon:"⚿"}};
+ const items={bell:{name:"Die Glocke",icon:"♢"},lamp:{name:"Die Laterne",icon:"☼"},chalk:{name:"Die Kreide",icon:"✎"},mirror:{name:"Der Spiegel",icon:"◇"},key:{name:"Der Schlüssel",icon:"⚿"}};
  const answer=["bell","lamp","chalk","mirror","key"];
  const M_="Mira",Y="Du",V="???";
  const chapters=[
@@ -41,7 +41,7 @@ const Night=(()=>{
     {id:"stay",label:"Die geduldige Hand nehmen",info:"Der Wald wird freundlich. Sehr freundlich.",cost:{},scene:[[V,"Gute Wahl."],[V,"Morgen rufst du mich wieder. Und gestern auch."],[Y,"… Mira? Warum verdrehst du nicht die Augen?"],[V,"Warum sollte ich?"]]}]}}
  ];
  const endings={together:{title:"Morgengrauen",text:"Der Weg liegt da, als wäre er nie weg gewesen. Mira stellt dir manchmal etwas an die Grotte und behauptet, es sei Abfall.",gift:40},alone:{title:"Ein Paar Schuhe",text:"Du öffnest morgens den Laden. Vor der Tür stehen nasse Fußspuren. Nur ein Paar. Sie führen wieder fort.",gift:0},stay:{title:"Die fünfundvierzigste Nacht",text:"Alles ist schön und niemand widerspricht dir. An der Mauer kommt ein Kreidestrich dazu.",gift:60}};
- const stations={nightLamp:{area:"mist",name:"Zerbrochene Lampe",icon:"☗"},nightMarks:{area:"ruins",name:"Kreidestriche",icon:"▤"},nightSteps:{area:"grotto",name:"Nasse Spuren",icon:"∴"},nightHandle:{area:"ruins",name:"Etwas Glänzendes",icon:"⚿"},nightDoor:{area:"grotto",name:"Tür im Fels",icon:"▥"},nightDiary:{area:"mirror",name:"Laborbuch",icon:"▤"},nightBox:{area:"mirror",name:"Spieluhr",icon:"♪"},nightCircle:{area:"grotto",name:"Steinkreis",icon:"◎"}};
+ const stations={nightLamp:{area:"mist",name:"Zerbrochene Lampe",icon:"☗"},nightMarks:{area:"ruins",name:"Kreidestriche",icon:"✎"},nightSteps:{area:"grotto",name:"Nasse Spuren",icon:"∴"},nightHandle:{area:"ruins",name:"Etwas Glänzendes",icon:"⚿"},nightDoor:{area:"grotto",name:"Tür im Fels",icon:"▯"},nightDiary:{area:"mirror",name:"Laborbuch",icon:"❏"},nightBox:{area:"mirror",name:"Spieluhr",icon:"♪"},nightCircle:{area:"grotto",name:"Steinkreis",icon:"◎"}};
  const fresh=()=>({done:[],active:null,trust:0,asked:[],door:false,choices:{},doneDay:0,giftDay:0,announced:0});
  function normalize(raw){
   const x=fresh();x.trust=Math.max(-9,Math.min(9,Math.floor(Number(raw?.trust)||0)));x.asked=Array.isArray(raw?.asked)?raw.asked.filter(k=>typeof k==="string").slice(0,40):[];x.door=!!raw?.door;
@@ -102,12 +102,12 @@ const Night=(()=>{
   if(id==="nightLamp"){const x=450,y=718;glow(c,x,y-10,55,"#ffb866");c.save();c.translate(x,y);c.rotate(1.25);c.fillStyle="#2d241a";c.fillRect(-16,-30,32,52);c.fillStyle="#f0b355";c.fillRect(-9,-20,18,30);c.strokeStyle="#c9d8dd";c.lineWidth=2;c.beginPath();c.moveTo(-9,-20);c.lineTo(3,-4);c.lineTo(-5,8);c.moveTo(3,-4);c.lineTo(9,-12);c.stroke();c.restore()}
   if(id==="nightMarks"){c.strokeStyle="#f1efe4";c.lineWidth=4;c.lineCap="round";for(let g=0;g<9;g++){const x=330+(g%5)*52,y=672+Math.floor(g/5)*58;for(let i=0;i<(g===8?4:4);i++){c.beginPath();c.moveTo(x+i*8,y);c.lineTo(x+i*8-2,y+34);c.stroke()}if(g<8){c.beginPath();c.moveTo(x-5,y+28);c.lineTo(x+31,y+8);c.stroke()}}}
   if(id==="nightSteps"){c.fillStyle="#a8e4ee99";for(let i=0;i<7;i++){const x=900-i*34,y=520+i*34+(i%2?16:-6);for(const [ox,oy] of [[0,0],[19,13]]){c.save();c.translate(x+ox,y+oy);c.rotate(.75);c.beginPath();c.ellipse(0,-5,8,11,0,0,Math.PI*2);c.fill();c.beginPath();c.ellipse(0,13,6,6,0,0,Math.PI*2);c.fill();for(let k=0;k<5;k++){c.beginPath();c.arc(-8+k*4,-19+Math.abs(k-2)*1.5,2.2,0,Math.PI*2);c.fill()}c.restore()}}}
-  if(id==="nightBox"){const x=505,y=700;glow(c,x,y-12,60,"#b9a0ff");c.fillStyle="#5a3824";c.fillRect(x-26,y-18,52,28);c.fillStyle="#7a5030";c.fillRect(x-26,y-40,52,16);c.strokeStyle="#e0b860";c.lineWidth=3;c.strokeRect(x-26,y-18,52,28);c.strokeRect(x-26,y-40,52,16);c.fillStyle="#efe6c8";c.font="24px system-ui";c.textAlign="center";c.fillText("♪",x+Math.sin(t/500)*12,y-52-((t/40)%26))}
+  if(id==="nightBox"){const x=505,y=700;glow(c,x,y-12,60,"#b9a0ff");c.fillStyle="#5a3824";c.fillRect(x-26,y-18,52,28);c.fillStyle="#7a5030";c.fillRect(x-26,y-40,52,16);c.strokeStyle="#e0b860";c.lineWidth=3;c.strokeRect(x-26,y-18,52,28);c.strokeRect(x-26,y-40,52,16);c.fillStyle="#efe6c8";c.font="24px AlchText,sans-serif";c.textAlign="center";c.fillText("♪",x+Math.sin(t/500)*12,y-52-((t/40)%26))}
  }
  function circle(c,shop,t){
   const x=560,y=690,a=state(shop).active;
   for(let i=0;i<10;i++){const w=i*Math.PI/5,px=x+Math.cos(w)*160,py=y+Math.sin(w)*78;c.fillStyle="#0b090860";c.beginPath();c.ellipse(px,py+8,24,9,0,0,Math.PI*2);c.fill();const hh=30+(i*7)%18,ww=17+(i*5)%7,gr=c.createLinearGradient(px-ww,py-hh,px+ww,py);gr.addColorStop(0,"#a19f90");gr.addColorStop(1,"#4c4b43");c.fillStyle=gr;c.strokeStyle="#24241f";c.lineWidth=2;c.beginPath();c.moveTo(px-ww,py+6);c.lineTo(px-ww*.8,py-hh*.7);c.lineTo(px-ww*.2,py-hh);c.lineTo(px+ww*.6,py-hh*.85);c.lineTo(px+ww,py+4);c.quadraticCurveTo(px,py+14,px-ww,py+6);c.closePath();c.fill();c.stroke();c.fillStyle="#6f8a4a99";c.beginPath();c.ellipse(px-ww*.4,py+2,8,4,0,0,Math.PI*2);c.fill()}
-  for(let i=0;i<5;i++){const w=-Math.PI/2+i*Math.PI*2/5,item=a?.order?.[i];if(!item)continue;c.font="bold 36px system-ui";c.textAlign="center";c.strokeStyle="#140f16";c.lineWidth=5;c.fillStyle="#fff1c9";const ix=x+Math.cos(w)*100,iy=y+Math.sin(w)*46+12;c.strokeText(items[item].icon,ix,iy);c.fillText(items[item].icon,ix,iy)}
+  for(let i=0;i<5;i++){const w=-Math.PI/2+i*Math.PI*2/5,item=a?.order?.[i];if(!item)continue;c.font="bold 36px AlchText,sans-serif";c.textAlign="center";c.strokeStyle="#140f16";c.lineWidth=5;c.fillStyle="#fff1c9";const ix=x+Math.cos(w)*100,iy=y+Math.sin(w)*46+12;c.strokeText(items[item].icon,ix,iy);c.fillText(items[item].icon,ix,iy)}
  }
  function shade(c,x,y,t,patient){
   // die zweite Mira: eine ruhige Silhouette über dem Wasser
@@ -142,7 +142,7 @@ const Night=(()=>{
  };
  function bubble(c,t,shop){
   const q=active(shop),v=state(shop).trust,lines=banter[q?.id]&&(v>=2?["Du bist noch da. Gut.","Wenn wir rauskommen, koche ich. Einmal.",...banter[q.id]]:v<0?["Geh ruhig vor. Ich behalte dich im Auge.",...banter[q.id]]:banter[q.id]);if(!lines||!buddy||(t%13000)>4800)return;
-  const text=lines[Math.floor(t/13000)%lines.length];c.font="19px Georgia,serif";c.textAlign="center";
+  const text=lines[Math.floor(t/13000)%lines.length];c.font="19px AlchTitel,serif";c.textAlign="center";
   const words=text.split(" "),rows=[""];for(const w of words){const r=rows.length-1;if((rows[r]+" "+w).length>30&&rows[r])rows.push(w);else rows[r]=rows[r]?rows[r]+" "+w:w}
   const width=Math.max(...rows.map(r=>c.measureText(r).width))+26,x=Math.max(width/2+8,Math.min(1528-width/2,buddy.x)),y=buddy.y-135-rows.length*23;
   c.fillStyle="#12101ff0";c.strokeStyle="#8f85d0";c.lineWidth=2;c.beginPath();c.roundRect?c.roundRect(x-width/2,y,width,rows.length*23+14,10):c.rect(x-width/2,y,width,rows.length*23+14);c.fill();c.stroke();

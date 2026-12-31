@@ -49,7 +49,7 @@ const forestNodeName=id=>Story.nodes[id]?.name||"Waldlaterne";
 function storyHarvestHTML(){const entries=Object.entries(Forest.nodes).filter(([id])=>Forest.available(shop,id));if(!entries.length)return "";return '<section class="story-card"><h3>Waldvorräte heute</h3><p>Diese Zutaten gehören dir. Sie wachsen am nächsten Tag nach.</p>'+entries.map(([id,n])=>'<div class="delivery-item"><span class="symbol">'+M[n.material].icon+'</span><div><strong>'+M[n.material].name+'</strong><small>'+Forest.left(shop,id)+' / '+n.daily+' heute · '+(s.materials[n.material]||0)+' im Vorrat</small></div>'+uiButton("go:"+id,"Hingehen",false,"small secondary")+'</div>').join("")+'</section>'}
 let storyWrong=null;
 function storyNodeHTML(id){
- const node=Story.nodes[id]||{icon:"✧",name:"Waldlaterne"},q=Story.active(shop),left=Story.remaining(shop,id),a=Story.state(shop).active;
+ const node=Story.nodes[id]||{icon:"☼",name:"Waldlaterne"},q=Story.active(shop),left=Story.remaining(shop,id),a=Story.state(shop).active;
  const desc=id==="forestBloom"?"Unter dem bemoosten Stamm schimmern seltene Pilze.":id==="forestSpring"?(Forest.shown(shop)===3?"Klares Wasser strömt aus dem geheilten Brunnen.":"Der alte Steinbrunnen wirkt unruhig."):id==="forestResin"?"An der Rinde der alten Esche sammelt sich goldenes Harz.":Forest.shown(shop)?"Die Laterne erhellt den alten Waldweg.":"Die Fassung der alten Laterne ist kalt und leer.";
  let task="",primary=false;
  const step=Story.nextRitual(shop);

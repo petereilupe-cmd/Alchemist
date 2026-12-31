@@ -10,7 +10,9 @@
  const slotName=i=>{try{return localStorage.getItem(nameKey(i))||"Spielstand "+i}catch{return "Spielstand "+i}};
  function el(tag,props){return Object.assign(document.createElement(tag),props||{})}
  function page(name){for(const [id,n] of [["startHome","home"],["slotPage","slots"],["modePage","mode"],["settingsPage","settings"]])$(id).hidden=n!==name;if(name==="slots")renderSlots();if(name==="settings")renderSettings()}
- function go(i,mode){const q=new URLSearchParams({play:"1",slot:String(i),v:"0.36.0"});if(mode)q.set("traffic",mode);location.href="game.html?"+q}
+ function go(i,mode){const q=new URLSearchParams({play:"1",slot:String(i),v:"0.37.0"});if(mode)q.set("traffic",mode);start(String(q))}
+ // Online startet das Spiel in derselben Seite, offline in game.html.
+ function start(q){if(window.alchStart)window.alchStart(q);else location.href="game.html?"+q}
  // Welten werden über ihren Namen geöffnet. Gleicher Name = gleiche Welt (nur auf diesem Gerät).
  const WORLDS=20;
  const worlds=()=>{const a=[];for(let i=1;i<=WORLDS;i++){const p=readSlot(i);if(p)a.push({i,p,name:slotName(i)})}return a};
@@ -33,7 +35,7 @@
  }
  $("playButton").onclick=()=>page("slots");$("settingsButton").onclick=()=>page("settings");
  for(const b of document.querySelectorAll("[data-back]"))b.onclick=()=>page(b.dataset.back);
- for(const b of document.querySelectorAll("[data-mode]"))b.onclick=()=>{const mode=b.dataset.mode;if(mode==="test"){location.href="game.html?test=1&v=0.36.0";return}const current=readSlot(chosen);if(current){page("slots");return}go(chosen,mode)};
+ for(const b of document.querySelectorAll("[data-mode]"))b.onclick=()=>{const mode=b.dataset.mode;if(mode==="test"){start("test=1");return}const current=readSlot(chosen);if(current){page("slots");return}go(chosen,mode)};
  const soundKey="alchemist-sound-v1",audioPrefs=window.AlchemistAudioPrefs;
  function renderSettings(){const settings=audioPrefs.load(soundKey),options=$("soundOptions");options.innerHTML=audioPrefs.render(settings);options.onclick=e=>audioPrefs.interact(e,settings,soundKey);options.oninput=e=>audioPrefs.interact(e,settings,soundKey)}
  window.addEventListener("storage",()=>{if(!$("slotPage").hidden)renderSlots()});

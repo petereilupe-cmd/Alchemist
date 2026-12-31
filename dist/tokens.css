@@ -1,0 +1,23 @@
+/* Grundwerte für das ganze Spiel. Jede Farbe, Schrift und Ecke kommt von hier. */
+@font-face{font-family:AlchTitel;src:url(assets/fonts/CrimsonText-Regular.ttf);font-weight:400;font-display:swap}
+@font-face{font-family:AlchTitel;src:url(assets/fonts/CrimsonText-Bold.ttf);font-weight:600 900;font-display:swap}
+@font-face{font-family:AlchText;src:url(assets/fonts/Cabin-400.woff2);font-weight:400;font-display:swap}
+@font-face{font-family:AlchText;src:url(assets/fonts/Cabin-600.woff2);font-weight:500 600;font-display:swap}
+@font-face{font-family:AlchText;src:url(assets/fonts/Cabin-700.woff2);font-weight:700 900;font-display:swap}
+:root{color-scheme:dark;
+ --font-head:AlchTitel,serif;--font-text:AlchText,sans-serif;
+ /* Holz und Messing: Flächen von dunkel nach hell, dann Rahmen */
+ --night:#120d09;--wood:#241a12;--wood-2:#33251a;--wood-3:#463423;--edge:#5c4828;--brass:#8f7340;--brass-hi:#c6a562;
+ /* Schrift */
+ --gold:#f0cf7e;--ink:#efe2c2;--bright:#fff1c9;--mute:#bfae8b;
+ /* Bedeutung: gelungen, Warnung, Traum/Forschung, Wasser */
+ --good:#a9d69c;--good-deep:#2d3f27;--bad:#f0a184;--bad-deep:#55261b;--dream:#cbb6f2;--dream-deep:#2c2340;--water:#9bdbe6;
+ --r:3px;--gap:10px;--tap:44px;
+ --frame:inset 0 0 0 2px #100b07,inset 0 0 0 3px var(--edge),0 6px 0 #0007}
+/* Genau zwei Knopfarten: Messing für „jetzt tun“, Holz für alles andere. */
+.btn,.action-button,.tutorial-link,.menu-main{background:#a8874a!important;color:#1b120a!important;border:1px solid var(--night)!important;border-radius:var(--r)!important;box-shadow:inset 0 2px 0 #d9bd7c,inset 0 -3px 0 #6f5529!important;font-family:var(--font-text)!important;font-weight:700!important;text-shadow:none!important}
+.btn.secondary,.btn.ghost,.flat,.quick,.menu-button,.mode-card,.segmented button,.world-backup button,.camera-button,.center-button,.dpad button,.open-status{background:var(--wood-2)!important;color:var(--ink)!important;border:1px solid var(--edge)!important;border-radius:var(--r)!important;box-shadow:inset 0 1px 0 #6d5631,inset 0 -3px 0 #140e09!important;font-family:var(--font-text)!important;text-shadow:none!important}
+.segmented button.active,.segmented button.selected,.segmented button[aria-pressed=true],.staff-roles .btn.selected,.mode-card.recommended,.quick.active,.flat[aria-expanded=true]{border-color:var(--gold)!important;box-shadow:inset 0 0 0 1px var(--gold)!important;color:var(--bright)!important}
+.btn:not(:disabled):hover,.action-button:hover,.menu-main:hover,.flat:hover,.quick:hover,.menu-button:hover,.mode-card:hover{filter:brightness(1.14)}
+.btn:active,.action-button:active,.menu-main:active,.flat:active,.quick:active,.menu-button:active{transform:translateY(2px);box-shadow:inset 0 2px 4px #0008!important}
+.btn:disabled{filter:grayscale(.8) brightness(.7)}

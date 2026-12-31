@@ -2,7 +2,7 @@
 /* Furniture patches were painted over the original shop layout. The coordinates
  * are world pixels, never collision geometry. Rendering is read-only. */
 const Workshop=(()=>{
- const art="assets/shop-upgraded-v22.png",original="assets/shop-stock-v21.webp";
+ const art="assets/shop-upgraded-v22.webp",original="assets/shop-stock-v21.webp";
  const patches=[
   {id:"batch",kind:"laden",rect:[581,17,377,285],desc:"Vergoldeter Kessel mit Kristallrohren"},
   {id:"refinery",kind:"laden",rect:[51,298,222,316],desc:"Violette Glasdestille und Kupferleitungen"},

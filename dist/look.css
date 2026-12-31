@@ -1,41 +1,27 @@
-@font-face{font-family:Alch;src:url(assets/fonts/CrimsonText-Regular.ttf);font-display:swap}
-@font-face{font-family:Alch;font-weight:600 900;src:url(assets/fonts/CrimsonText-Bold.ttf);font-display:swap}
-:root{--ink:#efe2c2;--brass:#8f7340;--brass-hi:#c6a562;--wood:#241a12;--wood-2:#33251a;--moss:#1c2419}
+/* Material: ein Rahmen, ein Knopf, ein Schild für alle Fenster und Orte. */
 .ico{display:inline-block;width:1.05em;height:1.05em;vertical-align:-.12em;background:currentColor;-webkit-mask-size:100% 100%;mask-size:100% 100%;flex:none}
-body h1,body h2,body h3,body h4,.drawer-head,.drawer-head *,.talk-bubble,.talk-bubble *,.btn,.day-clock,.station,.mobile-nav button,#modal{font-family:Alch,Georgia,serif!important}
+body h1,body h2,body h3,body h4,.drawer-head h2,.talk-bubble p,.talk-bubble strong,#modal h2,.station .label,.night-line p,.night-line strong{font-family:var(--font-head)!important}
+body,.btn,.day-clock,.station,.mobile-nav button{font-family:var(--font-text)!important}
 .btn,.station,.icon-button,.day-clock,.mobile-nav button,.jobbox,.rowcard,.currency,.drawer,.talk-bubble,#modal,.hud,.mobile-notice-panel{border-radius:3px!important;text-shadow:none!important}
-.drawer,#modal,.talk-bubble,.hud,.mobile-notice-panel{background:var(--wood)!important;border:2px solid var(--brass)!important;box-shadow:inset 0 0 0 2px #100b07,inset 0 0 0 3px #5c4828,0 6px 0 #0007!important}
-.drawer-head,.drawer-guide,.drawer-footer{background:var(--wood-2)!important;border-color:#5c4828!important}
+.drawer,#modal,.talk-bubble,.hud,.mobile-notice-panel{background:var(--wood)!important;border:2px solid var(--brass)!important;box-shadow:inset 0 0 0 2px #100b07,inset 0 0 0 3px var(--edge),0 6px 0 #0007!important}
+.drawer-head,.drawer-guide,.drawer-footer{background:var(--wood-2)!important;border-color:var(--edge)!important}
 .drawer-head h2,.drawer-head strong{letter-spacing:.02em;color:var(--brass-hi)}
-.jobbox,.rowcard{background:var(--moss)!important;border:1px solid #5c4828!important;box-shadow:inset 0 1px 0 #ffffff0d!important}
-.btn{background:#a8874a!important;color:#1b120a!important;border:1px solid #120c07!important;box-shadow:inset 0 2px 0 #d9bd7c,inset 0 -3px 0 #6f5529!important;font-weight:700!important}
-.btn.secondary,.btn.ghost{background:var(--wood-2)!important;color:var(--ink)!important;box-shadow:inset 0 1px 0 #6d5631,inset 0 -3px 0 #140e09!important}
-.btn:active{transform:translateY(2px);box-shadow:inset 0 2px 4px #0008!important}
-.btn:disabled{filter:grayscale(.8) brightness(.7)}
+.jobbox,.rowcard{background:var(--wood-2)!important;border:1px solid var(--edge)!important;box-shadow:inset 0 1px 0 #ffffff0d!important}
 .currency,.day-clock,.icon-button,.station,.mobile-nav button.active{background:#1d150eee!important;border:1px solid var(--brass)!important;box-shadow:inset 0 0 0 1px #000a,0 3px 0 #0008!important;color:var(--ink)!important}
-.station.near,.station.tutorial-target{border-color:#f0cf7e!important;box-shadow:inset 0 0 0 1px #f0cf7e,0 3px 0 #0008!important}
+.station.near,.station.tutorial-target{border-color:var(--gold)!important;box-shadow:inset 0 0 0 1px var(--gold),0 3px 0 #0008!important}
 .mobile-nav{background:var(--wood)!important;border-top:2px solid var(--brass)!important}
 .mobile-nav button .ico{width:22px;height:22px;display:block;margin:0 auto 2px}
 #world{filter:saturate(.9) contrast(1.05)}
 #world::after{content:"";position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 70px 18px #0b0704b0}
-#webStart{position:fixed;inset:0;z-index:999;display:flex;align-items:flex-end;justify-content:center;padding:24px 20px calc(36px + env(safe-area-inset-bottom));background:linear-gradient(#0a070400 30%,#0a0704 92%),url(assets/shop-v4.webp) center/cover;font-family:Alch,Georgia,serif;color:var(--ink);text-align:center}
-#webStart .ws-box{width:min(330px,100%);display:flex;flex-direction:column;gap:12px}
-#webStart h1{margin:0;font-size:3.1rem;letter-spacing:.14em;color:#f0d596;text-shadow:0 3px 0 #000!important}
-#webStart p{margin:-12px 0 10px;font-size:1.25rem;font-style:italic}
-#webStart .btn{padding:14px;font-size:1.15rem}
-#webStart small{opacity:.6}
-html body .drawer,html body .drawer .drawer-head,html body .drawer .drawer-body,html body .drawer .drawer-scroll{background:var(--wood)!important}html body .drawer .drawer-head{background:var(--wood-2)!important}html body .station-links button{background:var(--wood-2)!important;border-radius:3px!important;font-family:Alch,Georgia,serif!important}
+html body .drawer,html body .drawer .drawer-head,html body .drawer .drawer-body,html body .drawer .drawer-scroll{background:var(--wood)!important}html body .drawer .drawer-head{background:var(--wood-2)!important}
 .find-chip{bottom:calc(200px + env(safe-area-inset-bottom))!important}
 /* Sprechblase am großen Bildschirm: fest oben links, verdeckt die Theke nicht */
 @media(min-width:760px){html body .talk-bubble,html body.drawer-open .talk-bubble{top:84px!important;bottom:auto!important;left:12px!important;right:auto!important;transform:none!important;width:min(380px,40vw)!important;max-height:62vh;overflow:auto}}
-.ico-lock{-webkit-mask-image:var(--lock);mask-image:var(--lock)}
 #sceneFade{position:fixed;inset:0;z-index:80;background:#0b0705;pointer-events:none;opacity:0;transition:opacity .45s}
 #sceneFade.on{opacity:1;transition:none}
 @media(prefers-reduced-motion:reduce){#sceneFade{display:none}}
-#webMenu{position:fixed;inset:0;z-index:999;overflow:auto;background:#111a13}
+#webMenu{position:fixed;inset:0;z-index:999;overflow:auto;background:var(--night)}
 #kazeHit{position:absolute;transform:translate(-50%,-100%);width:84px;height:120px;z-index:6;background:none;border:0;cursor:pointer}#drySpot{position:absolute;transform:translate(-50%,-50%);width:130px;height:84px;z-index:6;background:none;border:0;border-radius:50%;cursor:pointer}#kazeHit[hidden],#drySpot[hidden]{display:none}
-@keyframes peek{0%,100%{margin-top:0}50%{margin-top:-9px}}
-@keyframes blink{0%,92%{opacity:1}93%,100%{opacity:0}}
 
 .villagerHit{position:absolute;width:96px;height:150px;transform:translate(-50%,-85%);background:none;border:0;padding:0;z-index:5;cursor:pointer}.villagerHit[hidden]{display:none}
 @media (orientation:landscape) and (max-height:500px){#drawer.drawer{position:fixed!important;top:54px!important;bottom:2px!important;height:auto!important;max-height:none!important;z-index:95!important}#drawer .caption,#drawer .eyebrow{display:none}#drawer .drawer-head{padding-top:4px;padding-bottom:4px}}

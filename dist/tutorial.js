@@ -1,6 +1,7 @@
 "use strict";
 // A practice session is deliberately isolated from the real game.
-const URL_MODE=new URLSearchParams(typeof location==="undefined"?"":location.search);
+// Online übergibt die Startseite die Auswahl in ALCHEMIST_QUERY, offline steht sie in der Adresse.
+const URL_MODE=new URLSearchParams(window.ALCHEMIST_QUERY??(typeof location==="undefined"?"":location.search));
 // The dedicated public playtest page opts in by its HTML marker. Normal and offline pages do not.
 const TESTER_SITE=document.documentElement.dataset?.defaultMode==="test";
 const TEST_MODE=URL_MODE.get("test")==="1"||(TESTER_SITE&&!URL_MODE.has("test")&&URL_MODE.get("play")!=="1"&&URL_MODE.get("tutorial")!=="1"),TEST_KEY="alchemist-test-v1";

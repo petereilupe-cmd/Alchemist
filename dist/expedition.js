@@ -21,7 +21,7 @@ const Expedition=(()=>{
   ],answer:[6,3,0,1,4,5,2],hints:["Der Strom kann nur orthogonal in ein benachbartes Feld fließen. Verknüpfe die drei Fragmente in der Reihenfolge des Weges.","Beginne links unten. Vermeide Sonne und Kristall; der Strom muss alle anderen Zeichen genau einmal verbinden."]}
  };
  const symbols=[["☀","Sonne"],["☾","Mond"],["✶","Stern"],["◇","Leere"]];
- const tiles=[["❧","Wurzel"],["☾","Mond"],["✶","Herz"],["✧","Laterne"],["◇","Siegel"],["≋︎","Quelle"],["◉","Ursprung"],["◆","Kristall"],["☀","Sonne"]];
+ const tiles=[["⚘","Wurzel"],["☾","Mond"],["♦","Herz"],["☼","Laterne"],["◇","Siegel"],["≋","Quelle"],["◉","Ursprung"],["◆","Kristall"],["☀","Sonne"]];
  const nodes={},consoles={};
  for(const [chapter,q] of Object.entries(chapters)){q.nodes.forEach((n,index)=>nodes[n.id]={...n,index,chapter});consoles[q.console]={chapter,name:chapter==="lantern"?"Wegtor":chapter==="roots"?"Wasserwerk":"Quellenaltar"}}
  const fresh=()=>({version:1,evidence:[],values:[0,0,0],path:[6],solved:false,attempts:0,hints:0});

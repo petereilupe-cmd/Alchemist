@@ -39,7 +39,7 @@ const Gifts=(()=>{
   if(qty>0){s.materials[i]=(s.materials[i]||0)+qty;list.push(M[i].icon+" "+qty+" × "+M[i].name)}
   const gold=12+(g.count%4)*6;s.gold+=gold;amountLedger("income",gold);list.push("◈ "+gold+" Gold");
   // Jedes dritte Geschenk (und das erste) enthält eine Rezeptrolle, solange es passende gibt.
-  const pool=recipePool();if((p.trust||g.count>=3)&&g.count-(g.lastRecipe??-9)>=2&&pool.length){g.lastRecipe=g.count;const id=pool[0];s.campaign.scrolls.push(id);shop.ownMixes=(shop.ownMixes||[]).filter(x=>x!==id);list.push("▤ Neues Rezept: "+ITEMS[id].name)}
+  const pool=recipePool();if((p.trust||g.count>=3)&&g.count-(g.lastRecipe??-9)>=2&&pool.length){g.lastRecipe=g.count;const id=pool[0];s.campaign.scrolls.push(id);shop.ownMixes=(shop.ownMixes||[]).filter(x=>x!==id);list.push("❏ Neues Rezept: "+ITEMS[id].name)}
   Talk.say(p.name,p.src,"Im Geschenk war:",{list,actions:[{id:"close",label:"Danke!"}]});save();updateHUD();return list;
  }
  return {EVERY,fresh,normalize,sale,offer,accept};
