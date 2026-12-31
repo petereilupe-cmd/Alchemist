@@ -4,12 +4,16 @@ function chooseDayGoal(day,rep){
  const tier=Math.floor(rep/30),kind=["customers","product","revenue","perfect"][(day-1)%4],pool=BASE.filter(r=>r.id<40&&template(r.id)&&unlocked(r.a)&&unlocked(r.b));
  const item=(pool.length?pool[(day+Math.floor(rep/15))%pool.length]:baseRecipe(1)).id;
  const target=kind==="customers"?targetForDay(rep):kind==="product"?3+Math.min(9,tier):kind==="revenue"?Math.max(50+Math.floor(rep*4),Math.min(600,Math.round(((shop.dayHistory||[]).slice(-1)[0]?.revenue||0)*.6))):1+Math.min(4,Math.floor(rep/60));
+ // An Regen- und Gerüchtetagen wünscht sich das Dorf eine Wirkung statt einer Zahl. Nur, wenn du ein passendes Rezept hast.
+ const mood=typeof Folk!=="undefined"&&Folk.mood(day);
+ if(mood&&day>9&&pool.some(r=>mood.fits(r))){shop.dayTarget=2+Math.min(3,Math.floor(rep/40));shop.dayGoal={kind:"mood",item:pool.find(r=>mood.fits(r)).id,gold:30+6*tier,rp:4+tier};shop.dayProductSales=Array(ITEMS.length).fill(0);return}
  shop.dayTarget=target;shop.dayGoal={kind,item,gold:24+6*tier,rp:3+tier};shop.dayProductSales=Array(ITEMS.length).fill(0);
 }
 function goalInfo(){
  const g=shop.dayGoal||{kind:"customers"},target=Math.max(1,shop.dayTarget),perfect=g.kind==="perfect",failed=perfect&&shop.dayLost>0;
- const label=g.kind==="product"?ITEMS[g.item].name+" verkaufen":g.kind==="revenue"?"Gold Ladenumsatz":perfect?"Keine Bestellung verlieren":"Kunden heute bedienen";
- const progress=g.kind==="product"?(shop.dayProductSales[g.item]||0):g.kind==="revenue"?shop.dayRevenue:failed?0:shop.daySales;
+ const mood=g.kind==="mood"?Folk.mood():null;
+ const label=g.kind==="mood"?(mood?.trait?"Elixiere, die "+({klärt:"klären",wärmt:"wärmen",beruhigt:"beruhigen",kühlt:"kühlen",stärkt:"stärken"}[mood.trait]||"helfen"):"Etwas Warmes oder Beruhigendes"):g.kind==="product"?ITEMS[g.item].name+" verkaufen":g.kind==="revenue"?"Gold Ladenumsatz":perfect?"Keine Bestellung verlieren":"Kunden heute bedienen";
+ const progress=g.kind==="mood"?ITEMS.reduce((sum,r)=>sum+(mood?.fits(r)?shop.dayProductSales[r.id]||0:0),0):g.kind==="product"?(shop.dayProductSales[g.item]||0):g.kind==="revenue"?shop.dayRevenue:failed?0:shop.daySales;
  const bonus={gold:g.gold??target*12,rp:g.rp??target+1};
  return {label,progress,target,perfect,failed,bonus,met:!failed&&progress>=target};
 }

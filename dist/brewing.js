@@ -75,7 +75,7 @@ function wholesaleQuote(id,q){let r=ITEMS[id],sold=wholesaleSold(id),gold=0;for(
 // Eine Regel für die Uhr: Geschichte, Pause, Einführung und Abend halten sie immer an; draußen steht sie nur im Modus „Ruhig“.
 const dayRuns=()=>!guidedPractice()&&!introActive()&&!shop.evening&&!storyPause()&&!estate().paused&&!(world?.inCourtyard&&quietTraffic());
 const clockStopped=()=>!dayRuns()||document.hidden;
-const timeRules=()=>({quiet:"Ruhig: Kunden warten unbegrenzt. Draußen steht auch die Ladenuhr.",normal:"Normal: Draußen läuft die Ladenuhr weiter, aber niemand verliert die Geduld.",busy:"Geschäftig: wie Normal, ab Tag 3 mit 25 % kürzerer Geduld."})[estate().traffic]+" In Geschichten, im Wald und in der Ladenpause steht immer alles still.";
+const timeRules=()=>({quiet:"Ruhig: Kunden warten unbegrenzt. Draußen steht auch die Ladenuhr.",normal:"Normal: Draußen läuft die Ladenuhr weiter, aber niemand verliert die Geduld.",busy:"Geschäftig: wie Normal, ab Tag 3 mit 25 % kürzerer Geduld."})[estate().traffic]+" In Geschichten, im Wald, im Skilltree und in der Ladenpause steht immer alles still.";
 const patienceRules=()=>{const p=PATIENCE,sec=v=>v/1000;return "An Tag 1–"+PATIENCE_GRACE+" warten alle "+sec(p.grace)+" s, ohne Rufverlust. Danach: Eilige "+sec(p.urgent)+" s, die meisten "+sec(p.regular)+"–"+sec(p.stockup)+" s, Geduldige "+sec(p.patient)+" s, Stammkunden und Großbestellungen "+sec(p.large)+" s. Verlorene Bestellung: −1 Ruf, bei Geschäftig −2."};
 const pausedProductionLimit=key=>key==="brew"?30+3*Math.max(0,maxBatch()-3):12+3*Math.max(0,refineMax()-1);
 const productionLeft=key=>Math.max(0,pausedProductionLimit(key)-(dailyLimits()[key==="brew"?"pausedBrew":"pausedRefine"]||0));

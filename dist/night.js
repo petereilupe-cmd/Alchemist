@@ -152,7 +152,24 @@ const ring=[...Array(10).keys()].map(i=>[x+Math.cos(i*Math.PI/5)*165,y+Math.sin(
   c.fillStyle="#eeeaf8";rows.forEach((r,i)=>c.fillText(r,x,y+24+i*23));
  }
  // Gegenstände am Boden: vor den Figuren zeichnen
+// Der Laden hinter der Tür: gleich eingerichtet, aber bewohnt von etwas anderem.
+ function otherShop(c,t){
+  c.save();
+  // Im Kessel liegt kein Sud, sondern ein Nachthimmel.
+  const kx=776,ky=172;c.fillStyle="#070b1c";c.beginPath();c.ellipse(kx,ky,56,19,0,0,Math.PI*2);c.fill();
+  for(let i=0;i<16;i++){const a=i*2.4+t/9000,r=(i%5+1)/5.6;c.fillStyle="rgba(225,232,255,"+(.45+.5*Math.sin(t/500+i*1.7))+")";c.fillRect(kx+Math.cos(a)*52*r,ky+Math.sin(a)*16*r,2.5,2.5)}
+  // Drei Kunden stehen still und warten. Keiner atmet.
+  for(const [x,y,h] of [[1190,640,1],[1290,690,1.06],[1100,745,.94]]){c.save();c.translate(x,y);c.scale(h,h);c.fillStyle="#0006";c.beginPath();c.ellipse(0,2,30,8,0,0,Math.PI*2);c.fill();c.fillStyle="#141021e8";c.beginPath();c.ellipse(0,-92,16,18,0,0,Math.PI*2);c.fill();c.beginPath();c.moveTo(-15,-76);c.quadraticCurveTo(-32,-30,-24,0);c.lineTo(24,0);c.quadraticCurveTo(32,-30,15,-76);c.fill();c.restore()}
+  const tag=(x,y,text)=>{c.font="600 20px AlchText,sans-serif";c.textAlign="center";const w=c.measureText(text).width+22;c.fillStyle="#1b1830e8";c.fillRect(x-w/2,y-20,w,29);c.strokeStyle="#7f78b8";c.lineWidth=1.5;c.strokeRect(x-w/2,y-20,w,29);c.save();c.translate(x,0);c.scale(-1,1);c.fillStyle="#cfc8f0";c.fillText(text,0,y+1);c.restore()};
+  tag(1190,505,"Lebenslicht ×44");
+  // Nasse Abdrücke führen von der Tür zur Theke. Zurück führt keiner.
+  c.fillStyle="#0a0f1c88";for(let i=0;i<9;i++){c.beginPath();c.ellipse(760+(i%2?13:-13),905-i*34,7,12,0,0,Math.PI*2);c.fill()}
+  // Ein Name am Türrahmen, spiegelverkehrt.
+  c.save();c.translate(632,905);c.scale(-1,1);c.rotate(-.06);c.fillStyle="#d8d2f2";c.font="italic 600 18px AlchTitel,serif";c.textAlign="center";c.fillText("Mira",0,0);c.restore();
+  c.restore();
+ }
  function ground(c,t,shop,area){
+  if(area==="mirror")otherShop(c,t);
   if(!shop.night||!started(shop))return;
   if(area==="ruins"){Puzzles.wall(c,450,712);Puzzles.chalk(c,450,712,ending(shop)&&state(shop).choices.dawn==="stay"?45:44)}
   for(const id of Object.keys(stations))if(id!=="nightCircle"&&stations[id].area===area&&visible(shop,id))prop(c,id,t);

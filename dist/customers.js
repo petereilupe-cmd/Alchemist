@@ -66,7 +66,7 @@ function spawnCustomer(){
   if(!pool.length)pool=[1];
   if(stocked.length&&Math.random()<.82){let choices=stocked.slice(0,Math.max(1,Math.min(4,stocked.length)));id=choices[Math.floor(Math.random()*choices.length)].id}
   else{let unreserved=pool.filter(i=>demand[i]===0);if(unreserved.length)pool=unreserved;id=pool[Math.floor(Math.random()*pool.length)]}
-  if(shop.dayGoal.kind==="product"&&!shop.dayRewarded&&!(shop.dayProductSales[shop.dayGoal.item]>=shop.dayTarget)&&!demand[shop.dayGoal.item])id=shop.dayGoal.item;
+  if((shop.dayGoal.kind==="product"||shop.dayGoal.kind==="mood")&&!shop.dayRewarded&&!(shop.dayProductSales[shop.dayGoal.item]>=shop.dayTarget)&&!demand[shop.dayGoal.item])id=shop.dayGoal.item;
   qty=Enterprise.orderQty(shop,maxBatch(),!isBase(id),refineMax(),supply(ITEMS[id]));
  }
  let regular=null;

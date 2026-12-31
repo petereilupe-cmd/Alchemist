@@ -1,18 +1,15 @@
 # Offene Punkte und Fahrplan
 
-## Bekannte Schwächen
-- Kundensätze wiederholen sich; die Figuren haben noch keine eigene Sprechweise.
-- Regen ist dezent; Tageszeiten ändern nur das Licht.
-- Der zweite Laden ist eine gespiegelte Ladengrafik, keine eigens gemalte Karte.
-- Die Waldstationen nutzen einfache gezeichnete Requisiten.
-- Auf schmalen Bildschirmen sind Ausgangsknöpfe am Rand teils abgeschnitten.
+## Bekannte Grenzen
+- Der Laden hinter der Tür nutzt die gespiegelte Ladengrafik mit eigenen Einzelheiten, keine eigens gemalte Karte.
+- Runensteine, Mauer und Andenken sind einfache Pixelbilder. Schönere Fassungen lassen sich unter gleichem Namen in `dist/assets/` austauschen.
+- Der alte Übungsmodus (`TRAINING_MODE`) ist fest abgeschaltet, sein Code läuft aber noch mit. Das Entfernen berührt fast jede Datei und ändert am Spiel nichts.
+- `style.css` enthält Schichten aus vielen Versionen.
 
-## Nächste Etappen (nach Wirkung)
-1. Stammkunden mit Namen, eigener Sprechweise, Beziehung und kleinen Aufträgen, die auf deine Entscheidungen reagieren.
-2. Alchemie vertiefen: Reinheit, Nebenprodukte.
-3. Haupthandlung mit den Waldgeschichten verbinden.
-4. Eigene Grafiken für neue Orte, Pflanzen-Animationen.
-5. 30-Tage-Lauf mit Geschenken, danach Wirtschaft nachstellen.
+## Nächste Schritte nach Nutzen
+1. Ein besonderer Missionstag aus der Spielvision: Jemand ist krank, die seltene Zutat wächst im Wald, das einmalige Rezept braust du selbst. Dorian und Ilvi bieten sich als Auslöser an.
+2. Weitere Stammkunden nach demselben Schema (`PEOPLE` in folk.js).
+3. Eigene Grafik für den Laden hinter der Tür.
 
-## Wiedereinstieg
-`node build.cjs && node tests/game-qa.cjs && node tests/campaign-qa.cjs`. Skripte liegen einzeln in `dist/` (Geschichte: night*.js, Blasen/Geschenke: talk.js, Stimmung: ambience.js). Nach Änderungen immer neu bauen.
+## Bewusst offen
+Gilden, Kämpfe und das Ende der Geschichte entscheidet der Autor.

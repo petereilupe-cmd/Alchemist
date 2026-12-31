@@ -14,9 +14,9 @@
   <button type="button" data-mobile-page="orders"><i aria-hidden="true">▤</i><span>Aufträge</span></button>
   <button type="button" data-mobile-page="bag" data-ui="bag"><i aria-hidden="true">▧</i><span>Rucksack</span></button>
   <button type="button" data-mobile-page="codex" data-ui="codex"><i aria-hidden="true">❏</i><span>Kodex</span></button>
-  <button type="button" data-mobile-page="places"><i aria-hidden="true">◫</i><span>Karte</span></button>
+  <button type="button" data-mobile-page="places"><i aria-hidden="true">◫</i><span>Orte</span></button>
  </nav>
- <section id="mobilePlaces" class="mobile-only places-sheet" aria-label="Karte und Stationen" hidden><div class="places-head"><div><span class="eyebrow">KARTE</span><h2 id="mobilePlaceTitle">Dein Laden</h2></div><button id="mobilePlacesClose" type="button" class="icon-button" aria-label="Karte schließen">×</button></div><div class="places-scroll"><h3>Stationen hier</h3><div id="mobileStationMount"></div><h3>Andere Orte</h3><div class="places-routes"><button class="flat" data-ui="go:return">⌂ Laden</button><button class="flat" data-ui="go:greenhouse">🌱 Gewächshaus</button><button class="flat" data-ui="go:village">⌂ Dorf</button><button class="flat" data-ui="go:annex">▣ Lagerhaus</button><button class="flat" data-ui="go:forest" data-story-forest hidden>❧ Wald</button><button class="flat" data-ui="staff">♟ Personal</button><button class="flat remote-research" data-ui="go:research">⚙ Ausbau im Laden</button></div></div></section>`);
+ <section id="mobilePlaces" class="mobile-only places-sheet" aria-label="Orte und Stationen" hidden><div class="places-head"><div><span class="eyebrow">ORTE</span><h2 id="mobilePlaceTitle">Dein Laden</h2></div><button id="mobilePlacesClose" type="button" class="icon-button" aria-label="Orte schließen">×</button></div><div class="places-scroll"><h3>Stationen hier</h3><div id="mobileStationMount"></div><h3>Andere Orte</h3><div class="places-routes"><button class="flat" data-ui="go:return">⌂ Laden</button><button class="flat" data-ui="go:greenhouse">🌱 Gewächshaus</button><button class="flat" data-ui="go:village">⌂ Dorf</button><button class="flat" data-ui="go:annex">▣ Lagerhaus</button><button class="flat" data-ui="go:forest" data-story-forest hidden>❧ Wald</button><button class="flat" data-ui="staff">♟ Personal</button><button class="flat remote-research" data-ui="go:research">⚙ Ausbau im Laden</button></div></div></section>`);
  hud.insertAdjacentHTML("afterbegin",`<div id="mobileOverviewHead" class="mobile-only mobile-overview-head">
   <div><span class="eyebrow">ALCHEMIST</span><h2>Ladenübersicht</h2></div><div class="sheet-actions"><button id="mobileOverviewSize" class="icon-button sheet-size" type="button" aria-expanded="false" aria-label="Ladenübersicht vergrößern" title="Ladenübersicht vergrößern">▴</button><button id="mobileOverviewClose" type="button" class="icon-button" aria-label="Ladenübersicht schließen">×</button></div>
  </div><div id="mobileOverviewTabs" class="mobile-only mobile-overview-tabs" aria-label="Ladenübersicht filtern">
@@ -116,7 +116,7 @@
   if(id==="refine")return exact("collect:refine")||exact("go:research")||enabledFirst(starts("refine:").filter(b=>!b.disabled));
   if(id==="counter"||id==="customer")return enabledFirst(starts("serve:").filter(b=>!b.disabled))||(id==="customer"?one(starts("serve:")):null);
   if(id==="guild")return one(starts("sell:"));
-  if(id==="research")return content.querySelector('[data-research-state="ready"] button[data-ui]')||(guidedPractice()?exact("buy:satchel"):null);
+  if(id==="research")return guidedPractice()?exact("buy:satchel"):null;
   if(id==="visitor")return one(starts("claimvisitor:"));
   if(id==="mailbox")return one(starts("ship:").filter(b=>!b.disabled));
   if(id==="contracts")return content.querySelector('[data-ui="go:mailbox"]');

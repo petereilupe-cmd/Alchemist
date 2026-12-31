@@ -1,4 +1,10 @@
-# BALANCE – 0.24.0
+# BALANCE
+
+## Stand 0.37.0
+Grundpreise, Löhne, Rufgrenzen und Preise im Skilltree sind gegenüber 0.36.0 unverändert. Dazugekommen: Tageslaune (passende Elixiere bringen etwas mehr), Yaras Brotkorb (+10 s Geduld), Tareks Kontakt (+10 % auf Fernaufträge). Die frühe Lichtseide bringt in zehn Tagen weniger als das Doppelte; ein Eingriff war nicht nötig. Zahlen: SIMULATION.md.
+
+---
+# Ältere Angaben ab 0.24.0
 
 0.24.0 ergänzt die Waldgeschichten; bisherige Preise, Löhne, Rufgrenzen und Ausbauten bleiben unverändert. Alle vier Basissimulationen sind bytegleich zum vorherigen Stand.
 

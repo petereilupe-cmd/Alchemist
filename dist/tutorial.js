@@ -22,7 +22,7 @@ const LESSONS=[
  {title:"Das Elixier abholen",station:"brew",action:"Zum Kessel",intro:"Der Kessel arbeitet eigenständig. Warte, bis er fertig ist, und hole anschließend das Ergebnis ab."},
  {title:"Mit der Ware zur Theke",station:"counter",action:"Zur Theke",intro:"Du verkaufst direkt aus dem Rucksack. Geh zur Theke. Die Auslage schafft später Platz, und deine Helfer verkaufen daraus."},
  {title:"Den ersten Kunden bedienen",station:"counter",action:"Zur Theke",intro:"Lina wartet vor der Theke auf ihr Lebenslicht. Geh zur Verkaufstheke und bediene sie von der Arbeitsseite. Alternativ kannst du Lina direkt anklicken."},
- {title:"Das Labor ausbauen",station:"research",action:"Zum Ausbau",intro:"Benutze dein Gold für bessere Ausrüstung. Kaufe den Sammelkorb am Ausbaupult."}
+ {title:"Der Skilltree",station:"research",action:"Zum Skilltree",intro:"Benutze dein Gold für bessere Ausrüstung. Kaufe den Sammelkorb im Skilltree."}
 ];
 let lastGuide="";
 function tutorialStage(){return TRAINING_MODE?Math.max(0,Math.min(LESSONS.length,s.tutorial?.step||0)):null}
@@ -140,7 +140,7 @@ function normalGuideDetail(){
   g.text=drawer==="counter"||drawer==="customer"?(q?"Sobald "+q.name+" angekommen ist, tippe auf „Bedienen“. Du erhältst Gold, Forschung und Ladenruf.":"Warte kurz, bis ein neuer Kunde hereinkommt."):"Geh mit deinem Lebenslicht zur Theke. Du verkaufst direkt aus dem Rucksack. Die Schilder zeigen, was jeder möchte.";
   g.focus=q&&["counter","customer"].includes(drawer)?"serve:"+q.uid:null;
  }
- if(stage===5)g.text=drawer==="research"?"Kaufe den verstärkten Sammelkorb. Er kostet "+cost(upgrades.find(u=>u.id==="satchel")).gold+" Gold und verbessert deine Ernte dauerhaft.":"Investiere in den Sammelkorb. Am Ausbaupult findest du weitere Upgrades, die durch Ruf und Forschung verfügbar werden.";
+ if(stage===5)g.text=drawer==="research"?"Kaufe den verstärkten Sammelkorb. Er kostet "+cost(upgrades.find(u=>u.id==="satchel")).gold+" Gold und verbessert deine Ernte dauerhaft.":"Investiere in den Sammelkorb. Im Skilltree findest du weitere Upgrades, die durch Ruf und Forschung verfügbar werden.";
  if(!TRAINING_MODE&&stage===5&&!shop.reserveDone){
   if(avail(1)>=3)shop.reserveDone=true;
   else{const low=[0,1].filter(i=>(s.materials[i]||0)<2);
@@ -168,7 +168,7 @@ function tipCatalog(){
   tip("village",true,"Das Dorf ist geöffnet","Verlasse den Hof über den Weg zum Dorf. Dort gibt es frische Rohstoffe, kleine Aufträge ohne Frist und einen Baumeister. Deine Kunden warten geduldig, bis du zurück bist.","go:village","Ins Dorf gehen",["market","villageBoard","builder"],"village"),
   tip("annex-unlock",shop.rep>=8&&!villageState().annex,"Platz für deine Vorräte","Der Baumeister im Dorf kann dir ab 8 Ladenruf ein Lagerhaus errichten. Besuche ihn am Abend, um den Bau zu beauftragen.","go:builder","Zum Baumeister",["builder","annex"],"builder","buildannex"),
   tip("annex-built",villageState().annex>0,"Dein eigenes Lagerhaus","Gehe zum Lagerhaus im Hof. Lagere am Vorratsregal Elixiere ein, die deine Helfer nicht verkaufen sollen. Hole sie bei Bedarf zurück in den Rucksack.","go:annex","Zum Lagerhaus",["reserve"],"annex"),
-  tip("refinery-buy",shop.rep>=5&&!sl("refinery"),"Veredelung freigeschaltet","Ab 5 Ladenruf kannst du die Veredelungswerkstatt am Ausbaupult kaufen. Sie kombiniert fertige Elixiere statt Rohstoffe. Beim Kauf erhältst du Auroradestillat; weitere Meisterrezepte schenken Reisende.","go:research","Werkstatt kaufen",["research","refine"],"research","shopbuy:refinery"),
+  tip("refinery-buy",shop.rep>=5&&!sl("refinery"),"Veredelung freigeschaltet","Ab 5 Ladenruf kannst du die Veredelungswerkstatt im Skilltree kaufen. Sie kombiniert fertige Elixiere statt Rohstoffe. Beim Kauf erhältst du Auroradestillat; weitere Meisterrezepte schenken Reisende.","go:research","Werkstatt kaufen",["research","refine"],"research","shopbuy:refinery"),
   tip("refinery",!!sl("refinery"),"Meisterelixiere veredeln","An der Veredelung wählst du ein freigeschaltetes Meisterrezept. Die zwei Grundelixiere müssen im Rucksack sein (nicht in der Auslage). Braue fehlende Zutaten am Kessel, starte das Rezept und hole das fertige Meisterelixier ab.","go:refine","Zur Veredelung",["refine"],"refine"),
   tip("batch",!!sl("batch"),"Mehrere Chargen brauen","Am Kessel kannst du jetzt bis zu fünf Chargen auf einmal auswählen. Das verbraucht mehr Rohstoffe, spart aber Zeit.","go:brew","Zum Kessel",["brew"],"brew"),
   tip("restocker",!!sl("restocker"),"Dein Regalgehilfe","Der Regalgehilfe räumt Elixiere automatisch für wartende Kunden ein. Du musst sie nur brauen. Sichere benötigte Lieferware im Paket am Briefkasten.","go:shelf","Zur Auslage",["shelf"],"shelf"),

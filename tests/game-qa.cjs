@@ -292,7 +292,7 @@ test("normal saves automatically start the guided tutorial, resume on reload, an
  advance(6000);at("brew");processAction("collect:brew");assert.equal(s.onboarding.step,3);assert.equal(bag(1),2);
  at("shelf");processAction("stockall");assert.equal(s.onboarding.step,4);
  for(let i=0;i<240;i++){advance(50);world.loop(performance.now())}at("counter");assert(serve(shop.queue[0].uid));assert.equal(s.onboarding.step,5);
- at("research");processAction("buy:satchel");assert.equal(s.onboarding.step,6);assert(!introActive());assert.equal(shop.served,1);assert.equal(level("satchel"),1);assert.equal(activeTip().id,"intro-done");dismissGuide();assert(s.onboarding.seen.includes("intro-done"));assert.equal(activeTip(),null);advance(1000);tick();assert(shop.dayElapsed>0);save();`);
+ at("research");processAction("buy:satchel");assert.equal(s.onboarding.step,6);assert(!introActive());assert.equal(shop.served,1);assert.equal(level("satchel"),1);assert.equal(activeTip().id,"intro-done");dismissGuide();assert(s.onboarding.seen.includes("intro-done"));assert.equal(activeTip(),null);advance(1000);tick();assert.equal(shop.dayElapsed,0,"Der Skilltree hält die Zeit an");closeDrawer();advance(1000);tick();assert(shop.dayElapsed>0);save();`);
  createGame({local}).run(`assert(!introActive());assert.equal(s.onboarding.step,6);assert.equal(shop.served,1);assert(s.onboarding.seen.includes("intro-done"));assert.equal(activeTip(),null);shop.evening=true;assert.equal(activeTip().id,"evening")`);
 });
 test("skipping and resuming does not reset anything; unlocked tips are acknowledged once",()=>{
@@ -465,7 +465,7 @@ eachGame('Stage 2 research includes every upgrade once, affordable first, 3 goal
  assert.equal(all.length,upgrades.length+STORE_UP.length);
  assert.equal(new Set(all.map(x=>x.action)).size,all.length);assert.equal(r.next.length,3);assert(r.ready.some(x=>x.u.id==="satchel"));
  for(const x of all){assert.equal(x.ready,!x.full&&x.eligible&&s.gold>=x.c.gold&&s.rp>=x.c.rp);if(!x.full){const h=researchCard(x);assert(h.includes(n(x.c.gold)+" ◈ + "+n(x.c.rp)+" ⌬"),x.u.id);assert.equal(h.includes("disabled"),!x.ready)}}
- const h=researchHTML();assert(h.indexOf('data-research-id="satchel"')<h.indexOf("Deine nächsten Ziele"));assert(h.indexOf("Deine nächsten Ziele")<h.indexOf('id="researchMore"'));assert(!h.includes('id="researchMore" open'));
+ const h=researchHTML();assert(h.includes('data-research-id="satchel"'));for(const x of all)assert.equal(h.split('data-skill="'+x.u.id+'"').length,2,x.u.id);assert.equal(h.split('data-skill="').length-1,all.length+1);assert(h.indexOf('data-research-id="satchel"')<h.indexOf("Jetzt möglich"));
  openDrawer("research");Object.assign(world.player,STATIONS.find(z=>z.id==="research"));processAction("buy:satchel");assert.equal(level("satchel"),1);s.gold=10000;s.rp=500;shop.rep=6;r=researchEntries();assert(r.ready.some(x=>x.u.id==="refinery"));assert(r.ready.some(x=>x.u.id==="lens"));assert.equal(r.next.length,3);
 `);
 test('Stage 2 markup exposes fixed desktop navigation and a single scroll body plus footer',()=>{
@@ -1158,5 +1158,21 @@ test("0.37 alter Spielstand ohne neue Felder lädt vollständig",()=>{
  const local={};createGame({local}).run(`s.onboarding.step=INTRO_COUNT;shop.day=7;shop.rep=33;shop.milestones=MILESTONES.map(m=>m.id);s.gold=777;delete shop.folk;save()`);
  createGame({local}).run(`assert.equal(shop.rep,33);assert.equal(s.gold,777);assert.equal(shop.folk.keep.length,0);assert.equal(Folk.normalize({who:{x:1},keep:["evil"],event:5}).keep.length,0)`);
 });
+eachGame("0.37 Skilltree: jeder Knoten einmal, Linien passen zu den echten Bedingungen, Auswahl und Kauf",`
+ s.onboarding.step=INTRO_COUNT;shop.milestones=MILESTONES.map(m=>m.id);const all=[...upgrades,...STORE_UP];
+ for(const u of all){assert(Skilltree.PLACE[u.id],u.id);for(const p of u.requires||(u.req?[u.req]:[])){assert(Skilltree.PLACE[p],p);assert(Skilltree.PLACE[p][1]<Skilltree.PLACE[u.id][1],u.id+" wächst über "+p)}}
+ assert.equal(Object.keys(Skilltree.PLACE).length,all.length+1);
+ const spots=Object.values(Skilltree.PLACE).map(p=>p[0]+"/"+p[1]);assert.equal(new Set(spots).size,spots.length);
+ Object.assign(world.player,STATIONS.find(z=>z.id==="research"));s.gold=5000;s.rp=500;shop.rep=3;openDrawer("research");
+ assert(storyPause());processAction("skill:lens");assert($("drawerBody").innerHTML.includes('data-research-id="lens"'));processAction("buy:lens");assert.equal(level("lens"),1);
+ processAction("skill:gibtesnicht");assert($("drawerBody").innerHTML.includes('data-research-id="lens"'));
+ processAction("skill:academy");const g=s.gold;processAction("shopbuy:academy");assert.equal(s.gold,g);assert.equal(sl("academy"),0);closeDrawer();assert(!storyPause());
+`);
+test("0.37 Englisch: kein Text bleibt halb deutsch",()=>{const {missing}=require('./lang-audit.cjs');const known=["Klingt grauenhaft. Du stirbst hier vor Langeweile, und ich muss zusehen.","Wenn wir sterben, sage ich, es war deine Idee."];assert.deepEqual([...missing.keys()].filter(k=>!known.includes(k)),[])});
+eachGame("0.37 Tagesziel nach Wetter und Gerücht: zählt nur Passendes, bleibt erreichbar",`
+ s.onboarding.step=INTRO_COUNT;shop.day=13;s.campaign.scrolls.push(1);chooseDayGoal(13,20);assert.equal(shop.dayGoal.kind,"mood");const m=Folk.mood();let g=goalInfo();assert(g.label.includes("Beruhigendes"));assert.equal(g.progress,0);
+ shop.dayProductSales[1]=g.target;assert(m.fits(ITEMS[1]));assert(goalInfo().met);const no=ITEMS.find(r=>!m.fits(r));shop.dayProductSales[1]=0;shop.dayProductSales[no.id]=9;assert(!goalInfo().met);
+ shop.day=14;chooseDayGoal(14,20);assert.notEqual(shop.dayGoal.kind,"mood");
+`);
 console.log(`\n${results.filter(x=>x[1]).length}/${results.length} QA scenarios passed.`);
 if(results.some(x=>!x[1]))process.exitCode=1;

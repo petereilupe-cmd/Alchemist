@@ -7,7 +7,7 @@ const STATIONS=[
  {id:"brew",name:"Kessel",icon:"⚗",x:762,y:355,lx:762,ly:235,desc:"Alchemistische Experimente durchführen"},
  {id:"shelf",name:"Auslage",icon:"▥",x:1110,y:350,lx:1113,ly:250,desc:"Elixiere ins Verkaufsregal einräumen"},
  {id:"guild",name:"Großhandel",icon:"▣",x:1235,y:350,lx:1379,ly:238,desc:"Überschüssige Elixiere verkaufen"},
- {id:"research",name:"Ausbau",icon:"⚙",x:1239,y:495,lx:1391,ly:476,desc:"Technologien und Ladenausbau"},
+ {id:"research",name:"Skilltree",icon:"✦",x:1239,y:495,lx:1391,ly:476,desc:"Alle Verbesserungen für Labor und Laden"},
  {id:"refine",name:"Veredelung",icon:"⚱",x:310,y:470,lx:153,ly:510,desc:"Meisterelixiere herstellen"},
  {id:"counter",name:"Theke",icon:"◈",x:590,y:412,lx:767,ly:548,desc:"Kunden bedienen und Gold verdienen"},
  {id:"gate",name:"Zum Hof",icon:"↟",x:768,y:930,lx:768,ly:900,desc:"Zum Vorhof hinausgehen"}
@@ -126,7 +126,7 @@ function cameraFrame(w,h,player,zoom=1,overview=false,top=0,bottom=h){
  const sw=WORLD_W*scale,sh=WORLD_H*scale,centerY=top+usable/2;
  return {scale,x:sw>w?clamp(w/2-player.x*scale,w-sw,0):(w-sw)/2,y:sh>h?clamp(centerY-player.y*scale,h-sh,0):overview?top+(usable-sh)/2:(h-sh)/2};
 }
-const CAMERA_SHORT={herbs:"Rohstoffe",brew:"Kessel",shelf:"Auslage",guild:"Handel",research:"Ausbau",refine:"Veredeln",counter:"Theke",gate:"Hof",return:"Laden",mailbox:"Post",greenhouse:"Garten",annex:"Lager",village:"Dorf",visitor:"Besucher",gardenExit:"Hof",villageExit:"Hof",annexExit:"Hof",market:"Markt",villageBoard:"Brett",builder:"Baumeister",reserve:"Regal",annexBuild:"Ausbau",plot0:"Beet 1",plot1:"Beet 2",plot2:"Beet 3",plot3:"Beet 4"};
+const CAMERA_SHORT={herbs:"Rohstoffe",brew:"Kessel",shelf:"Auslage",guild:"Handel",research:"Skilltree",refine:"Veredeln",counter:"Theke",gate:"Hof",return:"Laden",mailbox:"Post",greenhouse:"Garten",annex:"Lager",village:"Dorf",visitor:"Besucher",gardenExit:"Hof",villageExit:"Hof",annexExit:"Hof",market:"Markt",villageBoard:"Brett",builder:"Baumeister",reserve:"Regal",annexBuild:"Ausbau",plot0:"Beet 1",plot1:"Beet 2",plot2:"Beet 3",plot3:"Beet 4"};
 function packCameraRail(entries,top,bottom,gap=48){
  if(!entries.length)return [];
  const order=entries.slice().sort((a,b)=>a.y-b.y),spacing=Math.min(gap,Math.max(1,(bottom-top)/(Math.max(1,order.length-1))));

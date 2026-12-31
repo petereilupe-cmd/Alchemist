@@ -2,6 +2,7 @@
 // Aktionen, Spieltakt und Start.
 function returnToShop(){closeDrawer();if(world?.inCourtyard)return world.goto("return");return true}
 function processAction(a){if(a==="reloadSave"){location.reload?.();return}if(!checkSaveAuthority())return;const [type,v,extra]=a.split(":"),id=Number(v);if(PURCHASE_TYPES.has(type)&&purchaseLockActive())return;
+ if(type==="skill"){Skilltree.choose(v);return}
  if(type==="wishgive"){Folk.give(v,Number(extra));return}
  if(type==="foresthelp"){processForestHelp(v);return}
  if(type.startsWith("night")){processNightAction(type,v);return}

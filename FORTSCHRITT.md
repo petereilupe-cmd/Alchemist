@@ -40,3 +40,51 @@ Sicherung des Ausgangsstands: Git-Zweig `sicherung-0.36.0`.
 ## Entscheidungen
 - Versionsnummer 0.37.0. Alte Spielstände werden weiter gelesen.
 - `game.js` wird nur an Schnittkanten geteilt (gleiche Reihenfolge), damit sich nichts verändert.
+
+## Stand jedes Punkts in 0.37.0
+„geprüft“ heißt: automatische Prüfung **und** im Browser angesehen, sofern nichts anderes dasteht.
+
+| Punkt | Stand | Was sich geändert hat |
+|---|---|---|
+| F1 Kodex | geprüft | Auch „Es fehlt 1 …“, Studien und Fehlversuche nennen keine eigene Mischung mehr |
+| F2 Zeit in Geschichten | geprüft | Uhr, Geduld, neue Kunden, Personal stehen |
+| F3 Nacht auf der Lichtung | geprüft | Kapitel 1 ist jetzt wirklich dunkel |
+| F4 Rätselbilder | geprüft | Steine, Becken, Altar, Lichtstrahlen, Steinkreis |
+| F5 Zeitregeln | geprüft | Eine Regel, eine Textquelle |
+| F6 Geduld | geprüft | Eine Tabelle für Verhalten und Anzeige |
+| F7 Ausbau-Menü | geprüft | Neuer Stand sofort; Kaufknöpfe ruhen eine Sekunde |
+| F8 Hinweise Steinkreis | geprüft | Offen bleibt offen, zu bleibt zu |
+| F9 Einräumen | geprüft | Tutorial führt mit der Ware direkt zur Theke |
+| F10 bis F12, F14, F15 | geprüft | schon in 0.35/0.36 behoben, nachgeprüft; Dorfbewohner haben jetzt eigene, wechselnde Sätze |
+| F13 Handy quer | geprüft | drei Zutaten ohne Scrollen sichtbar |
+| F16 Störungen | geprüft | Meldungen warten, bis die Szene vorbei ist |
+| P3 | geprüft | 44 Striche an der Mauer, „Orte“ statt „Karte“, Bestellblase am Tablet vollständig, Startmenü-Bild |
+| 5.1 Aussehen | geprüft | Pixel-Symbole, zwei Schriften, eine Farbtafel, gleiche Schilder und Sprechblasen |
+| 5.2 Sprache | geprüft | Begriffe vereinheitlicht, Englisch vollständig (`tests/lang-audit.cjs`) |
+| 5.3 Regeln | geprüft | siehe F5, F6 |
+| 5.4 Programm | erledigt | game.js aufgeteilt, Bilder verkleinert, `online/`; `TRAINING_MODE` bleibt als abgeschalteter Altbestand (siehe ROADMAP) |
+| 7.1 Figuren | geprüft | Dorian, Yara, Tarek: je sechs Begegnungen, Entscheidung, Rolle mit Grund, Andenken; Kunden erinnern sich |
+| 7.2 Alchemie | geprüft | Wirkung je Zutat, Hinweise in Worten, Kessel und Klang je Resonanz, eigene Entdeckung gefeiert, nicht notiert |
+| 7.3 Wald | geprüft | Leuchtkäfer statt Direktknöpfe, Hilfe in drei Stufen, ruhiger Ausklang der Nacht |
+| 7.4 Kunden | geprüft | Anliegen statt Bestellung, drei Arten von Antwort, kleine Begebenheiten |
+| 7.5 Verbindung | geprüft | Funde, Glocke, Bild, Katze und Gerede tauchen im Laden und Dorf auf |
+| 7.6 Welt statt Menü | geprüft | Tagesziele nach Wetter und Gerücht ab Tag 10 |
+| 7.7 Fahrplan | geprüft | Regen deutlich, zweiter Laden mit eigenen Einzelheiten, neue Requisiten |
+| 7.8 Belebung | erledigt | Atmen, Dampf, Regen, Klang je Ort. **Klang nur im Programm geprüft, nicht gehört** |
+| 8 Balance | gerechnet | vier Läufe zu 30 Tagen; keine Preisänderung nötig |
+
+## Zusätzliche Wünsche während der Arbeit
+- **Skilltree:** geprüft. Ersetzt die Ausbau-Liste. Preise und Bedingungen unverändert, die Linien zeigen die echten Voraussetzungen.
+- **Bilder für ChatGPT:** Runenstein und Mauer liegen als PNG bei, mit Maßen und Text.
+
+## Abgleich mit der Spielvision (PDF, Stand 0.33.0)
+| Vision | Heute |
+|---|---|
+| Beziehungen, Geschenke mit Anlass | Stammkunden mit Geschichte; Rollen nur mit Grund |
+| Freies Mischen und offizielle Rezepte getrennt | eingehalten, mehrfach abgesichert |
+| Gold, Ruf, Forschung ermöglichen Fähigkeiten | Skilltree |
+| Missionstag: Anlass, Aufbruch, Hindernis, Entdeckung, Rückkehr, Folge | Laterne, Wurzeln, Herz folgen diesem Ablauf; Folgen sind im Laden sichtbar |
+| Jemand ist krank und braucht ein einmaliges Rezept | **noch nicht als eigene Mission**; nächster Schritt in ROADMAP |
+| Genug Zeit für Geschichte | Zeit steht im Wald in allen drei Tempi |
+| 30 gespielte Tage je Modus | **nicht gespielt**, nur gerechnet |
+| Gilden, Kämpfe, Ende | bewusst offen gelassen |
