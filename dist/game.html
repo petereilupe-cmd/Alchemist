@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><script src="lang.js"></script><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#151c16"><meta name="description" content="ALCHEMIST – From Matter to Mastery. Führe deinen eigenen Alchemistenladen."><title>ALCHEMIST — From Matter to Mastery</title><link rel="stylesheet" href="alchemist-0.36.0-style.css"><link rel="stylesheet" href="look.css"><link rel="icon" type="image/webp" href="assets/celebration-recipe.webp"></head>
+<body>
+<header class="top">
+  <div class="brand"><div class="emblem">✦</div><div><h1>ALCHEMIST</h1><p>FROM MATTER TO MASTERY</p><span class="game-version" aria-label="Version 0.36.0">v0.36.0</span></div></div>
+  <div class="currency"><div><span class="gold">◈</span><strong id="gold">100</strong><small>Gold</small></div><div><span class="violet">✧</span><strong id="rp">0</strong><small>Forschung</small></div><div><span class="green">♛</span><strong id="renown">0</strong><small>Ladenruf</small></div></div>
+  <a id="tutorialLink" class="tutorial-link" href="?tutorial=1">▶ Tutorial</a>
+  <button id="testModeButton" class="btn small" type="button" data-ui="testopen" hidden title="Testwerkzeuge öffnen" aria-label="TESTMODUS – Testwerkzeuge öffnen">TESTMODUS</button>
+  <button id="audioSettings" class="icon-button sound-toggle" title="Klangeinstellungen" aria-label="Klangeinstellungen">♫</button>
+  <button id="help" class="icon-button" title="Spielhilfe" aria-label="Spielhilfe">?</button>
+  <div class="desktop-only game-menu-wrap"><button id="gameMenuToggle" class="icon-button" type="button" aria-label="Spielmenü öffnen" aria-expanded="false" aria-controls="gameMenuPanel" title="Spielmenü">☰</button><div id="gameMenuPanel" class="hud-popover game-menu-panel" hidden><a class="flat" href="index.html?menu=1">Hauptmenü / Spielstände</a><button type="button" class="flat" id="desktopHelp">Spielhilfe</button><a class="flat" href="index.html?tutorial=1">Übungsladen</a><button type="button" class="flat" id="desktopFullscreen">Vollbild / Fenster</button><small id="desktopSlotLabel">Lokal gespeichert</small></div></div>
+  <div id="mobileNoticeRail" class="mobile-only">
+    <button id="mobileNoticeToggle" type="button" aria-expanded="false" aria-controls="mobileNoticePanel" aria-label="Meldungen anzeigen"><span aria-hidden="true">♢</span><span id="mobileNoticeText">Meldungen</span><b id="mobileNoticeCount" hidden></b><span aria-hidden="true">⌄</span></button>
+    <section id="mobileNoticePanel" class="mobile-notice-panel" aria-label="Letzte Meldungen" hidden><div class="notice-head"><strong>Letzte Meldungen</strong><button type="button" id="mobileNoticeClose" class="icon-button" aria-label="Meldungen schließen">×</button></div><ul id="mobileNoticeList"><li>Keine neuen Meldungen.</li></ul></section>
+  </div>
+</header>
+<nav class="desktop-nav" aria-label="Spielbereiche am PC">
+  <button data-ui="bag" class="flat" title="Rucksack · I">▧ Rucksack</button>
+  <button data-ui="codex" class="flat" title="Kodex · K">▤ Kodex</button>
+  <button id="desktopOverviewToggle" type="button" class="flat" aria-expanded="false" aria-controls="desktopOverview" title="Aufträge und Betrieb · J">◈ Aufträge</button>
+  <button data-ui="staff" class="flat">♟ Personal</button>
+  <button id="desktopTravelToggle" type="button" class="flat" aria-expanded="false" aria-controls="desktopTravel" title="Orte und Stationen · M">⌂ Orte</button>
+</nav>
+<main class="game">
+  <section id="tutorialBanner" class="tutorial-banner" hidden aria-label="Geführtes Tutorial">
+    <div class="tutorial-badge">✦</div><button id="mobileCoachToggle" class="mobile-only icon-button" type="button" aria-expanded="false" aria-controls="coachText coachSteps" aria-label="Tutorialhinweis vollständig lesen" title="Tutorialhinweis lesen">✦</button><div class="tutorial-copy"><div id="coachProgress" class="coach-progress"></div><h2 id="coachTitle">Willkommen im Tutorial</h2><p id="coachText"></p><div id="coachSteps" class="coach-steps"></div></div><div class="coach-buttons"><button id="coachAction" data-ui="coachgo" class="btn">Los geht’s</button><button id="coachDismiss" data-ui="coachdismiss" class="btn ghost" hidden>Überspringen</button></div>
+  </section>
+  <div class="gamebar"><div><h2 id="gameTitle">Dein Alchemistenladen</h2><span id="rank">Lehrling · Tag 1</span></div><div class="day-controls" id="dayControls"><button id="staffShortcut" class="day-clock staff-shortcut" data-ui="staff" aria-label="Personal und Kundenverkehr">♟ Personal</button><button id="pauseCustomers" data-ui="pauseCustomers" class="day-clock pause-customers" aria-label="Kundenverkehr pausieren" aria-pressed="false" hidden>Ⅱ Pause</button><button id="openStatus" class="open-status" data-ui="daybook">● Laden geöffnet</button><button class="day-clock" data-ui="daybook" aria-label="Tagesbuch"><span id="dayClock">4:00</span> · Tag <span id="dayNumber">1</span></button></div></div>
+<section id="celebration" class="celebration" aria-label="Fortschritt" hidden>
+ <img id="celebrationImage" alt="" width="90" height="90">
+ <div class="celebration-copy" role="status" aria-live="polite"><small id="celebrationKind"></small><strong id="celebrationTitle"></strong><p id="celebrationDetail"></p></div>
+ <button id="celebrationSkip" type="button" class="btn small ghost" aria-label="Fortschrittsmeldung schließen">Schließen</button>
+</section>
+  <div class="playarea">
+    <button id="desktopOrder" type="button" class="desktop-only urgent-order" aria-label="Aufträge ansehen" hidden></button>
+    <section id="desktopTravel" class="desktop-only hud-popover travel-popover" aria-label="Orte und Stationen" hidden><div class="popover-heading"><h3>Orte & Stationen</h3><button class="icon-button" id="desktopTravelClose" type="button" aria-label="Orte schließen">×</button></div><div id="desktopStationMount"></div><div class="travel-links"><button class="flat remote-research" data-ui="go:research">⚙ Ausbau im Laden</button><button class="flat" data-ui="go:greenhouse">🌱 Gewächshaus</button><button class="flat" data-ui="go:village">⌂ Dorf</button><button class="flat" data-ui="go:annex">▧ Lagerhaus</button><button class="flat" data-ui="go:forest" data-story-forest hidden>❧ Wald</button><button class="flat" data-ui="go:return">⌂ Zum Laden</button></div></section>
+    <div class="map-column">
+      <div id="resourceStrip" class="resource-strip" aria-label="Rohstoffvorrat"></div>
+      <div id="quickTask" class="mobile-task" aria-label="Nächster Auftrag"></div>
+      <div id="viewport" class="viewport" tabindex="0" aria-label="Alchemistenladen. Tippe auf Stationen und Kunden, oder benutze WASD und E.">
+        <button type="button" id="forestJournalButton" class="forest-journal-button" data-ui="storyjournal" hidden>❧ Fundjournal</button><div id="world" class="world"><img id="shopArt" class="map-art shop-art" src="assets/shop-stock-v21.webp" alt="Alchemistenlabor hinter einer zentralen Theke mit getrenntem Kundenbereich am Eingang" draggable="false" decoding="sync"><img id="courtyardArt" class="map-art yard-art" src="assets/courtyard.webp" alt="Steingepflasterter Vorhof mit Briefkasten und Eingang zum Alchemistenladen" draggable="false" decoding="async" hidden><img id="gardenArt" class="map-art garden-art" src="assets/greenhouse.webp" alt="Gewächshaus mit vier Pflanzbeeten und einem freien Mittelgang" draggable="false" decoding="async" hidden><img id="villageArt" class="map-art" src="assets/village.webp" alt="Mittelalterlicher Dorfplatz mit Marktständen und Werkstatt" draggable="false" decoding="async" hidden><img id="annexArt" class="map-art" src="assets/warehouse.webp" alt="Lagerhaus mit Holzkisten und Regalen" draggable="false" decoding="async" hidden><img id="forestArt" class="map-art" src="assets/forest-state-0.png" alt="Waldlichtung mit alter Quelle, Pilzen und Harzbaum" draggable="false" decoding="async" hidden><canvas id="scene" width="1536" height="1024"></canvas><div id="stations" class="stations"></div></div>
+        <div class="map-top"><span id="mapDay">☀ Tag 1</span><span id="customerCount">0 Kunden</span><button id="visitorAlert" type="button" class="visitor-alert" data-ui="go:visitor" hidden>Besucher im Hof</button><button id="earlyGoal" class="early-goal" data-ui="go:research" hidden></button></div>
+        <div class="near-hint" id="nearHint" aria-live="polite">Klicke auf den Kessel oder eine andere Station.</div>
+        <div id="cameraControls" class="camera-controls" aria-label="Kamera">
+          <button id="cameraOverview" type="button" class="camera-button" aria-label="Raumübersicht anzeigen" title="Ganzen Raum anzeigen" aria-pressed="false">▧</button>
+          <button id="cameraZoom" type="button" class="camera-button" aria-label="Kamera-Zoom ändern" title="Zoom 100 / 130 Prozent">100%</button>
+          <button id="center" type="button" class="center-button" title="Kamera auf Figur zentrieren" aria-label="Kamera auf Figur zentrieren">⌖</button>
+        </div>
+      </div>
+      <div class="controls"><div class="dpad" aria-label="Richtungssteuerung"><button data-key="arrowup" aria-label="Nach oben laufen">▲</button><button data-key="arrowleft" aria-label="Nach links laufen">◀</button><button data-key="arrowdown" aria-label="Nach unten laufen">▼</button><button data-key="arrowright" aria-label="Nach rechts laufen">▶</button></div><div class="control-instruction"><span class="key">W</span><span class="key">A</span><span class="key">S</span><span class="key">D</span><span class="hide-mobile"> / Pfeile: laufen</span><span class="key">E</span><span>Benutzen</span><span class="mobile-text">Tippe auf den Boden oder nutze die Pfeile.</span></div><div id="mobileStick" class="mobile-only virtual-stick" role="group" aria-label="Virtueller Steuerstick"><span class="stick-knob" aria-hidden="true">✦</span></div><button id="use" class="action-button">✦ Interagieren</button></div>
+      <div class="station-links" id="quickStations" aria-label="Laborstationen"></div>
+      <div class="desktop-notice-row"><p class="footnote"><span id="saveText">Lokal gespeichert</span> · Version 0.36.0 · Alle Stoffe, Rezepte und Wirkungen sind fiktiv.</p><div class="toast" id="toast" role="status"></div></div>
+    </div>
+    <aside class="hud" id="desktopOverview" aria-label="Ladenübersicht"><div class="desktop-only popover-heading"><div><h3>Ladenübersicht</h3><small id="desktopRank"></small></div><button id="desktopOverviewClose" type="button" class="icon-button" aria-label="Ladenübersicht schließen">×</button></div>
+      <div class="hud-title"><span>♛</span><div><h3 id="shopRank">Kleiner Laden</h3><p id="reputation">0 / 5 Ruf</p></div></div>
+      <div class="meter"><i id="repBar"></i></div>
+      <div class="hud-section" id="nextGoal" hidden></div><div class="hud-section" id="task"></div>
+      <div class="hud-section" id="customers" aria-label="Kunden"></div>
+      <div class="hud-section" id="jobStatus"></div>
+      <div class="hud-section" id="summary"></div>
+      <details id="goalDetails" class="goal-details"><summary>Ziele & Chronik</summary><div class="hud-section" id="campaignHUD" aria-label="Chronik"></div><div class="hud-section" id="daily" aria-label="Tagesziel"></div><div class="hud-section" id="progression" aria-label="Nächster Meilenstein"></div></details>
+      <div class="hud-section journal" id="journal"></div>
+      <div class="hud-actions"><button data-ui="bag" class="flat">▧ Rucksack</button><button data-ui="codex" class="flat">▤ Kodex</button><button data-ui="go:research" class="flat">⚙ Ausbau</button><button data-ui="staff" class="flat">♟ Personal</button><button data-ui="go:greenhouse" class="flat">🌱 Gewächshaus</button><button data-ui="go:village" class="flat">⌂ Dorf</button><button data-ui="go:annex" class="flat">▧ Lagerhaus</button></div>
+    </aside>
+    <div id="drawer" class="drawer" role="region" aria-labelledby="drawerTitle" hidden><div class="drawer-head"><div><span class="eyebrow" id="drawerSub">STATION</span><h2 id="drawerTitle"></h2></div><div class="sheet-actions"><button id="mobileDrawerSize" class="mobile-only icon-button sheet-size" type="button" aria-expanded="false" aria-label="Stationsfenster vergrößern" title="Stationsfenster vergrößern">▴</button><button id="close" class="icon-button" aria-label="Station schließen">×</button></div></div><div id="drawerGuide" class="drawer-guide" hidden></div><div id="drawerScroll" class="drawer-scroll"><div id="recipeControl" class="recipe-control" hidden><button id="recipeToggle" data-ui="recipeToggle" class="recipe-toggle" aria-expanded="false" aria-controls="recipeList">Rezeptbuch öffnen</button><input id="recipeSearch" class="recipe-search" type="search" placeholder="Rezept suchen…" aria-label="Rezept suchen" hidden autocomplete="off"><div id="recipeList" class="recipe-list" hidden></div></div><div id="drawerBody" class="drawer-body"></div></div><div id="drawerFooter" class="drawer-footer" hidden><button type="button" class="btn secondary" id="drawerRepeat" hidden>↻ Noch einmal brauen</button><button type="button" class="btn block" id="drawerPrimary"></button></div></div>
+  </div>
+</main>
+
+
+<section id="saveConflictPanel" class="save-conflict-panel" role="alertdialog" aria-labelledby="saveConflictTitle" hidden><div><h2 id="saveConflictTitle">Spielstand in anderem Tab geöffnet</h2><p>Ein anderer Tab hat einen neueren Stand gespeichert. Hier wurde das Spiel angehalten, damit nichts überschrieben wird. Lade den aktuellen Spielstand neu.</p><button class="btn block" data-ui="reloadSave">Aktuellen Spielstand laden</button></div></section>
+<button type="button" id="giftChip" class="btn gift-chip" data-talk="reopen" hidden>🎁 Geschenk wartet</button>
+<div id="talkBubble" class="talk-bubble" role="status" hidden></div>
+<dialog id="modal"><div id="modalBody"></div><button class="btn secondary" id="modalClose">Schließen</button></dialog>
+<section id="forestCinema" class="forest-cinema" role="dialog" aria-modal="true" aria-labelledby="forestCinemaTitle" hidden><div class="forest-film"><img id="forestBefore" alt="" draggable="false"><img id="forestAfter" alt="" draggable="false"></div><div class="forest-film-caption"><h2 id="forestCinemaTitle"></h2><button id="forestSkip" class="btn secondary" type="button">Überspringen</button></div></section>
+<div id="nightCinema" class="night-cinema" role="dialog" aria-modal="true" aria-labelledby="nightCinemaTitle" hidden><div class="night-box"><h2 id="nightCinemaTitle"></h2><div class="night-line"><img id="nightCinemaFace" alt="" hidden><div><strong id="nightCinemaName"></strong><p id="nightCinemaText" aria-live="polite"></p></div></div><div id="nightCinemaChoices" class="night-choices" hidden></div><div class="night-buttons"><button id="nightCinemaSkip" type="button" class="btn ghost">Überspringen</button><button id="nightCinemaClose" type="button" class="btn">Weiter</button></div></div></div>
+<script src="alchemist-0.36.0-bundle.js"></script><script src="look.js"></script>
+</body></html>

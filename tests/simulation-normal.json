@@ -1,0 +1,906 @@
+{
+  "rows": [
+    {
+      "day": 1,
+      "villageGold": 0,
+      "shiftSeconds": 241,
+      "income": 274,
+      "wages": 0,
+      "purchases": 295,
+      "served": 6,
+      "lost": 0,
+      "rep": 6,
+      "gold": 79,
+      "rp": 36,
+      "orders": 0,
+      "bought": [
+        {
+          "day": 1,
+          "name": "Verstärkter Sammelkorb",
+          "price": 35,
+          "rp": 0
+        },
+        {
+          "day": 1,
+          "name": "Ewigglut-Kessel",
+          "price": 260,
+          "rp": 12
+        }
+      ]
+    },
+    {
+      "day": 2,
+      "villageGold": 0,
+      "shiftSeconds": 240,
+      "income": 160,
+      "wages": 0,
+      "purchases": 0,
+      "served": 6,
+      "lost": 0,
+      "rep": 12,
+      "gold": 239,
+      "rp": 80,
+      "orders": 0,
+      "bought": []
+    },
+    {
+      "day": 3,
+      "villageGold": 91,
+      "shiftSeconds": 241,
+      "income": 1059,
+      "wages": 0,
+      "purchases": 1150,
+      "served": 6,
+      "lost": 0,
+      "rep": 26,
+      "gold": 148,
+      "rp": 199,
+      "orders": 2,
+      "bought": [
+        {
+          "day": 3,
+          "name": "Gewächshaus",
+          "price": 60,
+          "rp": 0
+        },
+        {
+          "day": 3,
+          "name": "Veredelungswerkstatt",
+          "price": 700,
+          "rp": 25
+        },
+        {
+          "day": 3,
+          "name": "Liefervertrag",
+          "price": 360,
+          "rp": 12
+        }
+      ]
+    },
+    {
+      "day": 4,
+      "villageGold": 188,
+      "shiftSeconds": 240,
+      "income": 1114,
+      "wages": 0,
+      "purchases": 878,
+      "served": 6,
+      "lost": 0,
+      "rep": 39,
+      "gold": 384,
+      "rp": 268,
+      "orders": 3,
+      "bought": [
+        {
+          "day": 4,
+          "name": "Doppelkessel",
+          "price": 540,
+          "rp": 20
+        },
+        {
+          "day": 4,
+          "name": "Resonanzlinse",
+          "price": 250,
+          "rp": 12
+        }
+      ]
+    },
+    {
+      "day": 5,
+      "villageGold": 171,
+      "shiftSeconds": 240,
+      "income": 1520,
+      "wages": 0,
+      "purchases": 1646,
+      "served": 6,
+      "lost": 0,
+      "rep": 53,
+      "gold": 258,
+      "rp": 419,
+      "orders": 4,
+      "bought": [
+        {
+          "day": 5,
+          "name": "Regalgehilfe",
+          "price": 680,
+          "rp": 25
+        },
+        {
+          "day": 5,
+          "name": "Aether-Atelier",
+          "price": 750,
+          "rp": 30
+        }
+      ]
+    },
+    {
+      "day": 6,
+      "villageGold": 216,
+      "shiftSeconds": 240,
+      "income": 2231,
+      "wages": 15,
+      "purchases": 2280,
+      "served": 6,
+      "lost": 0,
+      "rep": 68,
+      "gold": 194,
+      "rp": 550,
+      "orders": 5,
+      "bought": [
+        {
+          "day": 6,
+          "name": "Ladenhelfer",
+          "price": 1500,
+          "rp": 50
+        },
+        {
+          "day": 6,
+          "name": "Gärtnerwerkzeug",
+          "price": 400,
+          "rp": 20
+        },
+        {
+          "day": 6,
+          "name": "Vergoldetes Schaufenster",
+          "price": 300,
+          "rp": 0
+        }
+      ]
+    },
+    {
+      "day": 7,
+      "villageGold": 420,
+      "shiftSeconds": 240,
+      "income": 1649,
+      "wages": 55,
+      "purchases": 1664,
+      "served": 7,
+      "lost": 0,
+      "rep": 81,
+      "gold": 124,
+      "rp": 610,
+      "orders": 5,
+      "bought": [
+        {
+          "day": 7,
+          "name": "Großes Warenlager",
+          "price": 1400,
+          "rp": 45
+        }
+      ]
+    },
+    {
+      "day": 8,
+      "villageGold": 732,
+      "shiftSeconds": 240,
+      "income": 3324,
+      "wages": 55,
+      "purchases": 2148,
+      "served": 7,
+      "lost": 0,
+      "rep": 99,
+      "gold": 1245,
+      "rp": 753,
+      "orders": 6,
+      "bought": [
+        {
+          "day": 8,
+          "name": "Abfüllapparatur",
+          "price": 1250,
+          "rp": 40
+        },
+        {
+          "day": 8,
+          "name": "Gildenhandel",
+          "price": 850,
+          "rp": 25
+        }
+      ]
+    },
+    {
+      "day": 9,
+      "villageGold": 772,
+      "shiftSeconds": 240,
+      "income": 1879,
+      "wages": 55,
+      "purchases": 2164,
+      "served": 7,
+      "lost": 0,
+      "rep": 109,
+      "gold": 905,
+      "rp": 728,
+      "orders": 6,
+      "bought": [
+        {
+          "day": 9,
+          "name": "Handelskarren",
+          "price": 2100,
+          "rp": 65
+        }
+      ]
+    },
+    {
+      "day": 10,
+      "villageGold": 147,
+      "shiftSeconds": 240,
+      "income": 1600,
+      "wages": 55,
+      "purchases": 55,
+      "served": 7,
+      "lost": 0,
+      "rep": 120,
+      "gold": 2395,
+      "rp": 766,
+      "orders": 6,
+      "bought": [
+        {
+          "day": 10,
+          "name": "Verstärkter Sammelkorb 2",
+          "price": 55,
+          "rp": 0
+        }
+      ]
+    },
+    {
+      "day": 11,
+      "villageGold": 205,
+      "shiftSeconds": 241,
+      "income": 1078,
+      "wages": 55,
+      "purchases": 2916,
+      "served": 7,
+      "lost": 0,
+      "rep": 131,
+      "gold": 502,
+      "rp": 901,
+      "orders": 6,
+      "bought": [
+        {
+          "day": 11,
+          "name": "Aether-Automat",
+          "price": 2500,
+          "rp": 100
+        }
+      ]
+    },
+    {
+      "day": 12,
+      "villageGold": 125,
+      "shiftSeconds": 241,
+      "income": 5367,
+      "wages": 55,
+      "purchases": 4224,
+      "served": 7,
+      "lost": 0,
+      "rep": 151,
+      "gold": 1590,
+      "rp": 1104,
+      "orders": 7,
+      "bought": [
+        {
+          "day": 12,
+          "name": "Meisterapparatur",
+          "price": 4200,
+          "rp": 90
+        }
+      ]
+    },
+    {
+      "day": 13,
+      "villageGold": 139,
+      "shiftSeconds": 240,
+      "income": 6807,
+      "wages": 55,
+      "purchases": 4024,
+      "served": 7,
+      "lost": 0,
+      "rep": 171,
+      "gold": 4318,
+      "rp": 1285,
+      "orders": 8,
+      "bought": [
+        {
+          "day": 13,
+          "name": "Silbernes Gewächshaus",
+          "price": 4000,
+          "rp": 100
+        }
+      ]
+    },
+    {
+      "day": 14,
+      "villageGold": 429,
+      "shiftSeconds": 240,
+      "income": 1472,
+      "wages": 55,
+      "purchases": 293,
+      "served": 7,
+      "lost": 0,
+      "rep": 181,
+      "gold": 5442,
+      "rp": 1324,
+      "orders": 8,
+      "bought": [
+        {
+          "day": 14,
+          "name": "Verstärkter Sammelkorb 3",
+          "price": 85,
+          "rp": 0
+        }
+      ]
+    },
+    {
+      "day": 15,
+      "villageGold": 527,
+      "shiftSeconds": 240,
+      "income": 2387,
+      "wages": 55,
+      "purchases": 6408,
+      "served": 7,
+      "lost": 0,
+      "rep": 191,
+      "gold": 1366,
+      "rp": 1282,
+      "orders": 8,
+      "bought": [
+        {
+          "day": 15,
+          "name": "Königliche Konzession",
+          "price": 6000,
+          "rp": 130
+        }
+      ]
+    },
+    {
+      "day": 16,
+      "villageGold": 506,
+      "shiftSeconds": 241,
+      "income": 7044,
+      "wages": 55,
+      "purchases": 5524,
+      "served": 7,
+      "lost": 0,
+      "rep": 215,
+      "gold": 2831,
+      "rp": 1504,
+      "orders": 9,
+      "bought": [
+        {
+          "day": 16,
+          "name": "Gildenlager",
+          "price": 5500,
+          "rp": 120
+        }
+      ]
+    },
+    {
+      "day": 17,
+      "villageGold": 812,
+      "shiftSeconds": 240,
+      "income": 2130,
+      "wages": 55,
+      "purchases": 430,
+      "served": 7,
+      "lost": 0,
+      "rep": 225,
+      "gold": 4476,
+      "rp": 1523,
+      "orders": 9,
+      "bought": [
+        {
+          "day": 17,
+          "name": "Ewigglut-Kessel 2",
+          "price": 390,
+          "rp": 18
+        }
+      ]
+    },
+    {
+      "day": 18,
+      "villageGold": 504,
+      "shiftSeconds": 241,
+      "income": 1472,
+      "wages": 55,
+      "purchases": 625,
+      "served": 7,
+      "lost": 0,
+      "rep": 235,
+      "gold": 5268,
+      "rp": 1549,
+      "orders": 9,
+      "bought": [
+        {
+          "day": 18,
+          "name": "Ewigglut-Kessel 3",
+          "price": 585,
+          "rp": 27
+        }
+      ]
+    },
+    {
+      "day": 19,
+      "villageGold": 758,
+      "shiftSeconds": 240,
+      "income": 14732,
+      "wages": 55,
+      "purchases": 18064,
+      "served": 7,
+      "lost": 0,
+      "rep": 259,
+      "gold": 1881,
+      "rp": 1832,
+      "orders": 10,
+      "bought": [
+        {
+          "day": 19,
+          "name": "Kaskaden-Destille",
+          "price": 7800,
+          "rp": 150
+        },
+        {
+          "day": 19,
+          "name": "Kristallherd",
+          "price": 10000,
+          "rp": 190
+        }
+      ]
+    },
+    {
+      "day": 20,
+      "villageGold": 1455,
+      "shiftSeconds": 241,
+      "income": 3710,
+      "wages": 55,
+      "purchases": 1149,
+      "served": 7,
+      "lost": 0,
+      "rep": 269,
+      "gold": 4387,
+      "rp": 1839,
+      "orders": 10,
+      "bought": [
+        {
+          "day": 20,
+          "name": "Aether-Atelier 2",
+          "price": 1125,
+          "rp": 45
+        }
+      ]
+    },
+    {
+      "day": 21,
+      "villageGold": 2295,
+      "shiftSeconds": 240,
+      "income": 4378,
+      "wages": 55,
+      "purchases": 1896,
+      "served": 7,
+      "lost": 0,
+      "rep": 281,
+      "gold": 6814,
+      "rp": 1830,
+      "orders": 10,
+      "bought": [
+        {
+          "day": 21,
+          "name": "Aether-Atelier 3",
+          "price": 1688,
+          "rp": 68
+        }
+      ]
+    },
+    {
+      "day": 22,
+      "villageGold": 1188,
+      "shiftSeconds": 240,
+      "income": 4590,
+      "wages": 55,
+      "purchases": 1659,
+      "served": 7,
+      "lost": 0,
+      "rep": 291,
+      "gold": 9690,
+      "rp": 1837,
+      "orders": 10,
+      "bought": [
+        {
+          "day": 22,
+          "name": "Gildenhandel 2",
+          "price": 1275,
+          "rp": 38
+        }
+      ]
+    },
+    {
+      "day": 23,
+      "villageGold": 1404,
+      "shiftSeconds": 240,
+      "income": 12765,
+      "wages": 55,
+      "purchases": 14220,
+      "served": 7,
+      "lost": 0,
+      "rep": 318,
+      "gold": 8180,
+      "rp": 2067,
+      "orders": 11,
+      "bought": [
+        {
+          "day": 23,
+          "name": "Meisterlabor",
+          "price": 14000,
+          "rp": 230
+        }
+      ]
+    },
+    {
+      "day": 24,
+      "villageGold": 2176,
+      "shiftSeconds": 241,
+      "income": 10529,
+      "wages": 55,
+      "purchases": 12864,
+      "served": 7,
+      "lost": 0,
+      "rep": 329,
+      "gold": 5790,
+      "rp": 1873,
+      "orders": 11,
+      "bought": [
+        {
+          "day": 24,
+          "name": "Handelskontor",
+          "price": 12500,
+          "rp": 240
+        }
+      ]
+    },
+    {
+      "day": 25,
+      "villageGold": 2550,
+      "shiftSeconds": 241,
+      "income": 4248,
+      "wages": 55,
+      "purchases": 1913,
+      "served": 7,
+      "lost": 0,
+      "rep": 341,
+      "gold": 8070,
+      "rp": 1870,
+      "orders": 11,
+      "bought": [
+        {
+          "day": 25,
+          "name": "Gildenhandel 3",
+          "price": 1913,
+          "rp": 57
+        }
+      ]
+    },
+    {
+      "day": 26,
+      "villageGold": 5452,
+      "shiftSeconds": 241,
+      "income": 20887,
+      "wages": 55,
+      "purchases": 14500,
+      "served": 7,
+      "lost": 0,
+      "rep": 371,
+      "gold": 14402,
+      "rp": 2165,
+      "orders": 12,
+      "bought": [
+        {
+          "day": 26,
+          "name": "Gildenmeister als Helfer",
+          "price": 14500,
+          "rp": 270
+        }
+      ]
+    },
+    {
+      "day": 27,
+      "villageGold": 8167,
+      "shiftSeconds": 241,
+      "income": 10897,
+      "wages": 55,
+      "purchases": 22000,
+      "served": 7,
+      "lost": 0,
+      "rep": 383,
+      "gold": 3244,
+      "rp": 1897,
+      "orders": 12,
+      "bought": [
+        {
+          "day": 27,
+          "name": "Sphärenlabor",
+          "price": 22000,
+          "rp": 325
+        }
+      ]
+    },
+    {
+      "day": 28,
+      "villageGold": 234,
+      "shiftSeconds": 240,
+      "income": 5200,
+      "wages": 55,
+      "purchases": 0,
+      "served": 7,
+      "lost": 0,
+      "rep": 397,
+      "gold": 8389,
+      "rp": 1954,
+      "orders": 12,
+      "bought": []
+    },
+    {
+      "day": 29,
+      "villageGold": 60,
+      "shiftSeconds": 240,
+      "income": 16086,
+      "wages": 55,
+      "purchases": 5668,
+      "served": 7,
+      "lost": 0,
+      "rep": 408,
+      "gold": 18752,
+      "rp": 3085,
+      "orders": 12,
+      "bought": [
+        {
+          "day": 29,
+          "name": "Silbernes Gewächshaus 2",
+          "price": 5400,
+          "rp": 135
+        }
+      ]
+    },
+    {
+      "day": 30,
+      "villageGold": 261,
+      "shiftSeconds": 241,
+      "income": 18702,
+      "wages": 55,
+      "purchases": 30264,
+      "served": 7,
+      "lost": 0,
+      "rep": 443,
+      "gold": 7135,
+      "rp": 3196,
+      "orders": 13,
+      "bought": [
+        {
+          "day": 30,
+          "name": "Akademie der Alchemie",
+          "price": 30000,
+          "rp": 400
+        }
+      ]
+    }
+  ],
+  "priceRows": [
+    {
+      "name": "Auroradestillat",
+      "id": 15,
+      "price": 42
+    },
+    {
+      "name": "Glasblüte",
+      "id": 16,
+      "price": 60
+    },
+    {
+      "name": "Sonnenanker",
+      "id": 17,
+      "price": 38
+    },
+    {
+      "name": "Mondperlenfluid",
+      "id": 18,
+      "price": 86
+    },
+    {
+      "name": "Astralfaser",
+      "id": 19,
+      "price": 126
+    },
+    {
+      "name": "Drachenquarz",
+      "id": 20,
+      "price": 138
+    },
+    {
+      "name": "Traumharz",
+      "id": 21,
+      "price": 158
+    },
+    {
+      "name": "Opus Magnum",
+      "id": 22,
+      "price": 206
+    },
+    {
+      "name": "Silberphiole",
+      "id": 32,
+      "price": 230
+    },
+    {
+      "name": "Mondspiegel",
+      "id": 33,
+      "price": 246
+    },
+    {
+      "name": "Nox Aeterna",
+      "id": 34,
+      "price": 500
+    },
+    {
+      "name": "Ewigblüte",
+      "id": 35,
+      "price": 315
+    },
+    {
+      "name": "Himmelskrone",
+      "id": 36,
+      "price": 840
+    },
+    {
+      "name": "Traumkompass",
+      "id": 37,
+      "price": 746
+    },
+    {
+      "name": "Stein der Ewigkeit",
+      "id": 38,
+      "price": 1095
+    },
+    {
+      "name": "Prima Materia",
+      "id": 39,
+      "price": 2903
+    }
+  ],
+  "totals": {
+    "served": 204,
+    "rep": 443,
+    "gold": 7135,
+    "rp": 3196,
+    "orders": 13,
+    "firstTier": 27,
+    "totalTypes": 27,
+    "upgrades": [
+      [
+        "satchel",
+        3
+      ],
+      [
+        "lens",
+        1
+      ],
+      [
+        "crucible",
+        3
+      ],
+      [
+        "apprentice",
+        1
+      ],
+      [
+        "atelier",
+        3
+      ],
+      [
+        "trade",
+        3
+      ],
+      [
+        "golem",
+        1
+      ],
+      [
+        "automaton",
+        1
+      ],
+      [
+        "master",
+        1
+      ],
+      [
+        "window",
+        1
+      ],
+      [
+        "batch",
+        1
+      ],
+      [
+        "supplier",
+        1
+      ],
+      [
+        "refinery",
+        1
+      ],
+      [
+        "storage",
+        1
+      ],
+      [
+        "restocker",
+        1
+      ],
+      [
+        "bottler",
+        1
+      ],
+      [
+        "clerk",
+        1
+      ],
+      [
+        "apparatus",
+        1
+      ],
+      [
+        "ambassador",
+        1
+      ],
+      [
+        "greenhouse",
+        2
+      ],
+      [
+        "warehouse",
+        1
+      ],
+      [
+        "refinebatch",
+        1
+      ],
+      [
+        "crystal",
+        1
+      ],
+      [
+        "merchant",
+        1
+      ],
+      [
+        "masterstaff",
+        1
+      ],
+      [
+        "sanctuary",
+        1
+      ],
+      [
+        "academy",
+        1
+      ]
+    ],
+    "unbought": []
+  }
+}

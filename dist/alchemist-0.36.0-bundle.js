@@ -1,0 +1,3401 @@
+
+// ----- economy.js -----
+"use strict";
+const $=id=>document.getElementById(id);
+const M=[
+ {name:"Mondmoos",icon:"🌿",type:"Leben",xp:0,glow:"#8cdba8"},
+ {name:"Sternensalz",icon:"✧",type:"Licht",xp:0,glow:"#dfeabd"},
+ {name:"Glutstein",icon:"◆",type:"Feuer",xp:0,glow:"#ff976d"},
+ {name:"Nebelkristall",icon:"❄",type:"Nebel",xp:50,glow:"#85d7e5"},
+ {name:"Aethersplitter",icon:"✦",type:"Aether",xp:125,glow:"#bb9fe7"},
+ {name:"Silberwurzel",icon:"❧",type:"Silber",xp:300,glow:"#c8d6e7"},
+ {name:"Nachtlotus",icon:"✿",type:"Traum",xp:750,glow:"#dba6ef"},
+ {name:"Himmelsopal",icon:"◇",type:"Sphäre",xp:1500,glow:"#9be5ee"},
+ {name:"Mondlichtpilz",icon:"✿",type:"Wald",xp:0,glow:"#b5e1b5"},
+ {name:"Bernsteinharz",icon:"◆",type:"Wald",xp:0,glow:"#f0b765"},
+ {name:"Quellwasser",icon:"≋",type:"Wald",xp:0,glow:"#85d7e5"}
+];
+const isPlant=i=>[0,5,6].includes(i);
+const materialSource=i=>i>=8?"Wald · Tagesernte":isPlant(i)?"Pflanze · Gewächshaus":"Mineral · Dorfmarkt";
+const recipes=[
+ [0,0,"Waldessenz","🌱","Ruhe",8,"Ein lebendiger, smaragdgrüner Tropfen."],
+ [0,1,"Lebenslicht","✺","Fluss",13,"Ein Leuchten, das selbst im Dunkeln nicht erlischt."],
+ [0,2,"Flammenblüte","🌺","Impuls",14,"Ein goldrotes Blütenextrakt mit tanzenden Funken."],
+ [0,3,"Dämmertrank","☾","Ruhe",21,"Eine kühle Essenz aus der Grenze von Traum und Wirklichkeit."],
+ [0,4,"Seelenharz","♧","Fluss",34,"Ein seltener, schillernder Stoff aus lebendem Aether."],
+ [1,1,"Sonnenstaub","☀","Impuls",9,"Kleine Funken, eingefangen in reinem Licht."],
+ [1,2,"Phönixglas","✹","Impuls",16,"Goldenes Glas, das in seinem Inneren pulsiert."],
+ [1,3,"Silberne Träne","◈","Ruhe",25,"Flüssiges Mondlicht mit silbernem Schimmer."],
+ [1,4,"Sternennektar","✴","Fluss",38,"Ein kostbares Licht-Elixier aus ferner Sphäre."],
+ [2,2,"Glutkern","🔥","Ruhe",10,"Eine sanft glühende Verdichtung der Flammenkraft."],
+ [2,3,"Polarflamme","♨","Fluss",27,"Feuer und Frost in vollkommenem Gleichgewicht."],
+ [2,4,"Drachenherz","♦","Impuls",42,"Eine seltene, tiefrote Kristallisation."],
+ [3,3,"Nebelperle","●","Fluss",22,"Ein winziger, milchiger Nebel in geschlossener Form."],
+ [3,4,"Astralspiegel","✵","Ruhe",45,"Eine glatte, unmögliche Reflexion des Sternenhimmels."],
+ [4,4,"Stein der Meister","✷","Impuls",65,"Das Meisterstück: verdichtete, reine Aetherkraft."]
+].map((r,id)=>({id,a:r[0],b:r[1],name:r[2],icon:r[3],mode:r[4],price:r[5],desc:r[6]}));
+const upgrades=[
+ {id:"satchel",icon:"▧",name:"Verstärkter Sammelkorb",desc:"+2 Zutaten je Pflanzen-Ernte und Stufe.",price:35,rep:0,rp:0,max:3,step:1.55,requires:[]},
+ {id:"lens",icon:"✧",name:"Resonanzlinse",desc:"Zeigt die exakte Resonanz unbekannter Elixiere an.",price:250,rep:2,rp:12,max:1,step:1,requires:[]},
+ {id:"crucible",icon:"⚗",name:"Ewigglut-Kessel",desc:"Experimente dauern pro Stufe 25 % kürzer.",price:260,rep:3,rp:12,max:3,step:1.5,requires:[]},
+ {id:"apprentice",icon:"♟",name:"Gärtnerwerkzeug",desc:"+3 Zutaten pro Gewächshausernte.",price:400,rep:5,rp:20,max:1,step:1,requires:["satchel"]},
+ {id:"atelier",icon:"♜",name:"Aether-Atelier",desc:"+1 Elixier pro Experiment und Stufe.",price:750,rep:10,rp:30,max:3,step:1.5,requires:["crucible"]},
+ {id:"trade",icon:"◈",name:"Gildenhandel",desc:"+20 % Verkaufserlös je Stufe (gemeinsame Bonusgrenze +100 %).",price:850,rep:12,rp:25,max:3,step:1.5,requires:["lens"]},
+ {id:"golem",icon:"⚙",name:"Handelskarren",desc:"60 zusätzliche Einheiten je Rohstoff am Dorfmarkt pro Tag.",price:2100,rep:30,rp:65,max:1,step:1,requires:["apprentice"]},
+ {id:"automaton",icon:"✵",name:"Aether-Automat",desc:"Braut am Kessel ein bekanntes Rezept bis zum Lagerlimit (Standard 20), ohne EP.",price:2500,rep:60,rp:100,max:1,step:1,requires:["atelier","apprentice"]},
+ {id:"master",icon:"♛",name:"Meisterlabor",desc:"+2 Elixiere je Experiment. Erfordert alle 15 ursprünglichen Grundrezepte (von 44 Rezepten im Kodex).",price:14000,rep:110,rp:230,max:1,step:1,requires:["automaton","trade"],all:true}
+];
+
+
+// ----- enterprise.js -----
+"use strict";
+// Shared business rules. Existing shop upgrades continue to own their original
+// benefits; the roster simply gives the player control over the human employees.
+const Enterprise=(()=>{
+ const ROLES={sales:{name:"Verkauf",icon:"◈",description:"Bedient Kunden aus der Auslage."},stock:{name:"Regal",icon:"▧",description:"Räumt bestellte Elixiere ein."},supply:{name:"Einkauf",icon:"◈",description:"Kauft fehlende Mineralien beim Dorfhändler; bezahlt mit Gold und lässt mindestens 35 Gold übrig."},garden:{name:"Garten",icon:"🌱",description:"Erntet bis zu 60 Stück je Pflanze und sät die knappste bekannte Pflanze. Überschuss bleibt ungesammelt; manuelle Ernten sind unbegrenzt innerhalb des Tageslimits."},idle:{name:"Pause",icon:"Ⅱ",description:"Keine automatische Arbeit."}};
+ const PEOPLE=[{id:"eda",wage:15,name:"Eda",description:"Regalgehilfin",upgrade:"restocker",role:"stock"},{id:"jorin",wage:40,name:"Jorin",description:"Verkaufsgehilfe",upgrade:"clerk",role:"sales"},{id:"elin",wage:20,name:"Elin",description:"Gartenhilfe",role:"garden",rep:8,gold:180},{id:"varek",wage:30,name:"Varek",description:"Erfahrener Geselle",role:"supply",rep:35,gold:650}];
+ const TRAFFIC={quiet:{name:"Ruhig",desc:"Ein Kunde · wartet unbegrenzt",speed:1.8,qty:.7,capacity:-1},normal:{name:"Normal",desc:"Bis zu zwei Kunden",speed:1,qty:1,capacity:0},busy:{name:"Geschäftig",desc:"Bis zu drei Kunden · ab Tag 3 kürzere Geduld, bei Verlust −2 Ruf",speed:.8,qty:1.10,capacity:1}};
+ const fresh=()=>({version:2,traffic:"normal",paused:false,garden:{built:false,beds:2,plots:[null,null,null,null],lastWork:0},staff:{},lastSupply:0});
+ const int=(v,lo,hi)=>Math.max(lo,Math.min(hi,Math.floor(Number(v)||0)));
+ function normalize(raw,up={}){
+  const b=fresh();if(raw&&(raw.version===1||raw.version===2)){
+   b.traffic=Object.hasOwn(TRAFFIC,raw.traffic)?raw.traffic:"normal";b.paused=!!raw.paused;
+   b.garden.built=!!raw.garden?.built;b.garden.beds=int(raw.garden?.beds||2,2,4);b.garden.lastWork=Math.max(0,Number(raw.garden?.lastWork)||0);
+   b.garden.plots=Array.from({length:4},(_,i)=>{let p=raw.garden?.plots?.[i];return p&&Number.isInteger(p.material)&&p.material>=0&&p.material<8&&Number.isFinite(p.start)&&Number.isFinite(p.end)&&p.end>p.start?{material:p.material,start:p.start,end:p.end,notified:!!p.notified,watered:!!p.watered}:null});
+   for(const p of PEOPLE){const v=raw.staff?.[p.id];if(v)b.staff[p.id]={hired:!!v.hired,role:Object.hasOwn(ROLES,v.role)?v.role:p.role,level:int(v.level||1,1,5),tasks:int(v.tasks,0,1e9)}}
+   b.lastSupply=Math.max(0,Number(raw.lastSupply)||0)
+  }
+  if(up.greenhouse&&!b.garden.built){b.garden.built=true;b.garden.beds=4;}
+  return b
+ }
+ function state(shop){if(!shop.enterprise||shop.enterprise.version!==2)shop.enterprise=normalize(shop.enterprise,shop.up);return shop.enterprise}
+ function roster(shop){const s=state(shop);return PEOPLE.filter(p=>p.upgrade?!!shop.up?.[p.upgrade]:!!s.staff[p.id]?.hired).map(p=>{const v=s.staff[p.id]||{role:p.role,level:1,tasks:0};return {...p,role:v.role,level:v.level,tasks:v.tasks}})}
+ function roles(shop){return ["idle","supply",...(shop.up?.restocker?["stock"]:[]),...(shop.up?.clerk?["sales"]:[]),...(state(shop).garden.built?["garden"]:[])]}
+ function setRole(shop,id,role){const p=roster(shop).find(x=>x.id===id);if(!p||!roles(shop).includes(role))return false;state(shop).staff[id]={hired:true,role,level:p.level,tasks:p.tasks};return true}
+ const workers=(shop,role)=>roster(shop).filter(p=>p.role===role&&!shop.unpaidStaff?.includes(p.id));
+ const power=(shop,role)=>workers(shop,role).reduce((sum,p)=>sum+1+.3*(p.level-1),0);
+ function record(shop,role,qty=1){let p=workers(shop,role).sort((a,b)=>a.tasks-b.tasks)[0];if(p)state(shop).staff[p.id]={hired:true,role:p.role,level:p.level,tasks:p.tasks+Math.max(1,qty)}}
+ function hire(shop,id){const p=PEOPLE.find(p=>p.id===id&&!p.upgrade);if(!p||roster(shop).some(p=>p.id===id)||shop.rep<p.rep||(id==="elin"&&!state(shop).garden.built))return null;return p}
+ function hireCommit(shop,p){state(shop).staff[p.id]={hired:true,role:p.role,level:1,tasks:0}}
+ function trainCost(p){return {gold:Math.round(65*Math.pow(1.8,p.level-1)),rp:5*p.level}}
+ function growTime(material,level=0){return Math.max(18000,(30000+material*7000)*Math.pow(.86,level))}
+ function cropYield(material,level=0,watered=false){return 13+material*3+level*5+(watered?3:0)}
+ function plant(shop,plot,material,now){const g=state(shop).garden;if(!g.built||!Number.isInteger(plot)||plot<0||plot>=g.beds||g.plots[plot]||!Number.isInteger(material)||!isPlant(material))return false;g.plots[plot]={material,start:now,end:now+growTime(material,shop.up?.greenhouse||0),notified:false,watered:false};return true}
+ function water(shop,plot,now){const g=state(shop).garden,p=g.plots[plot];if(!g.built||!Number.isInteger(plot)||plot<0||plot>=g.beds||!p||p.watered||p.end<=now+2000)return false;const remaining=p.end-now;p.watered=true;p.end=now+Math.max(1000,Math.floor(remaining*.72));return true}
+ function takeCrop(shop,plot,now){const g=state(shop).garden;if(!g.built||!Number.isInteger(plot)||plot<0||plot>=g.beds)return null;const p=g.plots[plot];if(!p||p.end>now)return null;g.plots[plot]=null;return {material:p.material,qty:cropYield(p.material,shop.up?.greenhouse||0,p.watered)}}
+ const traffic=shop=>TRAFFIC[state(shop).traffic]||TRAFFIC.normal;
+ function capacity(shop){return int(2+traffic(shop).capacity,1,3)}
+ function orderLimit(shop,prod=3,special=false,refine=1){let rep=shop.rep||0;let limit=rep<5?2:rep<12?3:rep<30?4:rep<60?5:rep<100?6:rep<180?8:10;
+  limit=Math.max(1,Math.round(limit*traffic(shop).qty));
+  return Math.max(1,Math.min(limit,special?Math.max(2,refine*2+Math.floor(rep/40)):Math.max(3,prod*3),special?8:24))
+ }
+ function orderQty(shop,prod,special,refine,available,random=Math.random){const max=orderLimit(shop,prod,special,refine);let min=shop.rep<5?1:Math.max(1,Math.ceil(max*.55));let q=min+Math.floor(random()*(max-min+1));if(available>0)q=Math.min(q,available);return Math.max(1,q)}
+ function spawnInterval(shop){let rep=shop.rep||0;const basic=shop.up?.window?36000:42000;return Math.max(20000,Math.round(basic*(rep<30?1:rep<100?.95:.90)*traffic(shop).speed))}
+ return Object.freeze({ROLES,PEOPLE,TRAFFIC,fresh,normalize,state,roster,roles,setRole,workers,power,record,hire,hireCommit,trainCost,growTime,cropYield,plant,water,takeCrop,traffic,capacity,orderLimit,orderQty,spawnInterval})
+})();
+
+
+// ----- village.js -----
+"use strict";
+// The village persists independent of visitors, campaign shipments and equipment.
+const Village=(()=>{
+ const ANNEX=[{level:1,rep:8,gold:250,rp:15,capacity:80},{level:2,rep:25,gold:700,rp:45,capacity:200},{level:3,rep:60,gold:1800,rp:100,capacity:420}];
+ const count=(v,lo,hi)=>Math.max(lo,Math.min(hi,Math.floor(Number(v)||0)));
+ const fresh=()=>({version:1,annex:0,bins:Array(ITEMS.length).fill(0),marketDay:0,bought:Array(8).fill(0),orders:{},lastClaim:{raw:0,elixir:0},completed:0});
+ function normalize(raw,up={}){
+  const v=fresh();if(raw?.version===1){
+   v.annex=count(raw.annex,0,3);v.bins=Array.from({length:ITEMS.length},(_,i)=>count(raw.bins?.[i],0,1e9));
+   v.marketDay=count(raw.marketDay,0,1e9);v.bought=Array.from({length:8},(_,i)=>count(raw.bought?.[i],0,150));
+   v.completed=count(raw.completed,0,1e9);
+   for(const kind of ["raw","elixir"]){v.lastClaim[kind]=count(raw.lastClaim?.[kind],0,1e9);let o=raw.orders?.[kind];if(o&&Number.isInteger(o.item)&&o.item>=0&&o.item<(kind==="raw"?8:ITEMS.length)&&Number.isInteger(o.qty)&&o.qty>0&&o.qty<=100&&Number.isFinite(o.gold)&&o.gold>0&&Number.isFinite(o.day))v.orders[kind]={item:o.item,qty:o.qty,gold:count(o.gold,1,1e6),day:count(o.day,1,1e9),rep:kind==="raw"?1:2,rp:kind==="raw"?3:6}}
+  }
+  // Existing purchases get their corresponding physical building for free.
+  if(up.storage)v.annex=Math.max(v.annex,1);if(up.warehouse)v.annex=Math.max(v.annex,Math.min(3,up.warehouse+1));return v
+ }
+ function state(shop){if(shop.village?.version!==1)shop.village=normalize(shop.village,shop.up);return shop.village}
+ function capacity(shop){return ANNEX[state(shop).annex-1]?.capacity||0}
+ function nextAnnex(shop){return ANNEX[state(shop).annex]||null}
+ function marketStock(shop,i,extra=0){let v=state(shop);return Math.max(0,60+extra-(v.marketDay===shop.day?v.bought[i]||0:0))}
+ const MARKET_UNIT=Object.freeze([4,6,6,10,16,20,36,55]);
+ function marketPrice(i,q){return Math.ceil((MARKET_UNIT[i]||0)*q)}
+ // Plant contracts reward garden work, not the higher merchant list price.
+ // Mineral contracts are a reputation/research tradeoff, never buy-and-resell profit.
+ function rawReward(i,q){return isPlant(i)?Math.min(84,Math.round(q*({0:3,5:4,6:6}[i]||3))):Math.max(1,Math.min(120,Math.floor(marketPrice(i,q)*.72)))}
+ function recordPurchase(shop,i,q){let v=state(shop);if(v.marketDay!==shop.day){v.marketDay=shop.day;v.bought.fill(0)}v.bought[i]+=q}
+ function ensureOrder(shop,kind,available){
+  let v=state(shop);if(v.orders[kind])return v.orders[kind];if(!available.length||v.lastClaim[kind]>=shop.day)return null;
+  let p=available[(shop.day+v.completed+(kind==="raw"?0:1))%available.length],rep=shop.rep;
+  let qty=kind==="raw"?Math.min(14,6+Math.floor(rep/20)*2):Math.min(8,2+Math.floor(rep/35)),gold=kind==="raw"?rawReward(p.id,qty):Math.round(p.price*qty*1.35+10);
+  return v.orders[kind]={item:p.id,qty,gold,day:shop.day,rep:kind==="raw"?1:2,rp:kind==="raw"?3:6}
+ }
+ function finishOrder(shop,kind){let v=state(shop);if(!v.orders[kind])return false;delete v.orders[kind];v.completed++;v.lastClaim[kind]=shop.day;return true}
+ return Object.freeze({ANNEX,fresh,normalize,state,capacity,nextAnnex,marketStock,marketPrice,rawReward,recordPurchase,ensureOrder,finishOrder})
+})();
+const villageState=()=>Village.state(shop);
+const marketAvailable=i=>Forest.isMaterial(i)?0:Village.marketStock(shop,i,30*sl("supplier")+60*level("golem"));
+const marketCost=(i,q)=>Math.ceil(Village.marketPrice(i,q)*(sl("supplier")?.8:1));
+function marketBuy(i,q){if(drawer!=="market"||!world?.inVillage||!near("market")||!Number.isInteger(i)||!unlocked(i)||![1,5,10,30].includes(q)||q>marketAvailable(i))return false;const gold=marketCost(i,q);if(s.gold<gold)return false;s.gold-=gold;amountLedger("purchases",gold);s.materials[i]+=q;Village.recordPurchase(shop,i,q);change("Nahla: "+q+" "+M[i].name+" gekauft.");return true}
+function villageOrder(kind){return Village.ensureOrder(shop,kind,kind==="raw"?M.map((m,i)=>({...m,id:i})).filter(m=>unlocked(m.id)&&!Forest.isMaterial(m.id)):ITEMS.filter(r=>(isBase(r.id)?s.known:shop.discovered).includes(r.id)))}
+function openVillageBoard(){villageOrder("raw");villageOrder("elixir");save();openDrawer("villageBoard")}
+function deliverVillage(kind){if(TRAINING_MODE||drawer!=="villageBoard"||!world?.inVillage||!near("villageBoard")||!["raw","elixir"].includes(kind))return false;const o=villageState().orders[kind];if(!o)return false;const available=kind==="raw"?s.materials[o.item]:bag(o.item);if(available<o.qty)return false;if(kind==="raw")s.materials[o.item]-=o.qty;else{changeBag(o.item,-o.qty);s.sold+=o.qty}Village.finishOrder(shop,kind);s.gold+=o.gold;amountLedger("income",o.gold);s.rp+=o.rp;shop.rep+=o.rep;s.xp+=o.rep*4;change("Dorfauftrag erledigt: "+rewardText({...o,xp:o.rep*4}),null,null,true);return true}
+function buildAnnex(){if(TRAINING_MODE||drawer!=="builder"||!world?.inVillage||!near("builder")||!shop.evening)return false;const b=Village.nextAnnex(shop);if(!b||shop.rep<b.rep||s.gold<b.gold||s.rp<b.rp)return false;s.gold-=b.gold;amountLedger("purchases",b.gold);s.rp-=b.rp;villageState().annex=b.level;change(b.level===1?"Dein Lagerhaus ist eröffnet!":"Lagerhaus auf Stufe "+b.level+" erweitert.");return true}
+function reserveMove(id,dir,q){if(TRAINING_MODE||drawer!=="reserve"||!world?.inAnnex||!near("reserve")||!ITEMS[id]||![5,25,1000000000].includes(q)||!["in","out"].includes(dir))return false;let v=villageState(),amount=dir==="in"?Math.min(q,bag(id),Math.max(0,Village.capacity(shop)-total(v.bins))):Math.min(q,v.bins[id],bagRoom());if(amount<=0){if(dir==="out"&&!bagRoom())toast("Rucksack voll. Die Ware bleibt im Lagerhaus.");return false;}changeBag(id,dir==="in"?-amount:amount);v.bins[id]+=dir==="in"?amount:-amount;change((dir==="in"?"Eingelagert: ":"Entnommen: ")+amount+" "+ITEMS[id].name);return true}
+function marketHTML(){return '<div class="village-portrait"><img src="'+Characters.src("Nahla")+'" alt=""><div><h3>Nahla · Rohstoffhändlerin</h3><p>„Willkommen! Ich habe frischen Nachschub für dein Labor.“</p></div></div><p>Mineralien und Pflanzen, die du bereits freigeschaltet hast. Jeden Tag kommt neue Ware.</p><div class="garden-seeds">'+M.map((m,i)=>unlocked(i)&&!Forest.isMaterial(i)?'<article><div><span class="symbol" style="color:'+m.glow+'">'+m.icon+'</span><strong>'+m.name+'</strong></div><p>Bei dir: '+n(s.materials[i])+' · Markt: '+marketAvailable(i)+' · '+marketCost(i,1)+' ◈ / Stück</p>'+[1,5,10,30].map(q=>uiButton('marketbuy:'+i+':'+q,q+' Stück · '+marketCost(i,q)+' ◈',s.gold<marketCost(i,q)||marketAvailable(i)<q,'block small')).join('')+'</article>':"").join("")+'</div>'}
+function villageBoardHTML(){const v=villageState();return uiButton("contracts","Fernaufträge ansehen",false,"block secondary")+'<div class="village-portrait"><div><h3>Das Schwarze Brett</h3><p>Hilf den Dorfbewohnern. Keine Frist, kein Stress – jeder offene Auftrag bleibt bestehen.</p></div></div><div class="jobbox"><div class="kv"><span>Erledigte Dorfaufträge</span><b>'+v.completed+'</b></div></div>'+["raw","elixir"].map(kind=>{let o=v.orders[kind];if(!o)return '<div class="empty">'+(v.lastClaim[kind]>=shop.day?'✓ Heute bereits erledigt. Morgen gibt es eine neue Anfrage.':'Noch keine passende Anfrage. Entdecke zuerst ein Rezept.')+'</div>';let m=kind==="raw"?M[o.item]:ITEMS[o.item],qty=kind==="raw"?s.materials[o.item]:bag(o.item);return '<article class="delivery-card"><span class="eyebrow">'+(kind==="raw"?"Kräuterkammer":"Dorfgemeinschaft")+'</span><h3>'+m.icon+' '+m.name+' ×'+o.qty+'</h3><p>'+(kind==="raw"?'Rohstoffe für die Werkstätten und Kräuterkammer. Pflanzenaufträge vergüten Gartenarbeit; Mineralienaufträge lohnen sich vor allem für Ruf und Forschung.':'Fertige Elixiere für die Bewohner. Ware im Rucksack wird benötigt.')+'</p><div class="kv"><span>Verfügbar</span><b>'+Math.min(o.qty,qty)+'/'+o.qty+'</b></div><div class="kv"><span>Belohnung</span><b>'+rewardText({...o,xp:o.rep*4})+'</b></div>'+uiButton("villagedeliver:"+kind,"Auftrag abgeben",qty<o.qty,"block")+(qty<o.qty&&kind==="elixir"?uiButton("prepare:"+o.item+":"+(o.qty-qty),"Elixier herstellen",false,"block secondary"):qty<o.qty?uiButton(isPlant(o.item)?"go:greenhouse":"go:market",isPlant(o.item)?"Zum Garten":"Zum Markt",false,"block secondary"):"")+'</article>'}).join("")}
+function annexRequirements(b){if(!b)return [];return [shop.rep<b.rep?"Ruf "+shop.rep+"/"+b.rep:null,s.gold<b.gold?n(b.gold-s.gold)+" Gold":null,s.rp<b.rp?n(b.rp-s.rp)+" Forschung":null,!shop.evening?"Feierabend abwarten":null].filter(Boolean)}
+function builderHTML(){const v=villageState(),b=Village.nextAnnex(shop);return '<div class="village-portrait"><img src="'+Characters.src("Bran")+'" alt=""><div><h3>Bran · Baumeister</h3><p>„Ein ordentlicher Alchemist braucht Platz für seine Vorräte.“</p></div></div><div class="campaign-hero"><h3>'+(v.annex?"Dein Lagerhaus · Stufe "+v.annex:"Dein eigenes Lagerhaus")+'</h3><p>Ein begehbarer Anbau für deine Elixiere. Reservierte Ware bleibt vor automatischen Verkäufen geschützt.</p><div class="kv"><span>Plätze</span><b>'+Village.capacity(shop)+'</b></div></div>'+(b?'<div class="jobbox"><h3>'+(v.annex?"Ausbau auf Stufe "+b.level:"Lagerhaus errichten")+'</h3><div class="kv"><span>Neue Kapazität</span><b>'+b.capacity+'</b></div><div class="kv"><span>Ladenruf</span><b>'+shop.rep+'/'+b.rep+'</b></div><p>'+(annexRequirements(b).length?'Fehlt: '+annexRequirements(b).join(' · '):'Heute sind die Bauarbeiten möglich.')+'</p>'+uiButton("buildannex",b.gold+" ◈ + "+b.rp+" ✧ · "+(v.annex?"Ausbauen":"Bauen"),!shop.evening||shop.rep<b.rep||s.gold<b.gold||s.rp<b.rp,"block")+(!shop.evening?uiButton("daybook","Zur Abendplanung",false,"block secondary"):"")+'</div>':'<div class="empty">✓ Lagerhaus vollständig ausgebaut.</div>')+(v.annex?uiButton("go:annex","Lagerhaus betreten",false,"block secondary"):"")}
+function annexHTML(){return '<div class="campaign-hero"><h3>Ein Platz für deine Vorräte</h3><p>Das Lagerhaus ist ein separater begehbarer Raum. Der Baumeister im Dorf errichtet es ab 8 Ladenruf nach Ladenschluss. Bereits erworbene alte Lager-Upgrades zählen mit.</p></div>'+uiButton("go:builder","Zum Baumeister",false,"block")}
+function reserveHTML(){let v=villageState(),cap=Village.capacity(shop),used=total(v.bins);return '<div class="campaign-hero"><h3>Gesicherte Vorräte</h3><p>Was in diesem Lager liegt, wird nicht an Kunden verkauft. Fernaufträge zählen diese Vorräte direkt. Für die Veredelung hole sie in den Rucksack zurück.</p><div class="kv"><span>Rucksack · Elixiere</span><b>'+bagCount()+'/'+BAG_CAP+'</b></div><div class="kv"><span>Lagerhaus · Elixiere</span><b>'+used+'/'+cap+'</b></div><div class="list-progress"><i style="width:'+Math.min(100,used/cap*100)+'%"></i></div></div>'+ITEMS.filter(r=>bag(r.id)>0||v.bins[r.id]>0).map(r=>'<article class="reserve-card"><header><span>'+r.icon+'</span><div><strong>'+r.name+'</strong><p>Rucksack '+n(bag(r.id))+' · Lagerhaus ' +n(v.bins[r.id])+'</p></div></header><div class="reserve-actions">'+uiButton("reserve:"+r.id+":in:5","5 einlagern",bag(r.id)<1||used>=cap,"small secondary")+uiButton("reserve:"+r.id+":in:25","25 einlagern",bag(r.id)<1||used>=cap,"small secondary")+uiButton("reserve:"+r.id+":in:1000000000","Alles einlagern",bag(r.id)<1||used>=cap,"small secondary")+uiButton("reserve:"+r.id+":out:5","5 herausnehmen",!v.bins[r.id]||!bagRoom(),"small secondary")+uiButton("reserve:"+r.id+":out:25","25 herausnehmen",!v.bins[r.id]||!bagRoom(),"small secondary")+uiButton("reserve:"+r.id+":out:1000000000","Alles herausnehmen",!v.bins[r.id]||!bagRoom(),"small")+'</div></article>').join("")+(!ITEMS.some(r=>bag(r.id)>0||v.bins[r.id]>0)?'<p class="empty">Noch keine Elixiere. Braue zuerst etwas im Labor.</p>':"")+uiButton("go:builder","Ausbau beim Baumeister",false,"block secondary")}
+
+function refreshVillageStations(){if(!world||TRAINING_MODE)return;let v=villageState();if(!world.inGarden&&!world.inVillage&&!world.inAnnex&&world.inCourtyard){world.setStationState("annex",v.annex?"active":shop.rep>=8?"ready":"",v.annex?"Lagerhaus":"Lagerhaus · "+(shop.rep>=8?"Bauen":"🔒"));}if(world.inAnnex)world.setStationState("reserve",total(v.bins)>0?"active":"",total(v.bins)+"/"+Village.capacity(shop)+" gelagert");}
+
+
+// ----- characters.js -----
+"use strict";
+// A name identifies the same character throughout the world and every portrait.
+// IDs and name strings in old saves are accepted, without changing save data.
+const Characters=(()=>{
+ const unique=["mira","lior","sorella","orven","nadir","selene","esra","vey","lyra","cassian","aurelia","aster","maelis","solan","nahla","bran","marek","yara","dorian","elara","tarek","iris","niam","rhea","finn","amara","silas","leif","sven","noor","ari","celia","kaze"];
+ const roster=Object.freeze(Object.fromEntries([...unique.map(id=>[id,"assets/characters/"+id+".webp"]),["lina","assets/customer-0.webp"],["eda","assets/characters/eda.webp"],["jorin","assets/clerk.webp"],["elin","assets/customer-2.webp"],["varek","assets/customer-1.webp"]]));
+ const key=name=>String(name||"").split("·")[0].trim().toLowerCase();
+ const src=name=>roster[key(name)]||"assets/customer-0.webp";
+ const actor=p=>src(p.staffName||p.name||p.characterId);
+ return Object.freeze({roster,key,src,actor});
+})();
+
+
+// ----- workshop.js -----
+"use strict";
+/* Furniture patches were painted over the original shop layout. The coordinates
+ * are world pixels, never collision geometry. Rendering is read-only. */
+const Workshop=(()=>{
+ const art="assets/shop-upgraded-v22.png",original="assets/shop-stock-v21.webp";
+ const patches=[
+  {id:"batch",kind:"laden",rect:[581,17,377,285],desc:"Vergoldeter Kessel mit Kristallrohren"},
+  {id:"refinery",kind:"laden",rect:[51,298,222,316],desc:"Violette Glasdestille und Kupferleitungen"},
+  {id:"bottler",kind:"laden",rect:[1243,29,258,295],desc:"Mechanische Abfüllanlage aus Messing"},
+  {id:"lens",kind:"labor",rect:[1278,314,225,279],desc:"Himmelskugel und leuchtender Kodex"},
+  {id:"showcase",kind:"laden",rect:[636,527,255,73],desc:"Vergoldetes Gildenwappen an der Theke"}
+ ];
+ // Optional cosmetic gold sinks: no effect on sales, research or core upgrades.
+ const stages=[
+  {level:1,name:"Vergoldetes Gildenwappen",gold:1800,rep:60,req:"apparatus",desc:"Das Wappen deiner Gilde erscheint vorne an der Theke."},
+  {level:2,name:"Smaragd-Insignien",gold:5500,rep:120,req:"crystal",desc:"Zwei geschliffene grüne Edelsteine schmücken die Thekenbanner."},
+  {level:3,name:"Meisterinsignien",gold:12000,rep:175,req:"sanctuary",desc:"Zwei weitere himmelblaue Edelsteine und vergoldete Siegel vollenden die Theke."}
+ ];
+ const owned=(shop,labor,p)=>Math.max(0,Number((p.kind==="labor"?labor:shop.up)?.[p.id])||0)>0;
+ const visiblePatches=(shop,labor={})=>patches.filter(p=>owned(shop,labor,p));
+ const showcaseLevel=shop=>Math.max(0,Math.min(stages.length,Math.floor(Number(shop.up?.showcase)||0)));
+ const patchFor=id=>patches.find(p=>p.id===id);
+ const notes={
+  apparatus:"Zusätzliche leuchtende Kristallfassung am Kessel.",
+  crystal:"Kristalle an der Kesselfassung leuchten je Ausbaustufe.",
+  sanctuary:"Sphärenlabor erhält leuchtende Sternornamente am Kessel.",
+  refinebatch:"Die Destille bekommt je Stufe zusätzliche violette Leuchtfassungen.",
+  academy:"Der Kodex erhält ein meisterhaftes Gold- und Kristallsiegel.",
+  storage:"Lagerhaus und Auslagenkapazität werden sichtbar erweitert.",
+  warehouse:"Weitere Kisten im Lagerhaus erscheinen mit dem Ausbau."
+ };
+ function preview(id){
+  const p=patchFor(id);if(!p)return notes[id]?'<p class="workshop-visual-note">'+notes[id]+'</p>':"";
+  const [x,y,w,h]=p.rect;
+  // CSS crops the exact same art region as the map canvas. No fake product stock.
+  return '<div class="workshop-preview"><span role="img" aria-label="'+p.desc+'" class="workshop-thumb" style="--crop-ratio:'+w+'/'+h+';--crop-size:'+(1536/w*100).toFixed(4)+'% '+(1024/h*100).toFixed(4)+'%;--crop-position:'+(x/(1536-w)*100).toFixed(4)+'% '+(y/(1024-h)*100).toFixed(4)+'%"></span><small>'+p.desc+'</small></div>';
+ }
+ function gem(c,x,y,size,color,shine){
+  c.save();let w=size*.65,h=size;
+  c.fillStyle="#1a100caa";c.beginPath();c.ellipse(x,y+3,w+5,h+3,0,0,Math.PI*2);c.fill();
+  const metal=c.createLinearGradient(x-w,y-h,x+w,y+h);metal.addColorStop(0,"#f7d999");metal.addColorStop(.38,"#b6762c");metal.addColorStop(.67,"#5a3315");metal.addColorStop(1,"#eab963");
+  c.fillStyle=metal;c.beginPath();c.ellipse(x,y,w+4,h+4,0,0,Math.PI*2);c.fill();
+  c.strokeStyle="#f1ca7e";c.lineWidth=1.6;c.stroke();
+  const glass=c.createLinearGradient(x-w,y-h,x+w,y+h);glass.addColorStop(0,shine);glass.addColorStop(.38,color);glass.addColorStop(1,"#183c3d");
+  c.fillStyle=glass;c.beginPath();c.moveTo(x,y-h);c.lineTo(x+w,y);c.lineTo(x,y+h);c.lineTo(x-w,y);c.closePath();c.fill();
+  c.strokeStyle="#d0e7bb";c.lineWidth=1.2;c.stroke();c.beginPath();c.moveTo(x,y-h+2);c.lineTo(x+2,y);c.lineTo(x,y+h-2);c.strokeStyle=shine;c.stroke();c.restore();
+ }
+ function draw(c,shop,labor,img){
+  if(img?.complete&&img.naturalWidth===1536&&img.naturalHeight===1024){
+   c.save();c.imageSmoothingEnabled=true;
+   for(const p of visiblePatches(shop,labor)){const [x,y,w,h]=p.rect;c.drawImage(img,x,y,w,h,x,y,w,h)}
+   c.restore();
+  }
+  const up=shop.up||{},tier=id=>Math.max(0,Number(up[id])||0);
+  // Add small physical crystal fittings inside the existing machine footprints.
+  if(tier("apparatus"))gem(c,911,232,11,"#55b6a5","#cdfde8");
+  for(let i=0;i<Math.min(5,tier("crystal"));i++)gem(c,697+i*31,260,6,"#4bbbc8","#d2f9ff");
+  for(let i=0;i<Math.min(4,tier("sanctuary"));i++)gem(c,690+i*39,115,5.5,"#bfa36b","#fff2b0");
+  if(tier("refinery"))for(let i=0;i<Math.min(4,tier("refinebatch"));i++)gem(c,93+i*38,505,6.5,"#9f68c5","#f8dcff");
+  if(tier("academy"))gem(c,1381,476,13,"#50b0b3","#f3f5b5");
+  const level=showcaseLevel(shop);
+  if(level>=2){gem(c,544,548,11,"#45b77e","#c9f8c3");gem(c,990,548,11,"#45b77e","#c9f8c3")}
+  if(level>=3){gem(c,624,520,11,"#479cc3","#ddf7ff");gem(c,904,520,11,"#479cc3","#ddf7ff")}
+ }
+ return Object.freeze({art,original,patches,stages,patchFor,visiblePatches,showcaseLevel,preview,draw});
+})();
+
+
+// ----- expedition.js -----
+"use strict";
+// Three connected exploration areas. The evidence and apparatus state are saved
+// with their chapter, not with the camera or the transient world actor.
+const Expedition=(()=>{
+ const areas={clearing:{name:"Waldlichtung",chapter:null},mist:{name:"Nebelpfad",chapter:"lantern"},ruins:{name:"Wurzelarchiv",chapter:"roots"},grotto:{name:"Quellgrotte",chapter:"heart"},mirror:{name:"Der zweite Laden",chapter:"night"}};
+ const chapters={
+  lantern:{area:"mist",title:"Das Siegel der Wegwächter",goal:"Entziffere die drei Wegzeichen. Richte die Zeichensteine aus und prüfe sie am Tor.",console:"forestMistGate",resolution:"Unter dem Siegel liegt ein alter Lichtleiter. Sein blasser Schein weist zurück zur Quelle: Die Laterne war nicht zerstört, sondern vom Waldweg getrennt.",nodes:[
+   {id:"forestMistWest",name:"Nachtstein",clue:"Das erste Zeichen spendet Licht, ohne zu wärmen. Es folgt niemals dem Tageslicht.",desc:"Moos verdeckt eine Zeile unter der Drehscheibe."},
+   {id:"forestMistMid",name:"Schweigestein",clue:"Der mittlere Stein trägt kein Lichtzeichen. Zwischen den Bäumen bleibt das Dunkel ungestört.",desc:"Ein nahezu unbeschrifteter Stein steht am Weg."},
+   {id:"forestMistEast",name:"Sternstein",clue:"An letzter Stelle leuchtet das Zeichen des kleinen Sterns, nicht das Auge der Sonne.",desc:"Über den eingeritzten Worten hängen silberne Fäden."}
+  ],answer:[1,3,2],hints:["Vergleiche die Begriffe Licht, Wärme und Dunkel bei den drei Inschriften.","Der erste Stein gehört zur Nacht. Der mittlere darf weder Sonne, Mond noch Stern zeigen."]},
+  roots:{area:"ruins",title:"Die durstige Esche",goal:"Lies die alten Wassermaße. Öffne und schließe die drei Ventile, bis der Zulauf stimmt.",console:"forestRuinConsole",resolution:"Die Rinnen füllen sich. Zwischen den Wurzeln findest du den Abdruck eines alten Siegels – der Brunnen hat einst die Esche und die Laterne gemeinsam versorgt.",nodes:[
+   {id:"forestRuinWest",name:"Linkes Becken",clue:"Acht Maße insgesamt genügen, um die Wurzeln zu benetzen. Kein Tropfen mehr.",desc:"Am Rand des Beckens sind verblasste Maßstriche."},
+   {id:"forestRuinMid",name:"Mittleres Becken",clue:"Der mittlere Zulauf führt doppelt so viel Wasser wie jeder einzelne äußere Zulauf.",desc:"Das breite Mittelventil ist mit einem alten Messrad verbunden."},
+   {id:"forestRuinEast",name:"Rechtes Becken",clue:"Die beiden äußeren Becken müssen denselben Pegel haben. Nur so verteilt sich das Wasser gleichmäßig.",desc:"Ein Zwillingszeichen verbindet die beiden Außenrinnen."}
+  ],answer:[2,4,2],hints:["Die Summe muss acht sein; beide äußeren Werte sind gleich.","Denk an vier gleich große Teile: einer links, zwei in der Mitte, einer rechts."]},
+  heart:{area:"grotto",title:"Der Kreis der Quelle",goal:"Entdecke die drei Fragmente. Verbinde die Siegel zu einem einzigen ununterbrochenen Strom.",console:"forestGrottoAltar",resolution:"Ein goldener Strom läuft durch die Siegel. Die Laterne und die Esche waren Teile desselben Kreises. Ein letztes Elixier kann die Quelle dauerhaft wieder mit ihnen verbinden.",nodes:[
+   {id:"forestGrottoWest",name:"Laternenfragment",clue:"Beginne am Ursprung. Schon einst führte uns die Laterne zuerst, danach trug uns die Wurzel.",desc:"Ein warmes Licht fällt auf eine zerbrochene Steintafel."},
+   {id:"forestGrottoEast",name:"Mondfragment",clue:"Der Mond verbindet Wurzel und Siegel. Sonnen- und Kristallzeichen dürfen den Strom nicht berühren.",desc:"In den Rillen dieser Zeichnung sammelt sich blaues Wasser."},
+   {id:"forestGrottoTrace",name:"Quellenfragment",clue:"Hinter dem Siegel folgt die Quelle. Erst dann erreicht der Strom das Herz.",desc:"Drei feine Zeichen schimmern im nassen Stein."}
+  ],answer:[6,3,0,1,4,5,2],hints:["Der Strom kann nur orthogonal in ein benachbartes Feld fließen. Verknüpfe die drei Fragmente in der Reihenfolge des Weges.","Beginne links unten. Vermeide Sonne und Kristall; der Strom muss alle anderen Zeichen genau einmal verbinden."]}
+ };
+ const symbols=[["☀","Sonne"],["☾","Mond"],["✶","Stern"],["◇","Leere"]];
+ const tiles=[["❧","Wurzel"],["☾","Mond"],["✶","Herz"],["✧","Laterne"],["◇","Siegel"],["≋︎","Quelle"],["◉","Ursprung"],["◆","Kristall"],["☀","Sonne"]];
+ const nodes={},consoles={};
+ for(const [chapter,q] of Object.entries(chapters)){q.nodes.forEach((n,index)=>nodes[n.id]={...n,index,chapter});consoles[q.console]={chapter,name:chapter==="lantern"?"Wegtor":chapter==="roots"?"Wasserwerk":"Quellenaltar"}}
+ const fresh=()=>({version:1,evidence:[],values:[0,0,0],path:[6],solved:false,attempts:0,hints:0});
+ const adjacent=(a,b)=>Math.abs(a%3-b%3)+Math.abs(Math.floor(a/3)-Math.floor(b/3))===1;
+ const exact=(a,b)=>a.length===b.length&&a.every((n,i)=>n===b[i]);
+ const validPath=p=>Array.isArray(p)&&p[0]===6&&p.length<=9&&p.every((n,i)=>Number.isInteger(n)&&n>=0&&n<9&&p.indexOf(n)===i&&(!i||adjacent(p[i-1],n)));
+ const maxFor=id=>id==="roots"?4:3;
+ const int=(n,max)=>Math.min(max,Math.max(0,Math.floor(Number(n)||0)));
+ function normalize(id,raw){
+  const q=chapters[id],x=fresh();if(!q)return x;
+  if(!raw||raw.legacy)return {...x,legacy:true,solved:true};
+  x.evidence=q.nodes.filter(n=>raw.evidence?.includes?.(n.id)).map(n=>n.id);
+  x.values=x.values.map((_,i)=>int(raw.values?.[i],maxFor(id)));
+  x.path=validPath(raw.path)?[...raw.path]:[6];x.attempts=int(raw.attempts,9999);x.hints=int(raw.hints,2);
+  x.solved=!!raw.solved&&x.evidence.length===3&&exact(id==="heart"?x.path:x.values,q.answer);
+  return x;
+ }
+ const status=shop=>shop.story?.active?.expedition;
+ const active=shop=>chapters[shop.story?.active?.id];
+ const required=shop=>!!(active(shop)&&shop.story.active.stage==="gather"&&status(shop)&&!status(shop).solved);
+ const allowed=(shop,area)=>area==="mirror"?!!shop.night?.door:!!areas[area]&&(!areas[area].chapter||shop.story?.done?.includes(areas[area].chapter)||shop.story?.active?.id===areas[area].chapter||!!(shop.night?.active||shop.night?.done?.length));
+ function visit(shop,area){if(!allowed(shop,area))return false;let x=Story.state(shop);x.visited??=["clearing"];if(!x.visited.includes(area))x.visited.push(area);return true}
+ const at=(shop,id)=>required(shop)&&(nodes[id]||consoles[id])?.chapter===shop.story.active.id;
+ function record(shop,id){const x=status(shop);if(!at(shop,id)||!nodes[id]||x.evidence.includes(id))return false;x.evidence.push(id);return true}
+ function adjust(shop,id,delta){const n=nodes[id],x=status(shop);if(!n||!at(shop,id)||n.chapter==="heart"||![-1,1].includes(delta))return false;const v=x.values[n.index],max=maxFor(n.chapter),next=n.chapter==="lantern"?(v+delta+4)%4:int(v+delta,max);if(v===next)return false;x.values[n.index]=next;return true}
+ function tile(shop,id,i){const x=status(shop);if(id!=="forestGrottoAltar"||!at(shop,id)||!Number.isInteger(i)||i<0||i>8)return false;const p=x.path;if(i===p.at(-2)){p.pop();return true}if(p.includes(i)||!adjacent(p.at(-1),i))return false;p.push(i);return true}
+ function reset(shop,id,undo=false){const x=status(shop);if(id!=="forestGrottoAltar"||!at(shop,id)||x.path.length<=1)return false;if(undo)x.path.pop();else x.path=[6];return true}
+ function hint(shop,id){const x=status(shop);if(!consoles[id]||!at(shop,id)||x.evidence.length<3||x.hints>=2)return false;x.hints++;return true}
+ function solve(shop,id){
+  const x=status(shop),q=active(shop);if(!consoles[id]||!at(shop,id)||x.evidence.length!==3)return false;
+  x.attempts++;if(!exact(shop.story.active.id==="heart"?x.path:x.values,q.answer))return false;
+  x.solved=true;shop.story.active.investigated=Story.active(shop).gather.map(([k])=>k);return true
+ }
+ const primaryNode=shop=>{const q=active(shop),x=status(shop);return q?.nodes?.find(n=>!x?.evidence.includes(n.id))?.id||q?.console};
+ function stationLabel(shop,id){const n=nodes[id],x=status(shop);if(!n||!at(shop,id))return null;if(n.chapter==="lantern")return n.name+" · "+symbols[x.values[n.index]][0];if(n.chapter==="roots")return n.name+" · "+x.values[n.index];return n.name+(x.evidence.includes(id)?" ✓":"")}
+ return {areas,chapters,nodes,consoles,symbols,tiles,fresh,normalize,status,active,required,allowed,visit,at,record,adjust,tile,reset,hint,solve,primaryNode,stationLabel,adjacent};
+})();
+
+
+// ----- story.js -----
+"use strict";
+// One-off, deliberately isolated story goods. They never enter commerce arrays.
+const Story=(()=>{
+ const nodes={forestBloom:{name:"Mondlichtpilze",icon:"✿"},forestSpring:{name:"Quellwasser",icon:"≋"},forestResin:{name:"Bernsteinharz",icon:"◆"}};
+ const quests=[
+  {id:"lantern",day:4,title:"Die erloschene Waldlaterne",recipe:"Laternenlicht",person:"Mira",icon:"✧",letter:"Seit der letzten Nacht ist die Laterne am alten Waldweg erloschen. Ohne sie finden die Sammler nicht sicher heim. Kannst du mir helfen? Ich warte an der Lichtung.",gather:[["forestBloom",2],["forestSpring",1]],raw:0,qty:1,mode:"Fluss",clue:"Das Licht soll wandern, ohne Wellen zu schlagen und ohne einzuschlafen.",duration:6000,reward:{gold:260,rp:30,rep:4,xp:35},ending:"Da ist es wieder, das warme Licht! Heute finden alle sicher nach Hause. Danke, Alchemist."},
+  {id:"roots",day:11,title:"Das Schweigen der Wurzeln",recipe:"Wurzelbalsam",person:"Lior",icon:"❧",letter:"Die alte Esche am Brunnen verliert ihre Blätter, obwohl es noch nicht Herbst ist. Mira erzählte mir von deiner Laterne. Bring mir einen Balsam aus dem Wald; das Rezept liegt diesem Brief bei.",gather:[["forestSpring",2],["forestResin",2]],raw:1,qty:2,mode:"Ruhe",clue:"Die Wurzeln brauchen Stille. Der Sud muss vollkommen zur Ruhe kommen.",duration:8500,reward:{gold:420,rp:35,rep:3,xp:45},ending:"Siehst du die frischen Knospen? Der Baum erinnert sich wieder an den Frühling. Ich werde Mira davon erzählen."},
+  {id:"heart",day:19,title:"Das Herz der Lichtung",recipe:"Herz der Lichtung",person:"Selene",icon:"✶",letter:"Du hast den Waldweg erhellt und die Esche gerettet. Doch im alten Brunnen schlummert etwas, das bald erlischt. Wir können das Herz der Lichtung wecken – mit einer letzten, einmaligen Rezeptur.",gather:[["forestBloom",3],["forestSpring",2],["forestResin",3]],raw:2,qty:3,mode:"Impuls",clue:"Ein kurzer, kräftiger Funke muss das Herz erwecken. Gib dem Sud einen Impuls.",duration:10500,reward:{gold:900,rp:70,rep:4,xp:75},ending:"Hörst du den Wald? Das Herz schlägt wieder. Diesen Ort hast du mit deiner Alchemie verändert. Du bist hier immer willkommen."}
+ ];
+ const paths={
+  lantern:{intro:"Die erloschene Laterne trägt eine alte Wegmarke. Untersuche die Lichtung, bevor du den Sud braust.",investigate:{forestBloom:{text:"Auf dem feuchten Stamm liegt eine eingeritzte Mondsichel. Die Pilze darunter leuchten nur im Schatten. Welche solltest du für die Laterne wählen?",options:["Die trockenen Hüte im Sonnenfleck","Die leuchtenden Pilze im Schatten","Das Moos neben dem Stamm"],answer:1,success:"Die leuchtenden Hüte lösen sich unversehrt. In ihrem Licht ist eine kleine Spiegelmarke zu erkennen."},forestSpring:{text:"Neben der Quelle liegt eine alte Spiegelscherbe. Eine Inschrift sagt: Schöpfe dort, wo der Himmel sich ohne Wellen spiegelt.",options:["Am unruhigen Zulauf","Vom schlammigen Rand","Aus dem stillen Becken"],answer:2,success:"Das Wasser füllt die Flasche klar. Auf der Scherbe steht: Erwecke zuerst den Spiegel, dann das Licht."}},ritual:[{node:"forestSpring",label:"Spiegelscherbe ausrichten",text:"Der alte Spiegel muss den schwachen Schein der Laterne auffangen. Richte ihn zum Weg aus."},{node:"forestLantern",label:"Laternenlicht in die Fassung gießen",text:"Der Spiegel leuchtet. Gieße das Sonderelixier in die leere Glasfassung der Laterne."}]},
+  roots:{intro:"Unter der Esche sind dunkle Spuren. Lior vermutet, dass der Wasserlauf verstopft ist. Finde heraus, warum die Wurzeln verkümmern.",investigate:{forestSpring:{text:"Im Brunnen sind Wurzeln und Blätter auf einem Stein dargestellt. Die Rinne zur Esche ist trocken, doch daneben ist der Boden feucht. Wo suchst du?",options:["Unter dem losen Stein an der Rinne","Am höchsten Ast","Mitten im trockenen Weg"],answer:0,success:"Unter dem Stein stauen sich alte Blätter. Das erklärt den versiegten Zulauf."},forestResin:{text:"Die Rinde ist rau und an einigen Stellen aufgerissen. Frisches, helles Harz rinnt aus einer kleinen unverletzten Knospe. Was eignet sich zur Heilung?",options:["Die dunkle, brüchige Rinde","Das helle, frische Harz","Der Sand an den Wurzeln"],answer:1,success:"Das Harz duftet nach Frühling. Eine alte Kerbe im Stamm zeigt zur Quelle."}},ritual:[{node:"forestSpring",label:"Verstopfte Rinne freilegen",text:"Entferne die Blätter unter dem Stein. Wasser rinnt wieder zu den Wurzeln."},{node:"forestResin",label:"Wurzelbalsam auftragen",text:"Die Erde ist feucht. Streiche den Balsam behutsam über die verletzte Rinde."}]},
+  heart:{intro:"Selene findet drei beschädigte Zeichen. Lies die Spuren der vorherigen Geschichten – nur dann lässt sich die Quelle wieder erwecken.",investigate:{forestBloom:{text:"Auf der Wegmarke am Pilzstamm steht: Was im Dunkeln wächst, bewahrt die Erinnerung. Welches Zeichen gehört hierher?",options:["Flamme","Sonne","Mond"],answer:2,success:"Das Mondzeichen erwacht. Die Pilze bilden einen leisen Lichtkreis."},forestResin:{text:"Die Esche trägt nun kleine Knospen. Auf einem Steinsiegel steht: Was im Boden ruht, trägt den Himmel. Welches Zeichen ist gemeint?",options:["Wurzel","Welle","Stern"],answer:0,success:"Das Wurzelsiegel wird warm. Es erinnert dich an die Rettung der Esche."},forestSpring:{text:"Auf dem Brunnenrand steht: Was niemals greifbar ist, verbindet alle Dinge und findet stets zurück. Welches Zeichen gehört ans Wasser?",options:["Stein","Welle","Blatt"],answer:1,success:"Die Welle zeichnet sich im Wasser ab. Alle drei Zeichen sind nun verstanden."}},ritual:[{node:"forestLantern",label:"Das Lichtzeichen berühren",text:"Beginne mit dem Licht, das du am alten Weg gerettet hast."},{node:"forestResin",label:"Das Wurzelsiegel berühren",text:"Die Esche antwortet mit einem leisen Rascheln. Wende dich zuletzt der Quelle zu."},{node:"forestSpring",label:"Herz der Lichtung in die Quelle geben",text:"Licht und Wurzeln sind verbunden. Übergib der Quelle jetzt das einmalige Sonderelixier."}]}
+ };
+ quests.forEach(q=>Object.assign(q,paths[q.id]));
+ const byId=id=>quests.find(q=>q.id===id),fresh=()=>({done:[],active:null,announced:[],archive:{},visited:["clearing"]});
+ function normalize(raw){const x=fresh();x.done=quests.filter(q=>raw?.done?.includes?.(q.id)).map(q=>q.id);x.announced=quests.filter(q=>raw?.announced?.includes?.(q.id)).map(q=>q.id);for(const id of x.done){const archived=raw?.archive?.[id];if(archived){const ep=Expedition.normalize(id,archived);if(ep.solved&&!ep.legacy)x.archive[id]=ep}}x.visited=Object.keys(Expedition.areas).filter(area=>area==="clearing"||raw?.visited?.includes?.(area)||x.done.includes(Expedition.areas[area].chapter));const a=raw?.active,q=byId(a?.id);if(q&&!x.done.includes(q.id)){x.active={id:q.id,stage:["gather","brewing","ready"].includes(a.stage)?a.stage:"gather",found:Object.fromEntries(q.gather.map(([k,n])=>[k,Math.min(n,Math.max(0,Math.floor(Number(a.found?.[k])||0)))])),mode:["Ruhe","Fluss","Impuls"].includes(a.mode)?a.mode:null,hint:!!a.hint,investigated:q.gather.filter(([k])=>a.investigated?.includes?.(k)||Number(a.found?.[k])>0).map(([k])=>k),ritual:Math.min(q.ritual.length,Math.max(0,Number.isInteger(a.ritual)?a.ritual:(["brewing","ready"].includes(a.stage)?q.ritual.length:0))),expedition:Expedition.normalize(q.id,a.expedition)};if(x.active.expedition.solved&&!x.active.expedition.legacy)x.active.investigated=q.gather.map(([k])=>k)}return x}
+ const state=shop=>shop.story||(shop.story=fresh());
+ const active=shop=>byId(state(shop).active?.id);
+ const next=(shop,all=false)=>{const x=state(shop),q=quests.find(q=>!x.done.includes(q.id));return !x.active&&q&&(all||shop.day>=q.day)?q:null};
+ const unlocked=(shop,all=false)=>all||shop.day>=quests[0].day||!!active(shop)||state(shop).done.length>0;
+ function accept(shop,id,all=false){const q=next(shop,all);if(q?.id!==id)return false;state(shop).active={id,stage:"gather",found:{},mode:null,hint:false,investigated:[],ritual:0,expedition:Expedition.fresh()};return true}
+ const needed=(shop,k)=>active(shop)?.gather.find(([id])=>id===k)?.[1]||0;
+ const remaining=(shop,k)=>Math.max(0,needed(shop,k)-(state(shop).active?.found[k]||0));
+ function collect(shop,k){const a=state(shop).active,n=remaining(shop,k);if(!a||a.stage!=="gather"||!n||Expedition.required(shop)||!a.investigated?.includes(k))return 0;a.found[k]=(a.found[k]||0)+n;return n}
+ const gathered=shop=>!!active(shop)&&!Expedition.required(shop)&&active(shop).gather.every(([k])=>remaining(shop,k)===0);
+ function choose(shop,mode){const a=state(shop).active;if(!a||a.stage!=="gather"||!["Ruhe","Fluss","Impuls"].includes(mode))return false;a.mode=mode;a.hint=false;return true}
+ function begin(shop,materials,id){const a=state(shop).active,q=active(shop);if(!q||q.id!==id||a.stage!=="gather"||!gathered(shop)||materials[q.raw]<q.qty)return false;if(a.mode!==q.mode){a.hint=true;return false}materials[q.raw]-=q.qty;a.stage="brewing";return true}
+ function finish(shop,id){const a=state(shop).active;if(a?.id!==id||a.stage!=="brewing")return false;a.stage="ready";return true}
+ function inspect(shop,k,choice){const a=state(shop).active,test=active(shop)?.investigate[k];if(!a||a.stage!=="gather"||!test||Expedition.required(shop)||a.investigated.includes(k))return false;if(choice!==test.answer)return false;a.investigated.push(k);return true}
+ const nextRitual=shop=>{const a=state(shop).active,q=active(shop);return a?.stage==="ready"?q.ritual[a.ritual||0]||null:null};
+ function perform(shop,k){const a=state(shop).active,step=nextRitual(shop);if(!step||step.node!==k)return false;a.ritual=(a.ritual||0)+1;return true}
+ function target(shop,k){const a=state(shop).active;return !!(a?.stage==="gather"&&!Expedition.required(shop)&&remaining(shop,k)>0||nextRitual(shop)?.node===k)}
+ function deliver(shop,id){const x=state(shop);if(x.active?.id!==id||x.active.stage!=="ready"||nextRitual(shop)||x.done.includes(id))return false;x.done.push(id);x.archive??={};if(x.active.expedition?.solved&&!x.active.expedition.legacy)x.archive[id]=x.active.expedition;x.active=null;return byId(id)}
+ return {quests,nodes,byId,fresh,normalize,state,active,next,unlocked,accept,needed,remaining,collect,gathered,choose,begin,finish,deliver,inspect,nextRitual,perform,target};
+})();
+
+// Daily harvests are separate from the single-use quest bag and never sold raw.
+const Forest=(()=>{
+ const nodes={forestBloom:{material:8,chapter:"lantern",daily:4,person:"Mira"},forestResin:{material:9,chapter:"roots",daily:3,person:"Lior"},forestSpring:{material:10,chapter:"heart",daily:3,person:"Selene"}};
+ const recipes=[
+ {id:40,a:8,b:0,name:"Mondpilzessenz",icon:"✿",mode:"Ruhe",price:18,desc:"Ein sanfter Schimmer aus dem geheilten Wald.",chapter:"lantern",person:"Mira"},
+ {id:41,a:8,b:1,name:"Laternennektar",icon:"✧",mode:"Fluss",price:24,desc:"Ein heller Tropfen für den Heimweg.",chapter:"lantern",person:"Mira"},
+ {id:42,a:9,b:2,name:"Harzbalsam",icon:"◆",mode:"Ruhe",price:32,desc:"Goldenes Harz mit wärmender Glut.",chapter:"roots",person:"Lior"},
+ {id:43,a:10,b:8,name:"Lichtungselixier",icon:"≋",mode:"Fluss",price:42,desc:"Lebendiges Wasser aus der geretteten Quelle.",chapter:"heart",person:"Selene"}
+ ];
+ const cap=18,fresh=()=>({day:0,taken:{},regularDay:0});
+ function normalize(raw){let x=fresh();x.day=Math.max(0,Math.floor(Number(raw?.day)||0));x.regularDay=Math.max(0,Math.floor(Number(raw?.regularDay)||0));for(const [k,v] of Object.entries(nodes))x.taken[k]=Math.max(0,Math.min(v.daily,Math.floor(Number(raw?.taken?.[k])||0)));return x}
+ const state=shop=>shop.forest||(shop.forest=fresh()),stage=shop=>Story.quests.filter(q=>Story.state(shop).done.includes(q.id)).length,art=n=>"assets/forest-state-"+n+".png";
+ // Sichtbarer Stand: sobald das Ritual getan ist, zeigt die Welt die Wirkung sofort.
+ const shown=shop=>{const a=Story.state(shop).active;return Math.min(3,stage(shop)+(a?.stage==="ready"&&!Story.nextRitual(shop)?1:0))};
+ const nodeFor=i=>Object.keys(nodes).find(k=>nodes[k].material===i),isMaterial=i=>!!nodeFor(i);
+ const available=(shop,k)=>!!nodes[k]&&Story.state(shop).done.includes(nodes[k].chapter);
+ const left=(shop,k)=>available(shop,k)?Math.max(0,nodes[k].daily-(state(shop).day===shop.day?state(shop).taken[k]||0:0)):0;
+ function harvest(shop,materials,k){const n=nodes[k];if(!n||!available(shop,k))return 0;const x=state(shop),q=Math.min(left(shop,k),Math.max(0,cap-(materials[n.material]||0)));if(!q)return 0;if(x.day!==shop.day){x.day=shop.day;x.taken={}}x.taken[k]=(x.taken[k]||0)+q;materials[n.material]=(materials[n.material]||0)+q;return q}
+ const recipeUnlocked=(shop,id)=>recipes.some(r=>r.id===id&&Story.state(shop).done.includes(r.chapter));
+ return {nodes,recipes,cap,fresh,normalize,state,stage,shown,art,nodeFor,isMaterial,available,left,harvest,recipeUnlocked}
+})();
+
+
+// ----- night.js -----
+"use strict";
+// Zweiter Handlungsbogen nach den drei Waldgeschichten: "Die lange Nacht".
+// Eigene Figuren und Handlung. Entscheidungen werden in shop.night gespeichert.
+const Night=(()=>{
+ const items={bell:{name:"Die Glocke",icon:"♪"},lamp:{name:"Die Laterne",icon:"✶"},chalk:{name:"Die Kreide",icon:"✎"},mirror:{name:"Der Spiegel",icon:"◇"},key:{name:"Der Schlüssel",icon:"⚿"}};
+ const answer=["bell","lamp","chalk","mirror","key"];
+ const M_="Mira",Y="Du",V="???";
+ const chapters=[
+  {id:"loop",title:"Kein Weg zurück",person:"Mira",
+   letter:"Komm zur Lichtung. Allein. Ich würde dich nicht fragen, wenn ich jemand anderen hätte. Ich habe nachgesehen. Ich habe niemand anderen.",
+   scene:[[M_,"Da bist du ja. Du siehst furchtbar aus."],[Y,"Du hast mich mitten in der Nacht gerufen."],[M_,"Und du bist gekommen. Selbst schuld."],[M_,"Dreh dich um. Siehst du den Weg zum Hof?"],[Y,"… Nein."],[M_,"Gut. Dann werde ich nicht verrückt. Wir nur beide."],{ask:[{say:"„Ich bleibe bei dir, bis es hell ist.“",trust:1,reply:[[M_,"Das ist furchtbar nett. Hör sofort auf damit."],[M_,"… Aber halt dich dran."]]},{say:"„Du schuldest mir eine Nacht Schlaf.“",trust:0,reply:[[M_,"Setz es auf die Liste. Gleich unter das Salz von letztem Winter."]]},{say:"„Warum hast du niemand anderen?“",trust:-1,reply:[[M_,"Nächste Frage."],[Y,"Das war meine einzige."],[M_,"Dann sind wir ja fertig."]]}]}],
+   goal:"Der Weg zum Laden führt im Kreis. Suche Miras Lampe am Nebelpfad, die Zeichen im Wurzelarchiv und die Spuren in der Quellgrotte.",
+   evidence:{
+    nightLamp:{text:"Miras Lampe liegt im Moos. Das Glas ist zerbrochen, der Docht noch warm.",talk:[[Y,"Ist das deine?"],[M_,"Meine hängt an meinem Gürtel."],[Y,"Und die hier?"],[M_,"… Hat denselben Kratzer."],{ask:[{say:"„Wir finden heraus, was das ist. Zusammen.“",trust:1,reply:[[M_,"Zusammen. Du sagst das, als wäre es ein Plan."]]},{say:"„Geh weiter. Nicht hinschauen.“",trust:0,reply:[[M_,"Endlich ein vernünftiger Vorschlag."]]}]}]},
+    nightMarks:{text:"Kreidestriche auf den Steinplatten, in Fünferbündeln. Es sind vierundvierzig. Die Kreide ist frisch.",talk:[[M_,"Jemand zählt die Nächte."],[Y,"Vierundvierzig?"],[M_,"Vielleicht zählt er schlecht. Sag mir, dass er schlecht zählt."],{ask:[{say:"„Er zählt bestimmt schlecht.“",trust:0,reply:[[M_,"Du lügst miserabel. Trotzdem danke."]]},{say:"„Ich weiß es nicht. Aber ich zähle mit.“",trust:1,reply:[[M_,"…"],[M_,"Fünfundvierzig machen wir nicht voll. Abgemacht?"]]}]}]},
+    nightSteps:{text:"Nasse Fußspuren führen aus der Quelle heraus. Zwei Paar. Sie passen genau zu euren Schuhen.",talk:[[M_,"Und? Was steht da?"],[Y,"Gib mir einen Moment."],[M_,"Du machst dieses Gesicht. Ich hasse dieses Gesicht."]]}},
+   decide:{at:"nightSteps",prompt:"Mira hat die Spuren noch nicht gesehen.",options:[
+    {id:"honest",label:"„Das sind unsere. Wir waren schon hier.“",info:"Die Wahrheit. Mira wird Angst haben, aber sie weiß Bescheid.",cost:{},scene:[[Y,"Das sind unsere Spuren. Wir waren schon einmal hier."],[M_,"…"],[M_,"Danke."],[Y,"Wofür?"],[M_,"Dass du mich nicht anlügst. Fang nicht damit an. Egal, was noch kommt."]]},
+    {id:"hide",label:"„Nur Tierspuren. Weiter.“",info:"Du ersparst ihr den Schreck. Vielleicht merkt sie es.",cost:{},scene:[[Y,"Nur ein Tier. Lass uns weitergehen."],[M_,"Ein Tier mit Schnürsenkeln."],[Y,"…"],[M_,"Schon gut. Behalt deine Geheimnisse. Ich behalte meine."]]}]}},
+  {id:"voice",title:"Die zweite Stimme",person:"Mira",
+   letter:"Ich habe dich heute Nacht rufen hören. Du standest neben mir und hattest den Mund zu. Komm wieder. Bitte. Das Bitte streichst du danach.",
+   scene:[[M_,"Regel eins: Wir trennen uns nicht."],[Y,"Einverstanden."],[M_,"Regel zwei: Wenn ich dich rufe und du mich nicht siehst, antwortest du nicht."],[V,"(von weit hinten, mit Miras Stimme) Regel drei: Glaub ihr nicht."],[M_,"… Das war ich nicht."],{ask:[{say:"„Gib mir deine Hand. Dann weiß ich, wo du bist.“",trust:1,reply:[[M_,"Du hast kalte Finger."],[M_,"Nicht loslassen. Das ist keine Bitte. Gut, doch."]]},{say:"„Woher weiß ich, dass du Regel eins nicht selbst gebrochen hast?“",trust:-1,reply:[[M_,"Gar nicht."],[M_,"Schön, dass wir darüber gesprochen haben."]]}]}],
+   goal:"Finde heraus, was der Wald nachspricht. Hinter dem Wasser der Grotte soll es eine Tür geben. Ordne danach im Steinkreis die Nacht so, wie sie wirklich geschah.",
+   evidence:{
+    nightLamp:{text:"In den Lampenfuß ist geritzt: „Zuerst läutet es. Ganz zuletzt wird aufgeschlossen.“",talk:[[M_,"Ich habe keine Glocke gehört."],[V,"(leise) Doch."]]},
+    nightHandle:{item:"Türgriff aus Messing",text:"Zwischen den Kreidestrichen hängt ein Türgriff aus Messing. Es ist der Griff deiner Ladentür.",talk:[[Y,"Der gehört an meine Tür."],[M_,"Ist deine Tür noch da, wenn du nachher heimkommst?"],[Y,"Ich habe abgeschlossen."],[M_,"Das war nicht die Frage."]]},
+    nightDoor:{needs:"nightHandle",text:"Der Griff passt in den nassen Fels. Hinter dem Wasser liegt ein Raum. Er riecht nach deinem Laden, nur kalt.",talk:[[M_,"Nein."],[Y,"Du weißt nicht einmal, was drin ist."],[M_,"Ich sehe einen Tresen. Ich sehe deinen Tresen. Seitenverkehrt."],[M_,"… Du gehst zuerst."]]},
+    nightBox:{text:"Eine Spieluhr auf dem verkehrten Tresen. Im Deckel: „Die Kreide kam genau in der Mitte.“",talk:[[M_,"Mach sie zu."],[Y,"Kennst du das Lied?"],[M_,"Meine Mutter hat es gesungen. Niemand hier kennt das."],{ask:[{say:"„Erzähl mir von ihr.“",trust:1,reply:[[M_,"Sie ging Holz holen. Neun Winter her."],[M_,"Mach trotzdem zu."]]},{say:"Die Spieluhr wortlos schließen.",trust:0,reply:[[M_,"Danke."]]}]}]},
+    nightDiary:{text:"Dein Laborbuch, in deiner Schrift. Die letzte Seite, datiert auf morgen: „Erst Licht, später Spiegel.“",talk:[[Y,"Das habe ich nicht geschrieben."],[M_,"Noch nicht."],[M_,"Steht da auch, ob wir es schaffen?"],[Y,"Die nächste Seite ist herausgerissen."],[M_,"Natürlich ist sie das."]]}},
+   decide:{at:"nightCircle",prompt:"Die Nacht liegt in der richtigen Reihenfolge. Nur der Schlüssel fehlt noch. Aus dem Wasser streckt sich eine Hand, die wie Miras aussieht.",options:[
+    {id:"keep",label:"Den Schlüssel behalten",info:"10 Mondmoos für eine Fackel, die die Hand vertreibt.",cost:{0:10},scene:[[Y,"Nein."],[V,"(mit deiner Stimme) Du hast doch schon einmal Ja gesagt."],[M_,"Hör nicht hin. Sieh mich an. Die mit den Augenringen. Das bin ich."]]},
+    {id:"give",label:"Der Hand den Schlüssel geben",info:"Sie verspricht den Weg. Am Rand liegen 300 Gold.",cost:{},gold:300,scene:[[V,"Braver Gast."],[M_,"Was hast du getan?"],[Y,"Sie zeigt uns den Weg."],[M_,"Wem? „Sie“ sieht aus wie ich. Merk dir das."]]}]}},
+  {id:"dawn",title:"Vor dem Morgen",person:"Mira",
+   letter:"Es wird nicht hell. Ich sitze im Kreis und warte. Wenn jemand anderes an meiner Stelle sitzt, wirst du es merken. Hoffe ich.",
+   scene:[[M_,"Du bist spät. Oder früh. Hier weiß man das nicht."],[V,"Du bist spät. Oder früh."],[M_,"Zwei von uns. Na wunderbar."],[V,"Nur eine von uns geht mit dir hinaus. Such aus."]],
+   goal:"Geh zum Steinkreis in der Quellgrotte. Zwei warten dort.",
+   evidence:{nightCircle:{text:"Zwei Miras sitzen Rücken an Rücken. Eine lächelt geduldig. Die andere verdreht die Augen.",talk:[[V,"Bleib doch. Hier wird niemand alt, und niemand geht fort."],[M_,"Klingt grauenhaft. Du stirbst hier vor Langeweile, und ich muss zusehen."]]}},
+   decide:{at:"nightCircle",prompt:"Wessen Hand nimmst du?",options:[
+    {id:"together",label:"Die, die die Augen verdreht – und gemeinsam aufschließen",info:"Nur möglich, wenn du ehrlich warst und den Schlüssel behalten hast.",cost:{},gold:900,rep:12,requires:{loop:"honest",voice:"keep"},scene:[[Y,"Du hast gesagt, ich soll nicht anfangen zu lügen."],[M_,"Hab ich."],[Y,"Ich habe nicht angefangen."],[M_,"Dann dreh den verdammten Schlüssel um, bevor ich rührselig werde."]]},
+    {id:"alone",label:"Allein gehen",info:"Du findest hinaus. 400 Gold, die du in deiner Tasche findest, ohne zu wissen woher.",cost:{},gold:400,scene:[[Y,"Ich kann euch nicht unterscheiden."],[M_,"…"],[M_,"Dann geh. Ernsthaft. Einer muss den Laden aufmachen."],[V,"Sie wird hier sein. Wir beide."]]},
+    {id:"stay",label:"Die geduldige Hand nehmen",info:"Der Wald wird freundlich. Sehr freundlich.",cost:{},scene:[[V,"Gute Wahl."],[V,"Morgen rufst du mich wieder. Und gestern auch."],[Y,"… Mira? Warum verdrehst du nicht die Augen?"],[V,"Warum sollte ich?"]]}]}}
+ ];
+ const endings={together:{title:"Morgengrauen",text:"Der Weg liegt da, als wäre er nie weg gewesen. Mira stellt dir manchmal etwas an die Grotte und behauptet, es sei Abfall.",gift:40},alone:{title:"Ein Paar Schuhe",text:"Du öffnest morgens den Laden. Vor der Tür stehen nasse Fußspuren. Nur ein Paar. Sie führen wieder fort.",gift:0},stay:{title:"Die fünfundvierzigste Nacht",text:"Alles ist schön und niemand widerspricht dir. An der Mauer kommt ein Kreidestrich dazu.",gift:60}};
+ const stations={nightLamp:{area:"mist",name:"Zerbrochene Lampe",icon:"☗"},nightMarks:{area:"ruins",name:"Kreidestriche",icon:"▤"},nightSteps:{area:"grotto",name:"Nasse Spuren",icon:"∴"},nightHandle:{area:"ruins",name:"Etwas Glänzendes",icon:"⚿"},nightDoor:{area:"grotto",name:"Tür im Fels",icon:"▥"},nightDiary:{area:"mirror",name:"Laborbuch",icon:"▤"},nightBox:{area:"mirror",name:"Spieluhr",icon:"♪"},nightCircle:{area:"grotto",name:"Steinkreis",icon:"◎"}};
+ const fresh=()=>({done:[],active:null,trust:0,asked:[],door:false,choices:{},doneDay:0,giftDay:0,announced:0});
+ function normalize(raw){
+  const x=fresh();x.trust=Math.max(-9,Math.min(9,Math.floor(Number(raw?.trust)||0)));x.asked=Array.isArray(raw?.asked)?raw.asked.filter(k=>typeof k==="string").slice(0,40):[];x.door=!!raw?.door;
+  for(const [i,q] of chapters.entries()){const c=raw?.choices?.[q.id];if(raw?.done?.[i]===q.id&&q.decide.options.some(o=>o.id===c)){x.done.push(q.id);x.choices[q.id]=c}else break}
+  x.doneDay=Math.max(0,Math.floor(Number(raw?.doneDay)||0));x.giftDay=Math.max(0,Math.floor(Number(raw?.giftDay)||0));x.announced=Math.max(0,Math.floor(Number(raw?.announced)||0));
+  const a=raw?.active,q=chapters[x.done.length];
+  if(q&&a?.id===q.id)x.active={id:q.id,found:Object.keys(q.evidence).filter(k=>a.found?.includes?.(k)),order:Array.isArray(a.order)?a.order.filter((v,i,l)=>items[v]&&l.indexOf(v)===i).slice(0,5):[],solved:!!a.solved,attempts:Math.max(0,Math.floor(Number(a.attempts)||0)),correct:Math.max(0,Math.min(5,Math.floor(Number(a.correct)||0)))};
+  return x;
+ }
+ const state=shop=>shop.night||(shop.night=fresh());
+ const current=shop=>chapters[state(shop).done.length]||null;
+ const active=shop=>state(shop).active?current(shop):null;
+ const started=shop=>!!(state(shop).active||state(shop).done.length);
+ const unlockDay=shop=>state(shop).done.length?state(shop).doneDay+2:22;
+ const offer=(shop,all=false)=>{const q=current(shop),x=state(shop);if(!q||x.active)return null;if(all)return q;return shop.story?.done?.includes("heart")&&shop.day>=unlockDay(shop)?q:null};
+ function accept(shop,id,all=false){const q=offer(shop,all);if(q?.id!==id)return false;state(shop).active={id,found:[],order:[],solved:false,attempts:0,correct:0};return true}
+ const needs=(shop,k)=>{const q=active(shop);return !!(q&&q.evidence[k]&&!state(shop).active.found.includes(k))};
+ const blocked=(shop,k)=>{const n=active(shop)?.evidence[k]?.needs;return !!n&&!state(shop).active.found.includes(n)};
+ const mirrorOpen=shop=>!!shop.night?.door;
+ const carried=shop=>{const q=active(shop);return q?state(shop).active.found.filter(k=>q.evidence[k].item).map(k=>q.evidence[k].item):[]};
+ function answer_(shop,key,trust){const x=state(shop);if(x.asked.includes(key))return false;x.asked.push(key);x.trust=Math.max(-9,Math.min(9,x.trust+trust));return true}
+ function examine(shop,k){if(!needs(shop,k)||blocked(shop,k))return false;state(shop).active.found.push(k);if(k==="nightDoor")state(shop).door=true;return true}
+ const allFound=shop=>{const q=active(shop);return !!q&&Object.keys(q.evidence).every(k=>state(shop).active.found.includes(k))};
+ const needsCircle=shop=>active(shop)?.id==="voice"&&!state(shop).active.solved;
+ function place(shop,item){const a=state(shop).active;if(!needsCircle(shop)||!allFound(shop)||!items[item]||a.order.includes(item)||a.order.length>=5)return false;a.order.push(item);if(a.order.length===5){a.attempts++;a.correct=a.order.filter((v,i)=>v===answer[i]).length;if(a.correct===5)a.solved=true}return true}
+ function clearCircle(shop){const a=state(shop).active;if(!needsCircle(shop)||!a.order.length)return false;a.order=[];return true}
+ const ready=shop=>allFound(shop)&&!needsCircle(shop);
+ const option=(shop,id)=>active(shop)?.decide.options.find(o=>o.id===id);
+ const meets=(shop,o)=>!o.requires||Object.entries(o.requires).every(([k,v])=>state(shop).choices[k]===v);
+ const affordable=(o,materials)=>Object.entries(o.cost).every(([i,n])=>(materials[i]||0)>=n);
+ function decide(shop,materials,id){
+  const o=option(shop,id),x=state(shop),q=active(shop);if(!o||!ready(shop)||!meets(shop,o)||!affordable(o,materials))return null;
+  for(const [i,n] of Object.entries(o.cost))materials[i]-=n;
+  x.choices[q.id]=o.id;x.done.push(q.id);x.active=null;x.doneDay=shop.day;return o;
+ }
+ const ending=shop=>state(shop).done.length===3?endings[state(shop).choices.dawn]:null;
+ const giftLeft=shop=>{const e=ending(shop);return e?.gift&&state(shop).giftDay!==shop.day?e.gift+(state(shop).trust>=3?20:0):0};
+ function takeGift(shop){const n=giftLeft(shop);if(n)state(shop).giftDay=shop.day;return n}
+ // Welche Orte sind gerade sichtbar?
+ function visible(shop,id){
+  if(!stations[id]||!started(shop))return false;
+  const q=active(shop);
+  if(id==="nightCircle")return true;
+  if(id==="nightDoor"&&mirrorOpen(shop))return true;
+  return !!(q&&(q.evidence[id]||q.decide.at===id));
+ }
+ const marked=(shop,id)=>needs(shop,id)&&!blocked(shop,id)||ready(shop)&&active(shop).decide.at===id||needsCircle(shop)&&allFound(shop)&&id==="nightCircle";
+ function label(shop,id){return stations[id]?(marked(shop,id)?"! ":"")+stations[id].name:null}
+ // Nächstes Ziel für den Wegweiser-Knopf
+ const nextStation=shop=>{const q=active(shop);if(!q)return null;return Object.keys(q.evidence).find(k=>needs(shop,k)&&!blocked(shop,k))||(needsCircle(shop)?"nightCircle":q.decide.at)};
+
+ // ---------- Zeichnung in der Spielwelt ----------
+ function glow(c,x,y,r,color){const g=c.createRadialGradient(x,y,2,x,y,r);g.addColorStop(0,color+"aa");g.addColorStop(1,color+"00");c.fillStyle=g;c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fill()}
+ function prop(c,id,t){
+  if(id==="nightHandle"){const x=1120,y=712;glow(c,x,y-6,48,"#ffd87a");c.strokeStyle="#d9a94a";c.lineWidth=8;c.lineCap="round";c.beginPath();c.moveTo(x-22,y);c.lineTo(x+14,y);c.stroke();c.beginPath();c.arc(x+24,y,11,0,Math.PI*2);c.stroke()}
+  if(id==="nightDoor"){const x=1180,y=470;glow(c,x,y-70,90,"#7fd8ff");c.fillStyle="#1a100cee";c.beginPath();c.moveTo(x-42,y);c.lineTo(x-42,y-104);c.quadraticCurveTo(x,y-150,x+42,y-104);c.lineTo(x+42,y);c.closePath();c.fill();c.strokeStyle="#8a6a3a";c.lineWidth=6;c.stroke();c.fillStyle="#d9a94a";c.beginPath();c.arc(x+22,y-52,6,0,Math.PI*2);c.fill();c.strokeStyle="#bfefff66";c.lineWidth=2;for(let i=0;i<9;i++){const dx=-38+i*9.5,o=(t/6+i*41)%120;c.beginPath();c.moveTo(x+dx,y-130+o);c.lineTo(x+dx,y-112+o);c.stroke()}}
+  if(id==="nightDiary"){const x=1080,y=728;glow(c,x,y-8,55,"#e8dcb0");c.fillStyle="#e9dfc2";c.beginPath();c.moveTo(x-34,y-14);c.lineTo(x,y-8);c.lineTo(x+34,y-14);c.lineTo(x+34,y+12);c.lineTo(x,y+18);c.lineTo(x-34,y+12);c.closePath();c.fill();c.strokeStyle="#5a3824";c.lineWidth=3;c.stroke();c.beginPath();c.moveTo(x,y-8);c.lineTo(x,y+18);c.stroke()}
+  if(id==="nightLamp"){const x=450,y=718;glow(c,x,y-10,55,"#ffb866");c.save();c.translate(x,y);c.rotate(1.25);c.fillStyle="#2d241a";c.fillRect(-16,-30,32,52);c.fillStyle="#f0b355";c.fillRect(-9,-20,18,30);c.strokeStyle="#c9d8dd";c.lineWidth=2;c.beginPath();c.moveTo(-9,-20);c.lineTo(3,-4);c.lineTo(-5,8);c.moveTo(3,-4);c.lineTo(9,-12);c.stroke();c.restore()}
+  if(id==="nightMarks"){c.strokeStyle="#f1efe4";c.lineWidth=4;c.lineCap="round";for(let g=0;g<9;g++){const x=330+(g%5)*52,y=672+Math.floor(g/5)*58;for(let i=0;i<(g===8?4:4);i++){c.beginPath();c.moveTo(x+i*8,y);c.lineTo(x+i*8-2,y+34);c.stroke()}if(g<8){c.beginPath();c.moveTo(x-5,y+28);c.lineTo(x+31,y+8);c.stroke()}}}
+  if(id==="nightSteps"){c.fillStyle="#a8e4ee99";for(let i=0;i<7;i++){const x=900-i*34,y=520+i*34+(i%2?16:-6);for(const [ox,oy] of [[0,0],[19,13]]){c.save();c.translate(x+ox,y+oy);c.rotate(.75);c.beginPath();c.ellipse(0,-5,8,11,0,0,Math.PI*2);c.fill();c.beginPath();c.ellipse(0,13,6,6,0,0,Math.PI*2);c.fill();for(let k=0;k<5;k++){c.beginPath();c.arc(-8+k*4,-19+Math.abs(k-2)*1.5,2.2,0,Math.PI*2);c.fill()}c.restore()}}}
+  if(id==="nightBox"){const x=505,y=700;glow(c,x,y-12,60,"#b9a0ff");c.fillStyle="#5a3824";c.fillRect(x-26,y-18,52,28);c.fillStyle="#7a5030";c.fillRect(x-26,y-40,52,16);c.strokeStyle="#e0b860";c.lineWidth=3;c.strokeRect(x-26,y-18,52,28);c.strokeRect(x-26,y-40,52,16);c.fillStyle="#efe6c8";c.font="24px system-ui";c.textAlign="center";c.fillText("♪",x+Math.sin(t/500)*12,y-52-((t/40)%26))}
+ }
+ function circle(c,shop,t){
+  const x=560,y=690,a=state(shop).active;
+  for(let i=0;i<10;i++){const w=i*Math.PI/5,px=x+Math.cos(w)*160,py=y+Math.sin(w)*78;c.fillStyle="#0b090860";c.beginPath();c.ellipse(px,py+8,24,9,0,0,Math.PI*2);c.fill();const hh=30+(i*7)%18,ww=17+(i*5)%7,gr=c.createLinearGradient(px-ww,py-hh,px+ww,py);gr.addColorStop(0,"#a19f90");gr.addColorStop(1,"#4c4b43");c.fillStyle=gr;c.strokeStyle="#24241f";c.lineWidth=2;c.beginPath();c.moveTo(px-ww,py+6);c.lineTo(px-ww*.8,py-hh*.7);c.lineTo(px-ww*.2,py-hh);c.lineTo(px+ww*.6,py-hh*.85);c.lineTo(px+ww,py+4);c.quadraticCurveTo(px,py+14,px-ww,py+6);c.closePath();c.fill();c.stroke();c.fillStyle="#6f8a4a99";c.beginPath();c.ellipse(px-ww*.4,py+2,8,4,0,0,Math.PI*2);c.fill()}
+  for(let i=0;i<5;i++){const w=-Math.PI/2+i*Math.PI*2/5,item=a?.order?.[i];if(!item)continue;c.font="bold 36px system-ui";c.textAlign="center";c.strokeStyle="#140f16";c.lineWidth=5;c.fillStyle="#fff1c9";const ix=x+Math.cos(w)*100,iy=y+Math.sin(w)*46+12;c.strokeText(items[item].icon,ix,iy);c.fillText(items[item].icon,ix,iy)}
+ }
+ function shade(c,x,y,t,patient){
+  // die zweite Mira: eine ruhige Silhouette über dem Wasser
+  c.save();glow(c,x,y-60,120,patient?"#6b4aa8":"#d8a35a");c.fillStyle="#0d0814ee";c.beginPath();c.ellipse(x,y-116,20,23,0,0,Math.PI*2);c.fill();c.beginPath();c.moveTo(x-18,y-96);c.quadraticCurveTo(x-52,y-20,x-40+Math.sin(t/600)*6,y);c.lineTo(x+40+Math.sin(t/500)*6,y);c.quadraticCurveTo(x+52,y-20,x+18,y-96);c.fill();
+  if((t%5200)>160){c.fillStyle="#f4f0ff";for(const s of [-7,7]){c.beginPath();c.arc(x+s,y-118,3,0,Math.PI*2);c.fill()}}
+  c.strokeStyle="#f4f0ff";c.lineWidth=2;c.beginPath();c.arc(x,y-112,9,.25,Math.PI-.25);c.stroke();c.restore();
+ }
+ let veil=null;
+ function darkness(c,t,lights,depth){
+  if(typeof document.createElement!=="function")return;
+  if(!veil){veil=document.createElement("canvas");if(!veil?.getContext)return;veil.width=1536;veil.height=1024}
+  const d=veil.getContext("2d");if(!d)return;d.globalCompositeOperation="source-over";d.clearRect(0,0,1536,1024);d.fillStyle="rgba(5,4,16,"+depth+")";d.fillRect(0,0,1536,1024);d.globalCompositeOperation="destination-out";
+  for(const [x,y,r] of lights){const rr=r+Math.sin(t/190+x)*4,g=d.createRadialGradient(x,y,rr*.25,x,y,rr);g.addColorStop(0,"rgba(0,0,0,1)");g.addColorStop(1,"rgba(0,0,0,0)");d.fillStyle=g;d.beginPath();d.arc(x,y,rr,0,Math.PI*2);d.fill()}
+  c.drawImage?.(veil,0,0);
+ }
+ function eyes(c,t){for(const [i,x,y] of [[0,190,330],[1,1345,290],[2,1380,720],[3,170,760]]){if(Math.sin(t/1700+i*1.9)<.55)continue;c.fillStyle="#f3eccb";for(const s of [-9,9]){c.beginPath();c.ellipse(x+s,y,4,2.5,0,0,Math.PI*2);c.fill()}}}
+ // ---------- Mira als Begleiterin ----------
+ let buddy=null,buddyArea="";
+ function actors(shop,area,player,dt){
+  const q=shop.night&&active(shop);
+  if(!q){buddy=null;return []}
+  if(q.id==="dawn")return area==="grotto"?[{x:455,y:668,dir:"south",moving:false,name:"Mira"},{x:668,y:668,dir:"south",moving:false,name:"Mira"}]:[];
+  const goal={x:player.x+(player.x>768?-78:78),y:player.y+14};
+  if(!buddy||buddyArea!==area){buddy={...goal,dir:"south",moving:false,name:"Mira"};buddyArea=area}
+  const dx=goal.x-buddy.x,dy=goal.y-buddy.y,d=Math.hypot(dx,dy),step=Math.min(d,Math.max(0,(dt||16))*.34);if(d>420){Object.assign(buddy,goal)}
+  buddy.moving=d>14;if(buddy.moving){buddy.x+=dx/d*step;buddy.y+=dy/d*step;buddy.dir=dx<0?"west":"east"}else buddy.dir=player.x<buddy.x?"west":"east";
+  return [buddy];
+ }
+ const banter={
+  loop:["Wenn wir sterben, sage ich, es war deine Idee.","Langsamer. Ich habe kurze Beine und lange Beschwerden.","Du summst. Hör auf zu summen.","Bleib da, wo ich dich sehen kann."],
+  voice:["Frag mich was, das nur ich weiß. Später. Ich weiß gerade nichts.","Hast du das gehört? Sag nein.","Wenn ich plötzlich nett werde, lauf.","Ich traue dem Wald nicht. Dir nur knapp mehr."]
+ };
+ function bubble(c,t,shop){
+  const q=active(shop),v=state(shop).trust,lines=banter[q?.id]&&(v>=2?["Du bist noch da. Gut.","Wenn wir rauskommen, koche ich. Einmal.",...banter[q.id]]:v<0?["Geh ruhig vor. Ich behalte dich im Auge.",...banter[q.id]]:banter[q.id]);if(!lines||!buddy||(t%13000)>4800)return;
+  const text=lines[Math.floor(t/13000)%lines.length];c.font="19px Georgia,serif";c.textAlign="center";
+  const words=text.split(" "),rows=[""];for(const w of words){const r=rows.length-1;if((rows[r]+" "+w).length>30&&rows[r])rows.push(w);else rows[r]=rows[r]?rows[r]+" "+w:w}
+  const width=Math.max(...rows.map(r=>c.measureText(r).width))+26,x=Math.max(width/2+8,Math.min(1528-width/2,buddy.x)),y=buddy.y-135-rows.length*23;
+  c.fillStyle="#12101ff0";c.strokeStyle="#8f85d0";c.lineWidth=2;c.beginPath();c.roundRect?c.roundRect(x-width/2,y,width,rows.length*23+14,10):c.rect(x-width/2,y,width,rows.length*23+14);c.fill();c.stroke();
+  c.fillStyle="#eeeaf8";rows.forEach((r,i)=>c.fillText(r,x,y+24+i*23));
+ }
+ // Gegenstände am Boden: vor den Figuren zeichnen
+ function ground(c,t,shop,area){
+  if(!shop.night||!started(shop))return;
+  for(const id of Object.keys(stations))if(id!=="nightCircle"&&stations[id].area===area&&visible(shop,id))prop(c,id,t);
+  if(area==="grotto")circle(c,shop,t);
+ }
+ function draw(c,t,shop,area,player){
+  if(!shop.night||!started(shop))return;
+  const x=state(shop),q=active(shop),end=x.done.length===3?x.choices.dawn:null;
+  c.save();
+  if(area==="grotto"){if(q?.id==="dawn"){glow(c,455,610,110,"#6b4aa8");glow(c,668,610,110,"#6b4aa8")}else if(q?.id==="voice"&&ready(shop))shade(c,768,330,t,true)}
+  if(q&&area!=="clearing"||q&&x.done.length>0){
+   const lights=[[player?.x??768,(player?.y??700)-50,285]];
+   for(const id of Object.keys(stations))if(stations[id].area===area&&visible(shop,id)&&marked(shop,id)){const p=positions[id];lights.push([p[0],p[1],170])}
+   if(q?.id==="dawn"&&area==="grotto")lights.push([455,615,140],[668,615,140]);
+   if(buddy)lights.push([buddy.x,buddy.y-50,150]);
+   if(area==="mirror"){lights[0][2]=420;lights.push([768,480,460])}darkness(c,t,lights,area==="mirror"?.5:.8);eyes(c,t);bubble(c,t,shop);
+  }
+  if(end==="stay"){c.fillStyle="#6a3fb02e";c.fillRect(0,0,1536,1024)}
+  if(end==="alone"){c.fillStyle="#50607058";c.fillRect(0,0,1536,1024)}
+  if(end==="together"){c.fillStyle="#ffc86a1c";c.fillRect(0,0,1536,1024)}
+  c.restore();
+ }
+ const positions={nightHandle:[1120,700],nightDoor:[1090,470],nightDiary:[1080,720],nightLamp:[450,700],nightMarks:[450,705],nightSteps:[800,610],nightBox:[505,690],nightCircle:[560,670]};
+ return {items,answer,chapters,endings,stations,fresh,normalize,state,current,active,started,unlockDay,offer,accept,needs,examine,allFound,blocked,mirrorOpen,carried,answer_,actors,ground,needsCircle,place,clearCircle,ready,option,meets,affordable,decide,ending,giftLeft,takeGift,visible,marked,label,nextStation,draw};
+})();
+
+
+// ----- ambience.js -----
+"use strict";
+// Lebendige Waldkulisse: rein visuell, ohne Einfluss auf Spielregeln.
+const Ambience=(()=>{
+ const rainy=shop=>(shop.day||1)%5===3;
+ const evening=shop=>Math.max(0,Math.min(1,((shop.dayElapsed||0)/(typeof DAY_LENGTH==="number"?DAY_LENGTH:240000)-.55)/.45));
+ const waters={clearing:[[768,235,62,20],[880,300,48,16]],ruins:[[370,335,85,22],[768,215,90,18],[1185,335,85,22]],grotto:[[768,215,150,26],[1300,440,70,24],[230,560,40,60],[1260,830,90,30]],mist:[],mirror:[]};
+ function ground(c,t,shop,area){
+  c.save();c.lineWidth=2;
+  for(const [x,y,w,h] of waters[area]||[])for(let i=0;i<6;i++){const p=(t/1900+i/6)%1;c.strokeStyle="rgba(205,250,255,"+(.55*Math.sin(p*Math.PI))+")";c.beginPath();c.ellipse(x+Math.sin(i*2.3)*w*.45,y+Math.cos(i*1.7)*h*.5,4+p*22,2+p*7,0,0,Math.PI*2);c.stroke()}
+  c.restore();
+ }
+ function air(c,t,shop,area){
+  c.save();
+  const eve=evening(shop);if(eve&&area!=="mirror"&&area!=="grotto"){c.fillStyle="rgba(38,24,70,"+(.32*eve)+")";c.fillRect(0,0,1536,1024)}
+  if(area==="clearing"||area==="mist"){for(let i=0;i<22;i++){const x=90+(i*263)%1360+Math.sin(t/1700+i)*46,y=180+(i*149)%760+Math.cos(t/1300+i*1.6)*34,a=Math.max(0,Math.sin(t/700+i*2.1));c.fillStyle="rgba(255,233,150,"+(a*(.35+.55*eve))+")";c.beginPath();c.arc(x,y,3.2,0,Math.PI*2);c.fill()}}
+  if(area==="mist"){for(let i=0;i<6;i++){const x=((t/(38+i*7)+i*340)%2100)-280,y=330+i*120,g=c.createRadialGradient(x,y,10,x,y,260);g.addColorStop(0,"rgba(190,205,225,.17)");g.addColorStop(1,"rgba(190,205,225,0)");c.fillStyle=g;c.fillRect(x-260,y-260,520,520)}}
+  if(area==="ruins"){for(let i=0;i<18;i++){const y=((t/(26+i%5*6)+i*97)%1080)-30,x=(i*331)%1500+Math.sin(t/600+i)*40;c.fillStyle=i%2?"#b98a3ecc":"#7d9a4ccc";c.beginPath();c.ellipse(x,y,7,3.5,t/500+i,0,Math.PI*2);c.fill()}}
+  if(area==="grotto"){c.fillStyle="#c9f2ffcc";for(let i=0;i<9;i++){const p=(t/1500+i*.37)%1;c.beginPath();c.ellipse(140+(i*173)%1260,40+p*p*520,2,6,0,0,Math.PI*2);c.fill()}}
+  if(area==="mirror"){for(let i=0;i<30;i++){const x=(i*211)%1500+Math.sin(t/2600+i)*30,y=1000-((t/(70+i%7*9)+i*83)%1020);c.fillStyle="rgba(200,215,255,"+(.25+.3*Math.abs(Math.sin(i+t/900)))+")";c.beginPath();c.arc(x,y,2,0,Math.PI*2);c.fill()}}
+  else if(rainy(shop)&&area!=="grotto"){c.fillStyle="rgba(40,60,90,.16)";c.fillRect(0,0,1536,1024);c.strokeStyle="rgba(200,225,255,.42)";c.lineWidth=2;c.beginPath();for(let i=0;i<150;i++){const y=((t*.9+i*173)%1100)-60,x=(i*269)%1600-y*.12;c.moveTo(x,y);c.lineTo(x-5,y+26)}c.stroke()}
+  c.restore();
+ }
+ return {ground,air,rainy,evening};
+})();
+
+
+// ----- world.js -----
+"use strict";
+// World geometry uses the painted shop floor in logical coordinates.
+// The economy has no dependency on this renderer, so a later 3D client can reuse it.
+const WORLD_W=1536,WORLD_H=1024;
+const PLAYER_START={x:690,y:390};
+const STATIONS=[
+ {id:"herbs",name:"Rohstofflager",icon:"❧",x:350,y:350,lx:265,ly:248,desc:"Vorräte prüfen und Zutaten beschaffen"},
+ {id:"brew",name:"Kessel",icon:"⚗",x:762,y:355,lx:762,ly:235,desc:"Alchemistische Experimente durchführen"},
+ {id:"shelf",name:"Auslage",icon:"▧",x:1110,y:350,lx:1113,ly:250,desc:"Elixiere ins Verkaufsregal einräumen"},
+ {id:"guild",name:"Großhandel",icon:"◇",x:1235,y:350,lx:1379,ly:238,desc:"Überschüssige Elixiere verkaufen"},
+ {id:"research",name:"Ausbau",icon:"✧",x:1239,y:495,lx:1391,ly:476,desc:"Technologien und Ladenausbau"},
+ {id:"refine",name:"Veredelung",icon:"✦",x:310,y:470,lx:153,ly:510,desc:"Meisterelixiere herstellen"},
+ {id:"counter",name:"Theke",icon:"◈",x:590,y:412,lx:767,ly:548,desc:"Kunden bedienen und Gold verdienen"},
+ {id:"gate",name:"Zum Hof",icon:"↟",x:768,y:930,lx:768,ly:900,desc:"Zum Vorhof hinausgehen"}
+];
+// The courtyard deliberately has a separate walkable surface; the interior NPCs
+// continue walking behind the scenes and the saved position is always indoors.
+const COURTYARD_STATIONS=[
+ {id:"return",name:"Zum Laden",icon:"⌂",x:768,y:410,lx:768,ly:319,desc:"Den Laden betreten"},
+ {id:"mailbox",name:"Briefkasten",icon:"✉",x:1245,y:550,lx:1330,ly:415,desc:"Fernaufträge abgeben"},
+ {id:"greenhouse",name:"Gewächshaus",icon:"🌱",x:335,y:415,lx:332,ly:347,desc:"Ein begehbares Gewächshaus errichten oder betreten"},
+ {id:"annex",name:"Lagerhaus",icon:"▧",x:1070,y:415,lx:1050,ly:347,desc:"Dein Lagerhaus betreten oder errichten"},
+ {id:"village",name:"Zum Dorf",icon:"⌂",x:768,y:889,lx:768,ly:880,desc:"Zum Dorfplatz gehen"},
+ {id:"forest",name:"Zum Wald",icon:"❧",x:1085,y:865,lx:1085,ly:815,desc:"Die alte Waldlichtung besuchen"},
+ {id:"visitor",name:"Reisender",icon:"✧",x:490,y:660,lx:400,ly:525,desc:"Einen Besucher begrüßen"}
+];
+const GARDEN_STATIONS=[
+ {id:"gardenExit",name:"Zum Hof",icon:"↟",x:768,y:392,lx:768,ly:300,desc:"Zurück in den Hof"},
+ {id:"plot0",name:"Beet 1",icon:"❧",x:580,y:430,lx:346,ly:287,desc:"Aussäen und ernten"},
+ {id:"plot1",name:"Beet 2",icon:"❧",x:955,y:430,lx:1195,ly:287,desc:"Aussäen und ernten"},
+ {id:"plot2",name:"Beet 3",icon:"❧",x:580,y:630,lx:302,ly:500,desc:"Aussäen und ernten"},
+ {id:"plot3",name:"Beet 4",icon:"❧",x:955,y:630,lx:1220,ly:500,desc:"Aussäen und ernten"}
+];
+const VILLAGE_STATIONS=[
+ {id:"villageExit",name:"Zum Hof",icon:"↟",x:768,y:930,lx:768,ly:950,desc:"Zum eigenen Laden zurückgehen"},
+ {id:"market",name:"Dorfmarkt",icon:"❧",x:325,y:510,lx:260,ly:334,desc:"Nahla besuchen und Rohstoffe kaufen"},
+ {id:"villageBoard",name:"Schwarzes Brett",icon:"▤",x:738,y:442,lx:738,ly:298,desc:"Freiwillige Dorfaufträge annehmen und abgeben"},
+ {id:"builder",name:"Baumeister",icon:"⚒",x:1150,y:510,lx:1150,ly:334,desc:"Bran besuchen und das Lagerhaus ausbauen"}
+];
+const ANNEX_STATIONS=[
+ {id:"annexExit",name:"Zum Hof",icon:"↟",x:768,y:425,lx:768,ly:320,desc:"Zurück in den Hof"},
+ {id:"reserve",name:"Vorratsregal",icon:"▧",x:1150,y:485,lx:1185,ly:345,desc:"Waren sicher einlagern oder zurückholen"},
+ {id:"annexBuild",name:"Ausbau",icon:"⚒",x:410,y:475,lx:365,ly:345,desc:"Den Baumeister aufsuchen"}
+];
+const FOREST_STATIONS=[
+ {id:"forestExit",name:"Zum Hof",icon:"↟",x:768,y:900,lx:768,ly:940,desc:"Zurück zum Laden"},
+ {id:"forestBloom",name:"Mondlichtpilze",icon:"✿",x:300,y:458,lx:235,ly:340,desc:"Seltene Pilze sammeln"},
+ {id:"forestSpring",name:"Alte Quelle",icon:"≋",x:768,y:335,lx:768,ly:250,desc:"Quellwasser holen"},
+ {id:"forestResin",name:"Bernsteinharz",icon:"◆",x:1210,y:455,lx:1320,ly:350,desc:"Harz am alten Baum sammeln"},
+ {id:"forestLantern",name:"Waldlaterne",icon:"✧",x:420,y:420,lx:390,ly:275,desc:"Die alte Laterne am Waldweg untersuchen"},
+ {id:"forestKeeper",name:"Auftraggeber",icon:"✧",x:820,y:680,lx:918,ly:445,desc:"Über den Sonderauftrag sprechen"}
+];
+const forestStation=(id,name,icon,x,y,lx,ly,desc)=>({id,name,icon,x,y,lx,ly,desc});
+const FOREST_PORTALS={
+ forestToMist:{to:"mist",spawn:[768,870]},forestMistBack:{to:"clearing",spawn:[1080,790]},
+ forestMistToRuins:{to:"ruins",spawn:[768,870]},forestRuinsBack:{to:"mist",spawn:[950,460]},
+ forestRuinsToGrotto:{to:"grotto",spawn:[768,870]},forestGrottoBack:{to:"ruins",spawn:[1060,760]},forestGrottoToMirror:{to:"mirror",spawn:[768,860]},forestMirrorBack:{to:"grotto",spawn:[1100,620]}
+};
+FOREST_STATIONS.push(forestStation("forestToMist","Nebelpfad","↗",1110,805,1215,780,"Tiefer in den Wald"));
+const FOREST_AREAS={
+ clearing:FOREST_STATIONS,
+ mist:[
+ forestStation("forestMistBack","Zur Lichtung","↟",768,900,768,955,"Zurück zur Lichtung"),
+ forestStation("forestMistWest","Nachtstein","☾",330,465,290,355,"Das westliche Wegzeichen"),
+ forestStation("forestMistMid","Schweigestein","◇",770,525,770,438,"Das mittlere Wegzeichen"),
+ forestStation("forestMistEast","Sternstein","✶",1210,465,1250,355,"Das östliche Wegzeichen"),
+ forestStation("forestMistGate","Wegtor","✧",768,335,768,255,"Die drei Zeichen prüfen"),
+ forestStation("forestMistToRuins","Wurzelarchiv","↗",1030,390,1100,255,"Dem alten Wasserlauf folgen")],
+ ruins:[
+ forestStation("forestRuinsBack","Zum Nebelpfad","↟",768,900,768,955,"Zurück zum Nebelpfad"),
+ forestStation("forestRuinWest","Linkes Becken","≋︎",330,465,290,355,"Das linke Ventil regulieren"),
+ forestStation("forestRuinMid","Mittleres Becken","≋︎",768,535,768,435,"Das mittlere Ventil regulieren"),
+ forestStation("forestRuinEast","Rechtes Becken","≋︎",1210,465,1250,355,"Das rechte Ventil regulieren"),
+ forestStation("forestRuinConsole","Wasserwerk","⚙",768,335,768,255,"Die Wasserrinne öffnen"),
+ forestStation("forestRuinsToGrotto","Quellgrotte","↗",1110,805,1210,780,"Zur verborgenen Quelle")],
+ grotto:[
+ forestStation("forestGrottoBack","Zum Wurzelarchiv","↟",768,900,768,955,"Zurück zum Archiv"),
+ forestStation("forestGrottoWest","Laternenfragment","✧",330,465,280,345,"Eine alte Steintafel lesen"),
+ forestStation("forestGrottoEast","Mondfragment","☾",1210,465,1250,345,"Ein eingeritztes Siegel lesen"),
+ forestStation("forestGrottoTrace","Quellenfragment","≋︎",1060,690,1190,645,"Spuren im Stein untersuchen"),
+ forestStation("forestGrottoAltar","Quellenaltar","✶",768,335,768,255,"Den Strom durch die Siegel lenken")]
+};
+// Orte des zweiten Handlungsbogens "Die lange Nacht"
+FOREST_AREAS.mist.push(forestStation("nightLamp","Zerbrochene Lampe","☗",450,720,450,625,"Etwas glimmt im Moos"));
+FOREST_AREAS.ruins.push(forestStation("nightMarks","Kreidestriche","▤",450,750,450,625,"Striche an der Mauer"));
+FOREST_AREAS.grotto.push(forestStation("nightSteps","Nasse Spuren","∴",840,600,880,520,"Spuren aus dem Wasser"),forestStation("nightCircle","Steinkreis","◎",560,710,560,575,"Zehn Steine im Kreis"));
+FOREST_AREAS.ruins.push(forestStation("nightHandle","Etwas Glänzendes","⚿",1070,740,1110,640,"Zwischen den Strichen"));
+FOREST_AREAS.grotto.push(forestStation("nightDoor","Tür im Wasser","▯",1150,520,1180,340,"Eine Tür, wo keine war"),forestStation("forestGrottoToMirror","Der zweite Laden","↗",1180,585,1215,560,"Durch das Wasser"));
+FOREST_AREAS.mirror=[forestStation("forestMirrorBack","Zurück zur Grotte","↟",768,900,768,955,"Hinaus durch das Wasser"),forestStation("nightBox","Spieluhr","♪",505,720,505,625,"Es klimpert leise"),forestStation("nightDiary","Laborbuch","▤",1080,740,1100,640,"Deine Schrift")];
+const forestAreaOf=id=>Object.keys(FOREST_AREAS).find(area=>FOREST_AREAS[area].some(st=>st.id===id));
+function forestRoutePortal(from,to){const order=Object.keys(FOREST_AREAS),i=order.indexOf(from),j=order.indexOf(to);return i===j?null:i<j?["forestToMist","forestMistToRuins","forestRuinsToGrotto","forestGrottoToMirror"][i]:[null,"forestMistBack","forestRuinsBack","forestGrottoBack","forestMirrorBack"][i]}
+const FOREST_HOST_HOME={x:918,y:560},FOREST_HOST_ENTRANCE={x:1210,y:630};
+const forestPoint=p=>({x:clamp(p.x,270,1240),y:clamp(p.y,320,920)});
+const CHILD_MAPS={garden:{entry:"greenhouse",exit:"gardenExit",first:"plot0",stations:GARDEN_STATIONS},village:{entry:"village",exit:"villageExit",first:"villageBoard",stations:VILLAGE_STATIONS},annex:{entry:"annex",exit:"annexExit",first:"reserve",stations:ANNEX_STATIONS},forest:{entry:"forest",exit:"forestExit",first:"forestKeeper",stations:Object.values(FOREST_AREAS).flat()}};
+const childForStation=id=>Object.values(CHILD_MAPS).find(a=>a.stations.some(s=>s.id===id));
+const villagePoint=p=>({x:clamp(p.x,130,1400),y:clamp(p.y,425,944)});
+const annexPoint=p=>({x:clamp(p.x,280,1270),y:clamp(p.y,410,905)});
+const GARDEN_BEDS=[{x:172,y:342,w:348,h:91},{x:1015,y:342,w:348,h:91},{x:103,y:562,w:404,h:108},{x:1030,y:562,w:400,h:108}];
+const gardenPoint=p=>({x:clamp(p.x,565,970),y:clamp(p.y,365,910)});
+const OUTSIDE_START={x:768,y:445};
+const VISITOR_POSITION={x:400,y:660};
+const exteriorPoint=(p)=>({x:clamp(p.x,270,1260),y:clamp(p.y,365,900)});
+const validExteriorPoint=(p)=>Number.isFinite(p.x)&&Number.isFinite(p.y)&&p.x>=270&&p.x<=1260&&p.y>=365&&p.y<=900;
+const CUSTOMER_TARGETS=[{x:420,y:755},{x:650,y:772},{x:880,y:755},{x:1110,y:772},{x:175,y:810},{x:1350,y:810}];
+const CLERK_HOME={x:985,y:421},CLERK_DESK={x:835,y:420};
+const NPC_RANGE=100;
+const BLOCKS=[{x:0,y:0,w:1536,h:318},{x:0,y:300,w:263,h:315},{x:1295,y:327,w:241,h:276},{x:430,y:443,w:674,h:181},{x:0,y:960,w:674,h:64},{x:862,y:960,w:674,h:64}];
+function validPoint(x,y,pad=14){return x>=47+pad&&x<=1489-pad&&y>=320+pad&&y<=1006-pad&&!BLOCKS.some(b=>x>b.x-pad&&x<b.x+b.w+pad&&y>b.y-pad&&y<b.y+b.h+pad)}
+const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+function directClear(a,b){const length=dist(a,b);for(let t=0;t<=length;t+=6){let r=length?t/length:0;if(!validPoint(a.x+(b.x-a.x)*r,a.y+(b.y-a.y)*r))return false}return validPoint(b.x,b.y)}
+function pathfind(from,to){
+ if(!validPoint(to.x,to.y)){let best=null;for(let x=64;x<=1472;x+=24)for(let y=336;y<=984;y+=24)if(validPoint(x,y)){let d=dist({x,y},to);if(!best||d<best.d)best={x,y,d}}if(!best)return [];to={x:best.x,y:best.y}}
+ if(directClear(from,to))return [to];
+ const step=24,cols=64,rows=43,key=(x,y)=>y*cols+x,pt=(x,y)=>({x:x*step+12,y:y*step+12});
+ function nearest(p){let best;for(let y=0;y<rows;y++)for(let x=0;x<cols;x++){let q=pt(x,y);if(validPoint(q.x,q.y)){let d=dist(p,q);if(!best||d<best.d)best={x,y,d}}}return best}
+ let a=nearest(from),b=nearest(to);if(!a||!b)return [];
+ const begin=key(a.x,a.y),end=key(b.x,b.y),front=[{x:a.x,y:a.y,f:0}],cost=new Map([[begin,0]]),prev=new Map(),closed=new Set();let found=false;
+ while(front.length){front.sort((a,b)=>b.f-a.f);let cur=front.pop(),k=key(cur.x,cur.y);if(closed.has(k))continue;closed.add(k);if(k===end){found=true;break}for(let [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]){let x=cur.x+dx,y=cur.y+dy;if(x<0||x>=cols||y<0||y>=rows)continue;let q=pt(x,y);if(!validPoint(q.x,q.y)||!directClear(pt(cur.x,cur.y),q))continue;let nk=key(x,y),g=cost.get(k)+Math.hypot(dx,dy);if(g<(cost.get(nk)??Infinity)){cost.set(nk,g);prev.set(nk,k);front.push({x,y,f:g+Math.hypot(x-b.x,y-b.y)})}}}
+ if(!found)return [];
+ let seq=[to],k=end;while(k!==begin&&prev.has(k)){seq.push(pt(k%cols,Math.floor(k/cols)));k=prev.get(k)}seq.reverse();
+ let smooth=[],cur=from;while(seq.length){let i=seq.length-1;while(i>0&&!directClear(cur,seq[i]))i--;if(!directClear(cur,seq[i]))return [];cur=seq[i];smooth.push(cur);seq.splice(0,i+1)}return smooth;
+}
+// Presentation-only camera. Logical positions, paths, interactions and saves are unchanged.
+function cameraFrame(w,h,player,zoom=1,overview=false,top=0,bottom=h){
+ const usable=Math.max(1,bottom-top),scale=overview?Math.min(w/WORLD_W,usable/WORLD_H):Math.max(w/WORLD_W,h/WORLD_H)*zoom;
+ const sw=WORLD_W*scale,sh=WORLD_H*scale,centerY=top+usable/2;
+ return {scale,x:sw>w?clamp(w/2-player.x*scale,w-sw,0):(w-sw)/2,y:sh>h?clamp(centerY-player.y*scale,h-sh,0):overview?top+(usable-sh)/2:(h-sh)/2};
+}
+const CAMERA_SHORT={herbs:"Rohstoffe",brew:"Kessel",shelf:"Auslage",guild:"Handel",research:"Ausbau",refine:"Veredeln",counter:"Theke",gate:"Hof",return:"Laden",mailbox:"Post",greenhouse:"Garten",annex:"Lager",village:"Dorf",visitor:"Besucher",gardenExit:"Hof",villageExit:"Hof",annexExit:"Hof",market:"Markt",villageBoard:"Brett",builder:"Baumeister",reserve:"Regal",annexBuild:"Ausbau",plot0:"Beet 1",plot1:"Beet 2",plot2:"Beet 3",plot3:"Beet 4"};
+function packCameraRail(entries,top,bottom,gap=48){
+ if(!entries.length)return [];
+ const order=entries.slice().sort((a,b)=>a.y-b.y),spacing=Math.min(gap,Math.max(1,(bottom-top)/(Math.max(1,order.length-1))));
+ const positions=order.map((e,i)=>clamp(e.y,top+i*spacing,bottom-(order.length-1-i)*spacing));
+ for(let i=1;i<positions.length;i++)positions[i]=Math.max(positions[i],positions[i-1]+spacing);
+ return order.map((e,i)=>({...e,y:positions[i]}));
+}
+class ShopWorld{
+ constructor({onStation,onNear,onPosition,onMove,onReady,getCustomers,getShop,getLabor=()=>({}),position,onCustomerSelect=()=>{},onCustomerInteract=()=>{}}){
+  this.onStation=onStation;this.onNear=onNear;this.onPosition=onPosition;this.onMove=onMove;this.onReady=onReady;this.getCustomers=getCustomers;this.getShop=getShop;this.getLabor=getLabor;this.upgradeArt=new Image();this.upgradeArt.src=Workshop.art;this.onCustomerSelect=onCustomerSelect;this.onCustomerInteract=onCustomerInteract;
+  this.viewport=$("viewport");this.world=$("world");this.canvas=$("scene");this.ctx=this.canvas.getContext("2d");this.ctx.imageSmoothingEnabled=false;this.shopArt=$("shopArt");this.yardArt=$("courtyardArt");this.gardenArt=$("gardenArt");this.villageArt=$("villageArt");this.annexArt=$("annexArt");this.forestArt=$("forestArt");this.sceneRevision=0;
+  this.player={x:position?.x??PLAYER_START.x,y:position?.y??PLAYER_START.y,dir:"south",moving:false};if(!validPoint(this.player.x,this.player.y))Object.assign(this.player,PLAYER_START);this.keys=new Set();this.path=[];this.destination=null;this.pickupIntent=null;this.selectedCustomer=null;this.customerDestination=null;this.customerApproach=null;this.customerAnchor=null;this.hoverCustomer=null;this.npc=new Map();this.departures=[];this.particles=[];this.lastNear="";this.validLabels=new Map();this.scale=1;this.camX=0;this.camY=0;this.cameraZoom=1;this.cameraOverview=false;this.cameraPeek=false;this.cameraPeekTimer=null;this.touchPoints=new Map();this.touchGesture=false;this.pinchStart=0;this.pinchZoom=1;this.now=performance.now();this.sprite={};this.characterSprites=new Map();this.clerkActor=null;this.active=true;this.inCourtyard=false;this.inGarden=false;this.inVillage=false;this.inAnnex=false;this.inForest=false;this.forestArea="clearing";this.pendingForestTarget=null;this.pendingChildStation=null;this.staffActors=new Map();this.pendingAfterGarden=null;this.pendingGardenCustomer=null;this.visitorAvailable=false;this.visitorLabel="Reisender";this.pendingExteriorStation=null;this.pendingInteriorStation=null;this.pendingInteriorCustomer=null;this.courtyardArt=this.yardArt||new Image();if(!this.yardArt)this.courtyardArt.src="assets/courtyard.webp";this.syncSceneGraphics();
+  ["south","north","west","east"].forEach(dir=>{let img=new Image();img.src="assets/alchemist-"+dir+".webp";this.sprite[dir]=img});for(const src of new Set(Object.values(Characters.roster))){const im=new Image();im.src=src;this.characterSprites.set(src,im)}
+  this.renderStations();
+  const logical=e=>{const rect=this.world.getBoundingClientRect();return {x:(e.clientX-rect.left)*WORLD_W/rect.width,y:(e.clientY-rect.top)*WORLD_H/rect.height}};
+  const walkAt=e=>{if(e.target.closest?.("button")||e.button>0)return;const p=logical(e);if(p.x<0||p.x>WORLD_W||p.y<0||p.y>WORLD_H)return;if(this.inCourtyard){if(!this.childScene()&&this.visitorAvailable&&dist(p,{x:VISITOR_POSITION.x,y:VISITOR_POSITION.y-52})<80){this.goto("visitor");return}if(this.inVillage){let npc=[{id:"market",x:325,y:480},{id:"builder",x:1150,y:480}].find(z=>dist(p,{x:z.x,y:z.y-47})<83);if(npc){this.goto(npc.id);return}}
+  let st=this.currentStations().find(s=>dist(p,{x:s.lx,y:s.ly})<85);if(st){this.goto(st.id);return}if(this.inGarden){let i=GARDEN_BEDS.findIndex(b=>p.x>=b.x-30&&p.x<=b.x+b.w+30&&p.y>=b.y-30&&p.y<=b.y+b.h+30);if(i>=0){this.goto("plot"+i);return}}this.moveTo(p);return}const uid=this.hitCustomer(p);if(uid!==null){this.gotoCustomer(uid);return}let st=STATIONS.find(s=>dist(p,{x:s.lx,y:s.ly})<85);if(st){this.goto(st.id);return}this.moveTo(p)};
+  const pinchDistance=()=>{const p=[...this.touchPoints.values()];return p.length>=2?Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y):0};
+  this.viewport.addEventListener("pointerdown",e=>{if(e.target.closest?.("button")||e.button>0)return;if(e.pointerType!=="touch"){walkAt(e);return}e.preventDefault();this.touchPoints.set(e.pointerId,{x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY});this.viewport.setPointerCapture?.(e.pointerId);if(this.touchPoints.size>=2){this.touchGesture=true;this.pinchStart=pinchDistance();this.pinchZoom=this.cameraZoom}});
+  this.viewport.addEventListener("pointermove",e=>{if(e.pointerType==="touch"){const p=this.touchPoints.get(e.pointerId);if(!p)return;p.x=e.clientX;p.y=e.clientY;if(Math.hypot(p.x-p.sx,p.y-p.sy)>12)this.touchGesture=true;if(!document.body.classList.contains("mobile-ui")&&this.touchPoints.size>=2&&this.pinchStart>0){const ratio=pinchDistance()/this.pinchStart;if(ratio>1.17)this.setCameraZoom(1.3);else if(ratio<.86)this.setCameraZoom(1); }return}const uid=e.target.closest?.("button")||this.inCourtyard?null:this.hitCustomer(logical(e));this.hoverCustomer=uid;this.viewport.style.cursor=uid!==null?"pointer":""});
+  const releaseTouch=(e,cancel=false)=>{if(!this.touchPoints.has(e.pointerId))return;const wasTap=!cancel&&!this.touchGesture&&this.touchPoints.size===1;this.touchPoints.delete(e.pointerId);if(!this.touchPoints.size){this.touchGesture=false;this.pinchStart=0}if(wasTap)walkAt(e)};
+  this.viewport.addEventListener("pointerup",e=>releaseTouch(e));this.viewport.addEventListener("pointercancel",e=>releaseTouch(e,true));this.viewport.addEventListener("lostpointercapture",e=>releaseTouch(e,true));
+  this.viewport.addEventListener("pointerleave",()=>{this.hoverCustomer=null;this.viewport.style.cursor=""});
+  this.viewport.addEventListener("wheel",e=>{if(document.body.classList.contains("mobile-ui")||e.target.closest?.("button"))return;e.preventDefault();this.setCameraZoom(e.deltaY<0?1.3:1)},{passive:false});
+  $("center").onclick=()=>{this.cameraOverview=false;this.cameraPeek=false;clearTimeout(this.cameraPeekTimer);this.camera()};
+  $("cameraZoom").onclick=()=>this.setCameraZoom(this.cameraZoom===1?1.3:1);
+  $("cameraOverview").onclick=()=>{this.cameraOverview=!this.cameraOverview;this.cameraPeek=false;clearTimeout(this.cameraPeekTimer);this.camera()};
+  const keys=["arrowup","arrowdown","arrowleft","arrowright","w","a","s","d"];
+  window.addEventListener("keydown",e=>{const target=e.target;if(target?.matches?.("input,select,textarea")||$("modal").open)return;let k=e.key.toLowerCase();if(keys.includes(k)){e.preventDefault();if(!this.keys.size){this.onMove();this.cancelRoute()}this.keys.add(k)}else if(k==="e"&&!e.repeat){e.preventDefault();this.use()}else if(k==="escape"){this.cancelRoute();this.clearCustomer()}});
+  document.querySelectorAll("[data-key]").forEach(b=>{const k=b.dataset.key;b.addEventListener("pointerdown",e=>{e.preventDefault();this.onMove();this.cancelRoute();this.keys.add(k);b.setPointerCapture?.(e.pointerId)});const release=()=>this.keys.delete(k);b.addEventListener("pointerup",release);b.addEventListener("pointercancel",release);b.addEventListener("lostpointercapture",release)});window.addEventListener("keyup",e=>this.keys.delete(e.key.toLowerCase()));window.addEventListener("blur",()=>this.keys.clear());$("use").onclick=()=>this.use();
+  window.addEventListener("resize",()=>this.camera());if(typeof ResizeObserver!=="undefined")new ResizeObserver(()=>this.camera()).observe(this.viewport);
+  this.camera();requestAnimationFrame(t=>this.loop(t));
+ }
+ // The two image elements keep their sources for the entire session. Replacing
+ // the source of a transformed image can strand a blank compositor layer on
+ // mobile WebViews. Explicitly reset the canvas and layer on scene changes.
+ syncSceneGraphics(){
+  this.sceneRevision++;
+  this.viewport.classList.toggle("courtyard",this.inCourtyard);
+  const scene=this.childScene()|| (this.inCourtyard?"courtyard":"shop");this.world.dataset.scene=scene;this.viewport.dataset.scene=scene;this.viewport.dataset.forestArea=this.inForest?this.forestArea:"";const journal=$("forestJournalButton");if(journal){journal.hidden=!this.inForest;if(this.inForest)journal.textContent="❧ "+Expedition.areas[this.forestArea].name+" · Journal"}this.world.dataset.forestArea=this.viewport.dataset.forestArea;window.alchemistRoomChanged?.(scene);
+  if($("gameTitle"))$("gameTitle").textContent=({garden:"Dein Gewächshaus",village:"Dorfplatz",annex:"Dein Lagerhaus",forest:Expedition.areas[this.forestArea||"clearing"].name,courtyard:"Dein Vorhof",shop:"Dein Alchemistenladen"})[scene];
+  if($("customerCount"))$("customerCount").textContent=this.inGarden?"🌱 Gewächshaus":this.getCustomers().length+"/"+customerCapacity()+" Kunden";
+  if(this.shopArt)this.shopArt.hidden=this.inCourtyard;
+  if(this.yardArt)this.yardArt.hidden=scene!=="courtyard";
+  if(this.gardenArt)this.gardenArt.hidden=!this.inGarden;
+  if(this.villageArt)this.villageArt.hidden=!this.inVillage;
+  if(this.annexArt)this.annexArt.hidden=!this.inAnnex;
+  if(this.forestArt){this.forestArt.hidden=!this.inForest;if(this.inForest)this.syncForestArt()}
+  this.canvas.width=WORLD_W;this.canvas.height=WORLD_H;
+  this.ctx=this.canvas.getContext("2d");
+  this.ctx.setTransform?.(1,0,0,1,0,0);this.ctx.globalAlpha=1;this.ctx.globalCompositeOperation="source-over";this.ctx.imageSmoothingEnabled=false;
+  this.ctx.clearRect(0,0,WORLD_W,WORLD_H);
+  this.hoverCustomer=null;this.viewport.style.cursor="";
+  this.camera();
+  // Redraw after room changes without overriding the selected camera.
+  const revision=this.sceneRevision;
+  
+  requestAnimationFrame(()=>{if(this.sceneRevision===revision)this.camera()});
+ }
+ childScene(){return this.inGarden?"garden":this.inVillage?"village":this.inAnnex?"annex":this.inForest?"forest":null}
+ exteriorClamp(p){return (this.inGarden?gardenPoint:this.inVillage?villagePoint:this.inAnnex?annexPoint:this.inForest?forestPoint:exteriorPoint)(p)}
+ currentStations(){if(this.inForest)return FOREST_AREAS[this.forestArea||"clearing"].filter(st=>(!FOREST_PORTALS[st.id]||Expedition.allowed(this.getShop(),FOREST_PORTALS[st.id].to))&&(!Night.stations[st.id]||Night.visible(this.getShop(),st.id)));const child=CHILD_MAPS[this.childScene()];return child?(TRAINING_MODE&&this.inVillage?child.stations.filter(st=>["market","villageExit"].includes(st.id)):child.stations):this.inCourtyard?COURTYARD_STATIONS.filter(s=>(s.id!=="visitor"||this.visitorAvailable)&&(s.id!=="forest"||(!TRAINING_MODE&&storyEnabled()))&&(!TRAINING_MODE||!["greenhouse","annex","forest"].includes(s.id))):STATIONS}
+ renderStations(){
+  const visible=this.currentStations();this.validLabels.clear();document.body.classList.toggle("in-shop-scene",!this.inCourtyard);
+  const label=st=>st.id==="visitor"?this.visitorLabel:Night.label(this.getShop(),st.id)||Expedition.stationLabel(this.getShop(),st.id)||st.name;
+  $("stations").innerHTML=visible.map(st=>`<button class="station" style="left:${st.lx}px;top:${st.ly}px" data-short="${CAMERA_SHORT[st.id]||st.name}" data-station="${st.id}" aria-label="${label(st)}: ${st.desc}" title="${st.desc}"><span class="st-icon">${st.icon}</span><span>${label(st)}</span></button>`).join("");
+  $("quickStations").innerHTML=visible.map(st=>`<button class="quick" data-go="${st.id}" title="${st.desc}">${st.icon} ${label(st)}</button>`).join("");
+  document.querySelectorAll("[data-station]").forEach(b=>{this.validLabels.set(b.dataset.station,b);b.addEventListener("pointerdown",e=>e.stopPropagation());b.addEventListener("click",()=>this.goto(b.dataset.station))});
+  document.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>this.goto(b.dataset.go));
+  this.lastNear="";this.positionStationLabels();
+ }
+ setVisitorState(available,label="Reisender"){
+  available=!!available;label=String(label||"Reisender");
+  if(available===this.visitorAvailable&&label===this.visitorLabel)return;
+  this.visitorAvailable=available;this.visitorLabel=label;
+  if(this.inCourtyard&&!this.childScene()){if(!available&&this.destination==="visitor")this.cancelRoute();this.renderStations()}
+ }
+ nearExterior(id){const st=this.currentStations().find(s=>s.id===id);return this.inCourtyard&&!!st&&(id!=="visitor"||this.visitorAvailable)&&dist(this.player,st)<=110}
+ enterCourtyard(){
+  if(this.inCourtyard)return false;
+  const next=this.pendingExteriorStation;
+  this.onMove();this.keys.clear();this.cancelRoute();this.clearCustomer();
+  this.inCourtyard=true;this.inGarden=false;this.inVillage=false;this.inAnnex=false;this.inForest=false;this.player={...OUTSIDE_START,dir:"south",moving:false};
+  this.onPosition({x:768,y:930});this.particles=[];this.syncSceneGraphics();
+  this.viewport.setAttribute("aria-label","Vorhof des Alchemistenladens. Tippe auf den Briefkasten, einen Besucher oder den Eingang.");
+  this.renderStations();this.camera();this.onNear("Du bist im Vorhof. Tippe auf den Briefkasten oder den Eingang.");
+  if(next)this.goto(next);
+  return true;
+ }
+ exitCourtyard(){
+  if(!this.inCourtyard)return false;
+  this.onMove();this.keys.clear();this.cancelRoute();this.inCourtyard=false;this.inGarden=false;this.inVillage=false;this.inAnnex=false;this.inForest=false;
+  this.player={x:768,y:930,dir:"north",moving:false};
+  this.onPosition({x:768,y:930});this.particles=[];this.syncSceneGraphics();
+  this.viewport.setAttribute("aria-label","Alchemistenladen. Tippe auf Stationen und Kunden, oder benutze WASD und E.");
+  this.renderStations();this.camera();this.onNear("Zurück im Laden.");return true;
+ }
+ enterGarden(){
+  if(!this.inCourtyard||this.childScene()||TRAINING_MODE||!Enterprise.state(this.getShop()).garden.built)return false;
+  this.onMove();this.keys.clear();this.cancelRoute();this.inGarden=true;this.player={x:768,y:430,dir:"south",moving:false};this.particles=[];this.syncSceneGraphics();this.renderStations();this.camera();
+  this.viewport.setAttribute("aria-label","Gewächshaus des Alchemisten. Tippe auf ein Beet oder den Eingang.");this.onNear("Im Gewächshaus: Wähle ein freies Beet.");return true;
+ }
+ exitGarden(){
+  if(!this.inGarden)return false;
+  this.onMove();this.keys.clear();this.cancelRoute();this.inGarden=false;this.player={x:335,y:435,dir:"south",moving:false};this.particles=[];this.syncSceneGraphics();this.renderStations();this.camera();
+  this.viewport.setAttribute("aria-label","Vorhof des Alchemistenladens.");this.onNear("Zurück im Hof.");return true;
+ }
+ enterVillage(){
+  if(!this.inCourtyard||this.childScene())return false;
+  this.onMove();this.keys.clear();this.cancelRoute();this.inVillage=true;this.player={x:768,y:870,dir:"north",moving:false};this.particles=[];this.syncSceneGraphics();this.renderStations();this.camera();
+  this.viewport.setAttribute("aria-label","Dorfplatz mit Dorfmarkt, schwarzem Brett und Baumeister");this.onNear("Willkommen im Dorf. Der Laden pausiert, solange du hier bist.");return true;
+ }
+ exitVillage(){
+  if(!this.inVillage)return false;
+  this.onMove();this.keys.clear();this.cancelRoute();this.inVillage=false;this.player={x:768,y:865,dir:"north",moving:false};this.particles=[];this.syncSceneGraphics();this.renderStations();this.camera();
+  this.viewport.setAttribute("aria-label","Vorhof des Alchemistenladens.");this.onNear("Zurück im Hof.");return true;
+ }
+ enterAnnex(){
+  if(!this.inCourtyard||this.childScene()||TRAINING_MODE||!Village.state(this.getShop()).annex)return false;
+  this.onMove();this.keys.clear();this.cancelRoute();this.inAnnex=true;this.player={x:768,y:470,dir:"south",moving:false};this.particles=[];this.syncSceneGraphics();this.renderStations();this.camera();
+  this.viewport.setAttribute("aria-label","Vorratslager mit geschütztem Regal.");this.onNear("Dein Lagerhaus. Lagere am Vorratsregal Elixiere ein.");return true;
+ }
+ exitAnnex(){
+  if(!this.inAnnex)return false;
+  this.onMove();this.keys.clear();this.cancelRoute();this.inAnnex=false;this.inForest=false;this.player={x:1070,y:440,dir:"south",moving:false};this.particles=[];this.syncSceneGraphics();this.renderStations();this.camera();this.viewport.setAttribute("aria-label","Vorhof des Alchemistenladens.");this.onNear("Zurück im Hof.");return true;
+ }
+ enterForest(){
+  if(!this.inCourtyard||this.childScene()||TRAINING_MODE||!storyEnabled())return false;
+  this.onMove();this.keys.clear();this.cancelRoute();this.inForest=true;this.forestArea="clearing";Expedition.visit(this.getShop(),"clearing");this.forestHostActor=null;this.forestHostInitialized=false;this.player={x:768,y:870,dir:"north",moving:false};this.particles=[];this.syncSceneGraphics();this.renderStations();this.camera();this.viewport.setAttribute("aria-label","Alte Waldlichtung. Sammelstellen und Auftraggeber.");this.onNear("Willkommen im Wald.");return true;
+ }
+ changeForestArea(id){
+  const portal=FOREST_PORTALS[id];if(!portal||!this.inForest||!this.nearExterior(id)||!Expedition.allowed(this.getShop(),portal.to))return false;
+  this.onMove();this.keys.clear();this.cancelRoute();this.forestArea=portal.to;Expedition.visit(this.getShop(),portal.to);
+  this.forestHostActor=null;this.forestHostInitialized=false;this.player={x:portal.spawn[0],y:portal.spawn[1],dir:"north",moving:false};this.particles=[];
+  this.syncSceneGraphics();this.renderStations();this.camera();this.viewport.setAttribute("aria-label",Expedition.areas[portal.to].name+" · Wald");this.onNear(Expedition.areas[portal.to].name);refreshStory();save();return true;
+ }
+ exitForest(){
+  if(!this.inForest)return false;this.onMove();this.keys.clear();this.cancelRoute();this.inForest=false;this.forestHostActor=null;this.forestHostInitialized=false;this.player={x:1085,y:845,dir:"north",moving:false};this.particles=[];this.syncSceneGraphics();this.renderStations();this.camera();this.viewport.setAttribute("aria-label","Vorhof des Alchemistenladens.");this.onNear("Zurück im Hof.");return true;
+ }
+ near(){return this.currentStations().map(s=>({s,d:dist(this.player,s)})).sort((a,b)=>a.d-b.d)[0]}
+ customerInfo(uid){return this.getCustomers().find(q=>q.uid===uid)||null}
+ customerTarget(uid){const i=this.getCustomers().findIndex(q=>q.uid===uid);return i<0?null:CUSTOMER_TARGETS[Math.min(i,CUSTOMER_TARGETS.length-1)]}
+ nearCustomer(maxDistance=NPC_RANGE,selectedFirst=true){if(this.inCourtyard)return null;const live=new Map(this.getCustomers().map(q=>[q.uid,q]));const nearby=[...this.npc.entries()].filter(([uid])=>live.has(uid)).map(([uid,p])=>({uid,p,d:dist(this.player,p),customer:live.get(uid)})).filter(a=>a.d<=maxDistance&&directClear(this.player,a.p)).sort((a,b)=>a.d-b.d);return (selectedFirst?nearby.find(a=>a.uid===this.selectedCustomer):null)||nearby[0]||null}
+ orderText(p){const r=ITEMS[p.item];return (r?.icon||"?")+" "+(r?.name||"Elixier")+" ×"+p.qty}
+ orderBubbleWidth(p){this.ctx.save();this.ctx.font="bold 19px system-ui";let w=clamp(this.ctx.measureText(this.orderText(p)).width+20,112,220);this.ctx.restore();return w}
+ customerSignGeometry(p){let bw=this.orderBubbleWidth(p),x=p.x,top=p.y-160,dir="",visible=true;
+  const w=this.viewport.clientWidth,h=this.viewport.clientHeight,sc=this.scale;
+  if(document.body.classList.contains("mobile-ui")&&sc>0&&h>0){
+   const b=this.cameraBounds(w,h),left=Math.max(0,-this.camX/sc),right=Math.min(WORLD_W,(w-this.camX)/sc),upper=Math.max(0,(b.top-this.camY)/sc),lower=Math.min(WORLD_H,(b.bottom-this.camY)/sc);
+   const off=a=>a.x<left-25||a.x>right+25||a.y<upper||a.y-105>lower;
+   if(off(p)){const hidden=[...this.npc.values()].filter(off),selected=hidden.find(a=>a.uid===this.selectedCustomer),urgent=hidden.find(a=>patienceWarning(this.customerInfo(a.uid)));visible=p.uid===(selected||urgent||hidden[0])?.uid;dir=p.x<left?"←":p.x>right?"→":p.y<upper?"↑":"↓";bw=Math.min(245,bw+25)}
+   if(right-left>16){bw=Math.min(bw,right-left-12);x=clamp(x,left+bw/2+6,right-bw/2-6)}
+   if(lower-upper>90)top=clamp(top,upper+25,lower-65);
+  }else if(sc>0&&w>0){const l=Math.max(0,-this.camX/sc),e=Math.min(WORLD_W,(w-this.camX)/sc);if(e-l>bw+12)x=clamp(x,l+bw/2+6,e-bw/2-6)}return {x,top,bw,dir,visible};
+ }
+ hitCustomer(point){if(this.inCourtyard)return null;const live=new Set(this.getCustomers().map(q=>q.uid));const actors=[...this.npc.entries()].filter(([uid])=>live.has(uid)).sort((a,b)=>b[1].y-a[1].y);
+  for(const [uid,p] of actors){const sprite=this.characterSprites.get(Characters.actor(p));const width=sprite?.naturalWidth&&sprite.naturalHeight?Math.max(28,101*sprite.naturalWidth/sprite.naturalHeight/2+6):30;const dx=Math.abs(point.x-p.x),dy=p.y-point.y;const selected=uid===this.selectedCustomer;
+   const sign=this.customerSignGeometry(p),signDx=Math.abs(point.x-sign.x);if((dy>=-15&&dy<=106&&dx<=width)||(sign.visible&&point.y>=sign.top+40&&point.y<=sign.top+64&&signDx<=Math.max(34,(p.name?.length||0)*5+10))||(sign.visible&&point.y>=sign.top-23&&point.y<=sign.top+37&&signDx<=sign.bw/2+4))return uid;
+  }return null
+ }
+ selectCustomer(uid){if(uid===null||!this.customerInfo(uid))return false;if(this.selectedCustomer!==uid){this.selectedCustomer=uid;this.onCustomerSelect(uid)}return true}
+ cancelRoute(){this.pendingForestTarget=null;this.path=[];this.destination=null;this.pickupIntent=null;this.customerDestination=null;this.customerQuick=false;this.pendingCustomerQuick=false;this.customerApproach=null;this.customerAnchor=null;this.pendingExteriorStation=null;this.pendingInteriorStation=null;this.pendingInteriorCustomer=null;this.pendingAfterGarden=null;this.pendingGardenCustomer=null;this.pendingChildStation=null}
+ clearCustomer(){if(this.customerDestination!==null)this.cancelRoute();if(this.selectedCustomer!==null){this.selectedCustomer=null;this.onCustomerSelect(null)}}
+ // Find a walkable spot beside the person, not on their sprite or behind the counter.
+ approachCustomer(anchor){const points=[];for(const radius of [68,83,52])for(let i=0;i<16;i++){const angle=i*Math.PI/8,p={x:anchor.x+radius*Math.cos(angle),y:anchor.y+radius*Math.sin(angle)};if(validPoint(p.x,p.y)&&directClear(p,anchor))points.push(p)}
+  points.sort((a,b)=>dist(this.player,a)-dist(this.player,b));for(const p of points){const path=pathfind(this.player,p);if(path.length)return {p,path}}return null;
+ }
+ gotoCustomer(uid,quick=false){const child=CHILD_MAPS[this.childScene()];if(child){if(!this.customerInfo(uid))return false;this.goto(child.exit);if(!this.childScene())return this.gotoCustomer(uid,quick);this.pendingGardenCustomer=uid;this.pendingCustomerQuick=quick;return true}if(this.inCourtyard){if(!this.customerInfo(uid))return false;this.goto("return");if(!this.inCourtyard)return this.gotoCustomer(uid,quick);this.pendingInteriorCustomer=uid;this.pendingCustomerQuick=quick;return true}if(!this.customerInfo(uid)){if(uid===this.selectedCustomer)this.clearCustomer();return false}this.onMove();this.keys.clear();this.cancelRoute();this.selectCustomer(uid);this.customerQuick=quick;
+  const p=this.npc.get(uid);if(p&&dist(this.player,p)<=NPC_RANGE&&directClear(this.player,p)){this.onCustomerInteract(uid,quick);return true}
+  const anchor=p&&(!p.moving||dist(this.player,p)<180)?p:this.customerTarget(uid);if(!anchor){this.onCustomerInteract(uid,quick);return true}
+  const approach=this.approachCustomer(anchor);if(!approach){this.onCustomerInteract(uid,quick);return true}
+  this.path=approach.path;this.customerDestination=uid;this.customerApproach=approach.p;this.customerAnchor={x:anchor.x,y:anchor.y};return true
+ }
+ finishCustomerRoute(){const uid=this.customerDestination,anchor=this.customerAnchor,quick=this.customerQuick;this.customerDestination=null;this.customerApproach=null;this.customerAnchor=null;if(uid===null||!this.customerInfo(uid))return;
+  const p=this.npc.get(uid),target=this.customerTarget(uid);if(p&&dist(this.player,p)>NPC_RANGE&&target&&anchor&&dist(target,anchor)>45){const approach=this.approachCustomer(target);if(approach&&dist(this.player,approach.p)>8){this.path=approach.path;this.customerDestination=uid;this.customerApproach=approach.p;this.customerAnchor={...target};return}}
+  this.onCustomerInteract(uid,quick)
+ }
+ gotoQuickStation(id){
+  if(id!=="shelf")return false;const st=STATIONS.find(s=>s.id===id);
+  if(!this.inCourtyard&&dist(this.player,st)<=110){this.cancelRoute();this.keys.clear();this.onStation(id,"orders");return true}
+  if(!this.goto(id))return false;
+  if(!this.inCourtyard&&dist(this.player,st)<=110){this.cancelRoute();this.keys.clear();this.onStation(id,"orders");return true}
+  this.pickupIntent={id,quick:true};return true
+ }
+ gotoPickup(id,job){
+  const st=STATIONS.find(s=>s.id===id);if(!st||!["brew","refine"].includes(id)||this.getShop().devices[id]!==job||job.end>Date.now())return false;
+  if(!this.inCourtyard&&dist(this.player,st)<=110){this.cancelRoute();this.keys.clear();this.onStation(id,true);return true}
+  if(!this.goto(id))return false;
+  // Some scene transitions can finish synchronously.
+  if(!this.inCourtyard&&dist(this.player,st)<=110){this.cancelRoute();this.keys.clear();if(this.getShop().devices[id]===job)this.onStation(id,true);return true}
+  this.pickupIntent={id,job};return true;
+ }
+ finishPickup(id,intent){if(intent.quick){this.onStation(id,"orders");return}if(this.getShop().devices[id]===intent.job&&intent.job.end<=Date.now())this.onStation(id,true)}
+ goto(id){
+  const child=CHILD_MAPS[this.childScene()],targetChild=childForStation(id),yard=COURTYARD_STATIONS.find(s=>s.id===id),indoor=STATIONS.find(s=>s.id===id);
+  if(!yard&&!indoor&&!targetChild)return false;
+  if((id==="forest"||targetChild===CHILD_MAPS.forest)&&(TRAINING_MODE||!storyEnabled()))return false;
+  if(Night.stations[id]&&!Night.visible(this.getShop(),id))return false;
+  if(targetChild===CHILD_MAPS.forest){const target=forestAreaOf(id),current=this.forestArea||"clearing";if(!Expedition.allowed(this.getShop(),target))return false;if(FOREST_PORTALS[id]&&!Expedition.allowed(this.getShop(),FOREST_PORTALS[id].to))return false;
+   if(this.inForest&&target!==current){const portal=forestRoutePortal(current,target);if(!portal||!this.goto(portal))return false;if(this.forestArea!==current)return this.goto(id);this.pendingForestTarget=id;return true}
+  }
+  if(TRAINING_MODE&&(targetChild&&(!["market","villageExit"].includes(id))||["greenhouse","annex"].includes(id)))return false;
+  if(this.inCourtyard){
+   if(child&&id===child.entry)return this.goto(TRAINING_MODE&&this.inVillage?"market":child.first);
+   if(child&&!this.currentStations().some(s=>s.id===id)){
+    const dest=id==="gate"?"return":id;
+    this.goto(child.exit);if(!this.childScene())return this.goto(dest);this.pendingAfterGarden=dest;return true;
+   }
+   if(id==="gate")id="return";
+   const st=this.currentStations().find(s=>s.id===id);
+   if(!st){
+    if(!child&&targetChild){this.goto(targetChild.entry);if(this.childScene())return this.goto(id);if(this.destination===targetChild.entry)this.pendingChildStation=id;return true}
+    if(indoor){this.goto("return");if(!this.inCourtyard)return this.goto(id);this.pendingInteriorStation=id;return true}
+    return false;
+   }
+   this.onMove();this.keys.clear();this.cancelRoute();
+   if(dist(this.player,st)<64){this.finishExteriorStation(id);return true}
+   this.path=[{x:st.x,y:st.y}];this.destination=id;return true;
+  }
+  if(yard||targetChild){
+   if(id==="return"||id==="visitor"&&!this.visitorAvailable)return false;
+   this.goto("gate");if(this.inCourtyard)return this.goto(id);this.pendingExteriorStation=id;return true;
+  }
+  let st=STATIONS.find(s=>s.id===id);if(!st)return false;this.onMove();this.keys.clear();this.cancelRoute();if(dist(this.player,st)<64){this.onStation(st.id);return true}this.path=pathfind(this.player,{x:st.x,y:st.y});this.destination=this.path.length?id:null;if(!this.path.length)this.onNear("Kein Weg frei. Tippe auf den Boden.");return !!this.path.length;
+ }
+ moveTo(p){this.onMove();this.keys.clear();this.cancelRoute();this.path=this.inCourtyard?[this.exteriorClamp(p)]:pathfind(this.player,p)}
+ finishExteriorStation(id){
+  if(this.inForest&&FOREST_PORTALS[id]){
+   const next=this.pendingForestTarget,after=this.pendingAfterGarden,customer=this.pendingGardenCustomer,pickup=this.pickupIntent,quick=this.pendingCustomerQuick;
+   if(!this.changeForestArea(id))return;
+   if(next)this.goto(next);
+   this.pendingAfterGarden=after;this.pendingGardenCustomer=customer;this.pickupIntent=pickup;this.pendingCustomerQuick=quick;return
+  }
+  if(["gardenExit","villageExit","annexExit","forestExit"].includes(id)){
+   const next=this.pendingAfterGarden,customer=this.pendingGardenCustomer,pickup=this.pickupIntent,quick=this.pendingCustomerQuick;
+   if(id==="gardenExit")this.exitGarden();else if(id==="villageExit")this.exitVillage();else if(id==="forestExit")this.exitForest();else this.exitAnnex();
+   if(next){if(pickup?.id===next){if(pickup.quick)this.gotoQuickStation(next);else this.gotoPickup(next,pickup.job)}else this.goto(next)}else if(customer!==null)this.gotoCustomer(customer,quick);return;
+  }
+  if(id==="annexBuild"){this.goto("builder");return}
+  if(id==="return"){
+   const next=this.pendingInteriorStation,customer=this.pendingInteriorCustomer,pickup=this.pickupIntent,quick=this.pendingCustomerQuick;
+   this.exitCourtyard();if(next){if(pickup?.id===next){if(pickup.quick)this.gotoQuickStation(next);else this.gotoPickup(next,pickup.job)}else this.goto(next)}else if(customer!==null)this.gotoCustomer(customer,quick);return;
+  }
+  if(this.nearExterior(id)){const next=this.pendingChildStation;this.onStation(id,false);this.pendingChildStation=null;if(next&&this.childScene())this.goto(next);}
+ }
+ use(){if(this.inCourtyard){const near=this.near();if(near.d<=98){this.cancelRoute();this.keys.clear();this.finishExteriorStation(near.s.id)}else this.goto(near.s.id);return}const npc=this.nearCustomer();if(npc){this.cancelRoute();this.keys.clear();this.selectCustomer(npc.uid);this.onCustomerInteract(npc.uid,true);return}const near=this.near();if(near.d<=98){this.cancelRoute();this.onStation(near.s.id,true)}else if(this.customerDestination!==null){this.onNear("Du läufst zu "+(this.customerInfo(this.customerDestination)?.name||"deinem Kunden")+" …")}else if(this.destination){this.onNear("Du läufst zu "+(STATIONS.find(x=>x.id===this.destination)?.name||"deinem Ziel")+" …")}else if(this.selectedCustomer!==null){this.gotoCustomer(this.selectedCustomer)}else{this.goto(near.s.id)}}
+ contextTarget(){if(this.player.moving||this.path.length||this.destination||this.customerDestination!==null)return null;const customer=this.nearCustomer();if(customer)return {customer};const near=this.near();return near?.d<=98?{station:near.s}:null}
+ setCameraMode(overview,zoom=this.cameraZoom){this.cameraOverview=!!overview;this.cameraZoom=zoom>1?1.3:1;this.cameraPeek=false;clearTimeout(this.cameraPeekTimer);this.camera()}
+ setCameraZoom(value){const z=value>1?1.3:1;if(z===this.cameraZoom&&!this.cameraOverview&&!this.cameraPeek)return;this.cameraZoom=z;this.cameraOverview=false;this.cameraPeek=false;clearTimeout(this.cameraPeekTimer);this.camera()}
+ cameraBounds(w,h){const mobile=document.body.classList.contains("mobile-ui"),head=document.querySelector(".top")?.offsetHeight||88,portrait=w<h;const top=mobile?Math.min(h*.34,head+(portrait?48:8)):76;const bottom=h-(mobile?Math.min(h*.31,portrait?(document.body.classList.contains("guiding")?170:114):102):138);return {mobile,top:Math.max(4,top),bottom:Math.max(top+48,bottom)}}
+ camera(){let w=this.viewport.clientWidth,h=this.viewport.clientHeight;if(!w||!h)return;const b=this.cameraBounds(w,h),overview=this.cameraOverview||this.cameraPeek;
+  const frame=cameraFrame(w,h,this.player,this.cameraZoom,overview,b.mobile||overview?b.top:0,b.mobile||overview?b.bottom:h);
+  // While speaking, temporarily raise the unchanged full-room composition above the sheet.
+  // Never switch the player's chosen camera mode or zoom.
+  const sheet=$("drawer");
+  if(sheet?.classList.contains("visitor-sheet")&&!sheet.hidden){
+   if(b.mobile&&overview&&w<h)frame.y=Math.min(frame.y,Math.max(4,b.top-30));
+   const rect=sheet.getBoundingClientRect?.(),view=this.viewport.getBoundingClientRect?.();
+   if(rect&&view&&rect.height>0){
+    const visitor=this.currentStations().find(st=>st.id==="visitor"),ground=Math.max(this.player.y,visitor?.y||0),limit=rect.top-view.top-48;
+    if(limit>b.top+48)frame.y=Math.min(frame.y,limit-ground*frame.scale);
+   }
+  }
+  this.scale=frame.scale;this.camX=frame.x;this.camY=frame.y;
+  this.world.style.transform=`translate(${this.camX}px,${this.camY}px) scale(${this.scale})`;
+  this.viewport.classList.toggle("camera-overview",overview);$("stations").style.setProperty?.("--label-inverse",String(1/this.scale));
+  $("cameraZoom").textContent=Math.round(this.cameraZoom*100)+"%";$("cameraOverview").setAttribute("aria-pressed",String(this.cameraOverview));this.positionStationLabels();
+ }
+ // Actual station anchors are projected into screen pixels. Off-screen or HUD-
+ // covered targets become compact directional buttons (physical walks, not teleport).
+ positionStationLabels(){const w=this.viewport.clientWidth,h=this.viewport.clientHeight,sc=this.scale;if(!w||!h||!sc)return;
+  const b=this.cameraBounds(w,h),overview=b.mobile&&this.cameraOverview,top=Math.min(h-50,Math.max(b.top+22,overview?this.camY+22:0)),bottom=Math.max(top,Math.min(b.bottom-22,overview?this.camY+WORLD_H*sc-22:h)),rails={left:[],right:[]},visible=[];
+  for(const st of this.currentStations()){const el=this.validLabels.get(st.id);if(!el)continue;const x=this.camX+st.lx*sc,y=this.camY+st.ly*sc,edge=!overview&&(x<16||x>w-16||y<top||y>bottom);el.style.visibility="";
+   const dir=edge?(x<16?"left":x>w-16?"right":y<top?"up":"down"):"";el.dataset.edge=dir;el.classList.toggle("camera-edge",edge);
+   if(edge){const neededForest=this.inForest&&(Story.target(this.getShop(),st.id)||FOREST_PORTALS[st.id]||Expedition.required(this.getShop())&&Expedition.primaryNode(this.getShop())===st.id);el.classList.toggle("story-needed-edge",!!neededForest);if(!b.mobile||document.body.classList.contains("mobile-edge-guides")||el.classList.contains("tutorial-target")||neededForest)rails[x<w/2?"left":"right"].push({el,x,y});else el.style.visibility="hidden";continue}
+   const normalized=b.mobile,hw=Math.min(w/2-5,(el.offsetWidth||90)*(normalized?1:sc)/2),hh=Math.min(h/2-5,Math.max(normalized?22:0,(el.offsetHeight||44)*(normalized?1:sc)/2));
+   visible.push({el,x:clamp(x,hw+4,w-hw-4),y:clamp(y,top,bottom),hw,hh});
+  }
+  const cap=Math.max(1,Math.floor((bottom-top)/48)+1);for(const side of ["left","right"]){const other=side==="left"?"right":"left";while(rails[side].length>cap&&rails[other].length<cap)rails[other].push(rails[side].pop())}
+  const laid=[];const view=this.viewport.getBoundingClientRect?.();
+  if(view)for(const id of ["desktopOrder","visitorAlert","earlyGoal","cameraControls","use","nearHint","tutorialBanner","forestJournalButton"]){const el=$(id),r=el?.getBoundingClientRect?.();if(r&&r.width>0&&r.height>0&&el.hidden!==true&&r.bottom>view.top&&r.top<view.bottom){laid.push({x:(r.left+r.right)/2-view.left,y:(r.top+r.bottom)/2-view.top,hw:r.width/2,hh:r.height/2})}}
+  const place=(el,x,y)=>{el.style.left=(x-this.camX)/sc+"px";el.style.top=(y-this.camY)/sc+"px"};
+  for(const side of ["left","right"])for(const e of packCameraRail(rails[side],top,bottom)){const hw=Math.min(w/3,(e.el.offsetWidth||70)/2),x=side==="left"?hw+5:w-hw-5;let y=e.y;
+   const overlap=(yy)=>laid.some(l=>Math.abs(l.x-x)<l.hw+hw+3&&Math.abs(l.y-yy)<l.hh+25);
+   if(overlap(y))for(let d=48;d<=h;d+=48){const yy=[y+d,y-d].find(v=>v>=top&&v<=bottom&&!overlap(v));if(yy!==undefined){y=yy;break}}
+   place(e.el,x,y);laid.push({x,y,hw,hh:22})}
+  for(const e of visible){let y=e.y,x=e.x;const overlaps=(px,py)=>laid.some(l=>Math.abs(l.x-px)<l.hw+e.hw+3&&Math.abs(l.y-py)<l.hh+e.hh+3);if(overlaps(x,y)){const candidates=[];for(let d=48;d<=Math.max(w,h);d+=48)candidates.push([x,y+d],[x,y-d],[x+d,y],[x-d,y]);for(const [xx,yy] of candidates)if(yy>=top&&yy<=bottom&&xx>=e.hw+4&&xx<=w-e.hw-4&&!overlaps(xx,yy)){x=xx;y=yy;break}}place(e.el,x,y);laid.push({...e,x,y})}
+  this.stationScreenRects=laid;
+ }
+ staffLabelAnchor(p,width){
+  const sc=this.scale||1,hw=width*sc/2,hh=10*sc,rects=[...(this.stationScreenRects||[]),...(this.staffNameRects||[])];
+  const candidates=[[p.x,p.y-128],[p.x,p.y+6],[p.x+width*.62,p.y-95],[p.x-width*.62,p.y-95],[p.x,p.y-155],[p.x+width*.72,p.y+20],[p.x-width*.72,p.y+20],[p.x,p.y+32]];
+  const fits=([x,y])=>{const sx=this.camX+x*sc,sy=this.camY+(y+10)*sc;return sx-hw>=3&&sx+hw<=this.viewport.clientWidth-3&&sy-hh>=3&&sy+hh<=this.viewport.clientHeight-3&&!rects.some(r=>Math.abs(sx-r.x)<hw+r.hw+3&&Math.abs(sy-r.y)<hh+r.hh+3)};
+  const pos=candidates.find(fits)||candidates[1];(this.staffNameRects??=[]).push({x:this.camX+pos[0]*sc,y:this.camY+(pos[1]+10)*sc,hw,hh});return pos
+ }
+ vector(){const has=(...ks)=>ks.some(k=>this.keys.has(k));return {x:(has("d","arrowright")?1:0)-(has("a","arrowleft")?1:0),y:(has("s","arrowdown")?1:0)-(has("w","arrowup")?1:0)}}
+ loop(t){if(saveConflict){this.now=t;requestAnimationFrame(next=>this.loop(next));return}let dt=clamp((t-this.now)/1000,0,.4);this.now=t;if(this.inCourtyard){this.loopExterior(t,dt);return}let p=this.player,v=this.vector(),moving=false,spd=360;if(v.x||v.y){const l=Math.hypot(v.x,v.y);let dx=v.x/l*spd*dt,dy=v.y/l*spd*dt;let parts=Math.max(1,Math.ceil(Math.hypot(dx,dy)/10));for(let j=0;j<parts;j++){if(validPoint(p.x+dx/parts,p.y))p.x+=dx/parts;if(validPoint(p.x,p.y+dy/parts))p.y+=dy/parts;}moving=true;p.dir=Math.abs(v.x)>Math.abs(v.y)?v.x<0?"west":"east":v.y<0?"north":"south"}else if(this.path.length){let q=this.path[0],d=dist(p,q);if(d<Math.max(3,spd*dt)){p.x=q.x;p.y=q.y;this.path.shift()}else{let dx=(q.x-p.x)/d*spd*dt,dy=(q.y-p.y)/d*spd*dt;p.x+=dx;p.y+=dy;p.dir=Math.abs(dx)>Math.abs(dy)?dx<0?"west":"east":dy<0?"north":"south"}moving=true;if(!this.path.length){if(this.customerDestination!==null){this.finishCustomerRoute()}else if(this.destination){let id=this.destination,intent=this.pickupIntent;this.destination=null;this.pickupIntent=null;if(intent?.id===id)this.finishPickup(id,intent);else this.onStation(id)}}}if(this.inCourtyard){this.drawCourtyard(t,dt);requestAnimationFrame(next=>this.loop(next));return}p.moving=moving;
+  if(moving){this.onPosition({x:p.x,y:p.y});this.camera()}
+  const near=this.near(),npc=this.nearCustomer();const n=near.d<=98?near.s.id:"";let h=this.customerDestination!==null?"Auf dem Weg: "+(this.customerInfo(this.customerDestination)?.name||"Kunde"):this.destination?"Auf dem Weg: "+(STATIONS.find(s=>s.id===this.destination)?.name||"Station"):npc?"E / Interagieren · "+npc.customer.name:n?"E / Interagieren · "+near.s.name:"Tippe auf einen Kunden, eine Station oder auf den Boden.";
+  if(h!==this.lastNear){this.lastNear=h;this.onNear(h);window.alchemistUpdateContext?.();for(let st of STATIONS){this.validLabels.get(st.id)?.classList.toggle("near",st.id===n);document.querySelector(`[data-go="${st.id}"]`)?.classList.toggle("active",st.id===n)}}
+  this.draw(t,dt);requestAnimationFrame(next=>this.loop(next));
+ }
+ setStationState(id,state,label){let el=this.validLabels.get(id);if(!el)return;el.classList.toggle("busy",state==="busy");el.classList.toggle("ready",state==="ready");el.classList.toggle("active",state==="active");if(label&&el.lastElementChild.textContent!==label){el.lastElementChild.textContent=label;this.positionStationLabels()}}
+ particle(x,y,text,color="#ffe6aa"){this.particles.push({x,y,text,color,time:performance.now(),life:1900})}
+ drawSprite(p,color,isPlayer,t){let c=this.ctx,bob=p.moving?Math.sin(t/85)*2:0,y=p.y+bob; c.save();c.fillStyle="#0006";c.beginPath();c.ellipse(p.x,p.y-2,26,10,0,0,Math.PI*2);c.fill();
+  const img=isPlayer?this.sprite[p.dir||"south"]:this.characterSprites.get(Characters.actor(p));if(img?.complete&&img.naturalWidth){let h=isPlayer?112:p.clerk?112:101,w=h*img.naturalWidth/img.naturalHeight;c.imageSmoothingEnabled=false;
+   // Animate the feet separately from the body; idle frames remain crisp.
+   if(p.moving&&isPlayer){let iw=img.naturalWidth,ih=img.naturalHeight,cut=Math.round(ih*.83),dh=h*cut/ih,foot=h-dh,shift=Math.sin(t/80)*3,half=Math.floor(iw/2);c.drawImage(img,0,0,iw,cut,p.x-w/2,y-h,w,dh);c.drawImage(img,0,cut,half,ih-cut,p.x-w/2+shift,y-foot-shift/2,w*half/iw,foot+shift/2);c.drawImage(img,half,cut,iw-half,ih-cut,p.x-w/2+w*half/iw-shift,y-foot+shift/2,w*(iw-half)/iw,foot-shift/2);
+   }else{if(!isPlayer&&p.dir==="west"){c.translate(p.x,0);c.scale(-1,1);c.drawImage(img,-w/2,y-h,w,h);c.scale(-1,1);c.translate(-p.x,0)}else c.drawImage(img,p.x-w/2,y-h,w,h)}
+  }else{
+   // Hand-drawn compact pixel sprites for customers and fallback avatar.
+   const x=Math.round(p.x/2)*2,y0=Math.round(y/2)*2;
+   let rect=(dx,dy,w,h,col)=>{c.fillStyle=col;c.fillRect(x+dx,y0+dy,w,h)};
+   let step=p.moving?Math.floor(t/110)%2:0,back=p.dir==="north",side=p.dir==="east"||p.dir==="west";
+   rect(-16,-11-(step?3:0),13,10,"#33241a");rect(3,-11-(step?0:3),13,10,"#33241a");rect(-20,-47,40,36,"#1b241b");rect(-18,-45,36,32,color);rect(-24,-40,8,20,color);rect(16,-40,8,20,color);rect(-23,-24,7,9,"#d4ab80");rect(16,-24,7,9,"#d4ab80");rect(-16,-18,32,5,"#b39250");rect(-3,-42,6,26,"#d2b778");rect(-13,-72,26,27,"#4c3525");rect(-12,-66,24,22,back?"#573d2b":"#d6a77a");rect(-14,-72,28,8,"#453023");rect(-16,-68,5,11,"#453023");rect(10,-68,5,11,"#453023");if(!back){rect(-7,-57,4,4,"#25231f");rect(3,-57,4,4,"#25231f");rect(-6,-47,12,4,"#8c5a3e")};if(side){rect(p.dir==="east"?7:-12,-59,5,4,"#312c22")}
+  }if(isPlayer){c.font="bold 15px system-ui";let txt="DU";c.textAlign="center";c.fillStyle="#101b15e8";c.fillRect(p.x-20,y-123,40,20);c.fillStyle="#f1d89c";c.fillText(txt,p.x,y-108)}c.restore();
+ }
+ drawBottle(c,x,y,color,scale=1){c.save();c.translate(x,y);c.scale(scale,scale);c.fillStyle="#130f0a70";c.beginPath();c.ellipse(0,1,11,3,0,0,Math.PI*2);c.fill();c.fillStyle="#553c27";c.fillRect(-3,-27,6,5);c.fillStyle="#d7ddc4";c.fillRect(-3,-22,6,7);c.fillStyle="#192e27";c.strokeStyle="#d8cbb0";c.lineWidth=1.5;c.beginPath();c.moveTo(-3,-15);c.lineTo(-9,-7);c.quadraticCurveTo(-11,0,0,0);c.quadraticCurveTo(11,0,9,-7);c.lineTo(3,-15);c.closePath();c.fill();c.stroke();c.fillStyle=color;c.beginPath();c.ellipse(0,-5,7,4,0,0,Math.PI*2);c.fill();c.fillStyle="#faf9de";c.fillRect(-5,-11,2,5);c.restore()}
+ drawStock(c,shop){
+  const stock=shop.stock||[],ids=[];
+  // At most 20 visible bottles, balanced across genuinely stocked varieties.
+  for(let pass=0;ids.length<20;pass++){let added=false;for(let i=0;i<stock.length&&ids.length<20;i++)if(stock[i]>pass){ids.push(i);added=true}if(!added)break}
+  const slots=[...Array.from({length:6},(_,i)=>[1038+i*31,101,1.08]),...Array.from({length:6},(_,i)=>[1038+i*31,154,1.08]),...Array.from({length:4},(_,i)=>[608+i*46,481,1.16]),...Array.from({length:4},(_,i)=>[874+i*35,478,1.10])];
+  const order=[0,12,1,16,2,13,3,17,4,14,5,18,6,15,7,19,8,9,10,11];ids.forEach((id,i)=>{const [x,y,z]=slots[order[i]],item=ITEMS[id],color=item?.glow||item?.color||["#7dbb89","#e5bd64","#a38bbd","#91c7cd","#dc8875","#d7dd92"][id%6];this.drawBottle(c,x,y,color,z)})
+ }
+ drawStaffWork(c,p,t){if(!p.clerk||!p.work||p.moving)return;const reduced=window.matchMedia?.("(prefers-reduced-motion: reduce)").matches,phase=reduced?0:t/260;let x=p.x+(p.dir==="west"?-1:1)*27,y=p.y-49+Math.sin(phase)*5;c.save();if(p.role==="garden"){for(let j=0;j<3;j++){c.fillStyle="#9dd9df";c.globalAlpha=.55;c.beginPath();c.arc(x+5+j*4,y+12+j*4+(reduced?0:(t/80+j*3)%9),2.5,0,Math.PI*2);c.fill()}}else if(p.role==="sales"){c.fillStyle="#edca7d";c.strokeStyle="#78562d";c.lineWidth=1.5;c.beginPath();c.ellipse(x,y,7,5,0,0,Math.PI*2);c.fill();c.stroke()}else if(p.role==="stock")this.drawBottle(c,x,y,"#93d7a1",.62);else if(p.role==="supply"){c.fillStyle="#b18d58";c.fillRect(x-9,y-9,18,16);c.strokeStyle="#61482f";c.strokeRect(x-9,y-9,18,16);c.fillStyle="#7cb477";c.fillRect(x-5,y-12,9,6)}c.restore()}
+ drawAtmosphere(c,t,shop,yard=false){
+  // Draw into the existing canvas, behind actors and labels; no extra GPU layer.
+  const reduced=typeof window.matchMedia==="function"&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const phase=reduced?0:t/1000,day=clamp((shop.dayElapsed||0)/240000,0,1),dusk=shop.evening?1:Math.max(0,(day-.7)/.3)*.65;
+  c.save();
+  const morning=Math.max(0,1-day/.38)*(shop.evening?0:1);if(morning){c.fillStyle="rgba(255,195,112,"+(morning*.16).toFixed(3)+")";c.fillRect(0,0,WORLD_W,WORLD_H)}
+  if(dusk>0){c.fillStyle="rgba(13,25,48,"+(dusk*(yard?.39:.24)).toFixed(3)+")";c.fillRect(0,0,WORLD_W,WORLD_H)}
+  const halo=(x,y,r,strength,color)=>{
+   const glow=c.createRadialGradient(x,y,0,x,y,r);glow.addColorStop(0,"rgba("+color+","+strength.toFixed(3)+")");glow.addColorStop(.55,"rgba("+color+","+(strength*.35).toFixed(3)+")");glow.addColorStop(1,"rgba("+color+",0)");c.fillStyle=glow;c.fillRect(x-r,y-r,r*2,r*2);
+  };
+  if(yard){
+   halo(566,230,190,.12+dusk*.15,"255,188,100");halo(970,230,190,.12+dusk*.15,"255,188,100");
+  }else{
+   halo(759,161,205,.14+(shop.devices?.brew?.end>Date.now()?.07:0)+.025*Math.sin(phase*3),"145,240,175");
+   halo(737,504,280,.075+dusk*.13+.015*Math.sin(phase*2),"255,189,101");
+   halo(768,915,215,.12+dusk*.08,"255,204,120");
+   if(shop.devices?.refine)halo(152,445,165,.13+.04*Math.sin(phase*2),"195,146,255");
+  }
+  for(let i=0;i<18;i++){
+   let f=(phase*.027+i*.173)%1,x=120+(i*179)%1280+Math.sin(phase*.24+i)*22,y=150+(i*67)%700-f*48;
+   c.globalAlpha=(.06+Math.sin(f*Math.PI)*.17)*(yard?.8:1);
+   c.fillStyle=i%4?"#ffeac4":"#c0f1b1";c.beginPath();c.arc(x,y,1.3+(i%3)*.65,0,Math.PI*2);c.fill();
+  }
+  c.restore();
+ }
+ draw(t,dt){let c=this.ctx;c.clearRect(0,0,WORLD_W,WORLD_H);
+  let shop=this.getShop(),customers=this.getCustomers();
+  Workshop.draw(c,shop,this.getLabor(),this.upgradeArt);
+  this.drawStock(c,shop);
+  this.drawAtmosphere(c,t,shop);
+  this.drawEcho(c,shop,t);
+  // Animated light, steam, and collection markers stay visible while the player walks away.
+  let glow=c.createRadialGradient(760,156,6,760,156,90);glow.addColorStop(0,"#a2ffe62b");glow.addColorStop(1,"#63efd400");c.fillStyle=glow;c.fillRect(665,60,190,190);
+  for(let i=0;i<6;i++){let f=((t/1200+i/6)%1);c.globalAlpha=(1-f)*.38;c.fillStyle=shop.devices?.brew?"#a8ffe5":"#a8d7a1";c.beginPath();c.arc(734+i*9+Math.sin(f*3+i)*8,150-f*72,3+f*10,0,Math.PI*2);c.fill()}c.globalAlpha=1;
+  for(let [key,d] of Object.entries(shop.devices||{}).filter(([,d])=>!!d)){if(key==="refine"&&!shop.up?.refinery)continue;let st=STATIONS.find(x=>x.id===key),pct=clamp((Date.now()-d.start)/(d.end-d.start),0,1);c.fillStyle="#101b14ed";c.fillRect(st.lx-66,st.ly+29,132,15);c.fillStyle=pct===1?"#eac56e":"#95e0b5";c.fillRect(st.lx-62,st.ly+33,124*pct,7);if(pct===1){c.font="bold 22px system-ui";c.fillStyle="#ffdda0";c.textAlign="center";c.fillText("✦ Bereit",st.lx,st.ly+68)}}
+  const target=this.destination?STATIONS.find(s=>s.id===this.destination):this.customerApproach;if(target){c.save();c.strokeStyle=this.customerDestination!==null?"#9ff4cbe0":"#f7d58ec0";c.lineWidth=3;c.beginPath();c.ellipse(target.x,target.y+4,29+Math.sin(t/300)*4,14,0,0,Math.PI*2);c.stroke();if(this.customerDestination!==null){c.setLineDash([6,7]);c.beginPath();c.ellipse(target.x,target.y+4,42,19,0,0,Math.PI*2);c.stroke()}c.restore()}
+  let actors=this.advanceInteriorActors(shop,customers,dt);
+  actors.sort((a,b)=>a.y-b.y).forEach(p=>{const selected=!p.exit&&!p.clerk&&p.uid!==undefined&&p.uid===this.selectedCustomer,hovered=!p.exit&&!p.clerk&&p.uid!==undefined&&p.uid===this.hoverCustomer;
+   if(p.clerk){c.save();c.strokeStyle="#c2dda2";c.fillStyle="#a5d59a32";c.lineWidth=2;c.beginPath();c.ellipse(p.x,p.y-2,30,12,0,0,Math.PI*2);c.fill();c.stroke();c.restore()}
+   if(selected||hovered){c.save();c.fillStyle=selected?"#e6c87735":"#c5edcd25";c.strokeStyle=selected?"#ffe1a0":"#badac2";c.lineWidth=selected?3:2;c.beginPath();c.ellipse(p.x,p.y-2,33,12,0,0,Math.PI*2);c.fill();c.stroke();if(selected){c.globalAlpha=.55+.3*Math.sin(t/280);c.beginPath();c.ellipse(p.x,p.y-2,42,16,0,0,Math.PI*2);c.stroke()}c.restore()}
+   this.drawSprite(p,p.color||"#517e54",p===this.player,t);this.drawStaffWork(c,p,t);
+  });
+  this.staffNameRects=[];
+  actors.forEach(p=>{const selected=!p.exit&&!p.clerk&&p.uid!==undefined&&p.uid===this.selectedCustomer,hovered=!p.exit&&!p.clerk&&p.uid!==undefined&&p.uid===this.hoverCustomer;
+   if(p!==this.player&&!p.exit){if(!p.clerk&&!this.customerSignGeometry(p).visible)return;c.save();c.font="bold 16px system-ui";c.textAlign="center";let name=p.clerk?(p.staffName||"Helfer"):p.name;let w=c.measureText(name).width+14,sign=p.clerk?null:this.customerSignGeometry(p),nameX=sign?.x??p.x,nameY=sign?sign.top+43:p.y-128;if(p.clerk)[nameX,nameY]=this.staffLabelAnchor(p,w);c.fillStyle=p.clerk?"#38522feb":selected?"#473918f2":hovered?"#213b2af0":"#101711df";c.fillRect(nameX-w/2,nameY,w,20);if(selected||hovered){c.strokeStyle=selected?"#f6cf83":"#b3dcc1";c.lineWidth=1.5;c.strokeRect(nameX-w/2,nameY,w,20)}c.fillStyle=selected?"#fff1c8":"#e9ddbd";c.fillText(name,nameX,nameY+15);
+    if(!p.clerk&&!p.guest){let text=(sign.dir?sign.dir+" ":"")+this.orderText(p),bw=sign.bw,ready=shop.stock?.[p.item]>=p.qty;let left=sign.x-bw/2,top=sign.top,signX=sign.x;
+     c.fillStyle=ready?"#d1ebbd":selected?"#ffe3a2":"#f2dfb6";c.fillRect(left,top,bw,31);c.strokeStyle=ready?"#659254":"#8f794b";c.lineWidth=2;c.strokeRect(left,top,bw,31);c.beginPath();c.moveTo(signX-6,top+31);c.lineTo(signX+6,top+31);c.lineTo(signX,top+37);c.fill();c.fillStyle="#2b271a";c.font="bold 19px system-ui";c.fillText(text,signX,top+21,bw-10);const q=customers.find(q=>q.uid===p.uid);if(patienceWarning(q)){c.fillStyle="#a2412a";c.fillRect(left,top-23,bw,21);c.fillStyle="#fff1d2";c.font="bold 17px system-ui";c.fillText("⚠ Noch "+Math.ceil(q.patience/1000)+" s",signX,top-7,bw-8)}}
+c.restore()}
+  });
+  this.particles=this.particles.filter(p=>t-p.time<p.life);for(let p of this.particles){let f=(t-p.time)/p.life;c.globalAlpha=1-f;c.fillStyle=p.color;c.strokeStyle="#1a2417";c.lineWidth=4;c.font="bold 26px system-ui";c.textAlign="center";c.strokeText(p.text,p.x,p.y-80-f*55);c.fillText(p.text,p.x,p.y-80-f*55)}c.globalAlpha=1;
+ }
+ advanceInteriorActors(shop,customers,dt){
+  let live=new Set(customers.map(q=>q.uid));
+  for(let [uid,p] of this.npc){if(!live.has(uid)){this.departures.push({...p,exit:true});this.npc.delete(uid)}}
+  if(this.selectedCustomer!==null&&!live.has(this.selectedCustomer))this.clearCustomer();
+  if(this.hoverCustomer!==null&&!live.has(this.hoverCustomer)){this.hoverCustomer=null;this.viewport.style.cursor=""}
+  customers.forEach((q,i)=>{if(!this.npc.has(q.uid))this.npc.set(q.uid,{uid:q.uid,x:768,y:978,dir:"north",moving:true,color:q.color,name:q.name,item:q.item,qty:q.qty,path:[]});let p=this.npc.get(q.uid);p.target=CUSTOMER_TARGETS[Math.min(i,CUSTOMER_TARGETS.length-1)];p.name=q.name;p.qty=q.qty;p.item=q.item;this.walkNpc(p,p.target,dt)});
+  this.departures.forEach(p=>{this.walkNpc(p,{x:768,y:984},dt)});this.departures=this.departures.filter(p=>dist(p,{x:768,y:984})>8);
+  let actors=[...this.npc.values(),...this.departures];if(!this.inCourtyard)actors.push(this.player);
+  const guest=typeof Find!=="undefined"?Find.actor(this,dt):null;if(guest){actors.push(guest);this.guestActor=guest}else this.guestActor=null;
+  const staff=Enterprise.roster(shop).filter(p=>p.role!=="garden"),staffIds=new Set(staff.map(p=>p.id));
+  for(const id of this.staffActors.keys())if(!staffIds.has(id))this.staffActors.delete(id);
+  this.clerkActor=null;
+  // Reserve distinct walkable positions; two workers with the same role use separate slots.
+  const posts=[{x:350,y:390},{x:500,y:400},{x:650,y:400},{x:800,y:400},{x:950,y:400},{x:1100,y:390},{x:1230,y:400}];
+  const preference={sales:800,stock:1100,supply:350,idle:950};
+  const used=[];
+  staff.forEach((worker,i)=>{
+   const preferred=preference[worker.role]||950;
+   const home=posts.filter(a=>validPoint(a.x,a.y)&&!used.includes(a)).sort((a,b)=>Math.abs(a.x-preferred)-Math.abs(b.x-preferred))[0]||posts[i%posts.length];used.push(home);
+   let p=this.staffActors.get(worker.id);
+   if(!p||!Number.isFinite(p.x)||!Number.isFinite(p.y)){p={...home,dir:"south",color:"#8f9365",clerk:true,moving:false,path:[]};this.staffActors.set(worker.id,p)}
+   p.staffName=worker.name;p.role=worker.role;
+   if(worker.id==="jorin")this.clerkActor=p;
+   const now=Date.now();
+   let ready=customers.some(q=>shop.stock?.[q.item]>=q.qty);p.work=worker.role==="sales"?(now-shop.lastClerk<3000||ready):worker.role==="stock"?now-shop.lastRestock<2200:worker.role==="supply"?now-Enterprise.state(shop).lastSupply<2400:false;
+   let target={x:home.x,y:p.work&&worker.role!=="sales"?350:home.y};
+   this.walkNpc(p,target,dt);actors.push(p);
+  });
+  return actors;
+ }
+ loopExterior(t,dt){
+  let p=this.player,v=this.vector(),moving=false,spd=360;
+  if(v.x||v.y){const l=Math.hypot(v.x,v.y),dx=v.x/l*spd*dt,dy=v.y/l*spd*dt;const q=this.exteriorClamp({x:p.x+dx,y:p.y+dy});moving=dist(p,q)>0;p.x=q.x;p.y=q.y;p.dir=Math.abs(v.x)>Math.abs(v.y)?v.x<0?"west":"east":v.y<0?"north":"south"}
+  else if(this.path.length){
+   const q=this.path[0],d=dist(p,q);
+   if(d<=Math.max(3,spd*dt)){p.x=q.x;p.y=q.y;this.path.shift()}else{let dx=(q.x-p.x)/d*spd*dt,dy=(q.y-p.y)/d*spd*dt;p.x+=dx;p.y+=dy;p.dir=Math.abs(dx)>Math.abs(dy)?dx<0?"west":"east":dy<0?"north":"south"}
+   moving=true;
+   if(!this.path.length&&this.destination){const destination=this.destination;this.destination=null;this.finishExteriorStation(destination)}
+  }
+  if(!this.inCourtyard){this.draw(t,dt);requestAnimationFrame(next=>this.loop(next));return}
+  p.moving=moving;if(moving)this.camera();
+  if(moving&&t-(this.lastStep||0)>340){this.lastStep=t;window.alchemistPlayEffect?.("step")}
+  const near=this.near(),active=near.d<=98?near.s.id:"";const h=this.destination?"Auf dem Weg: "+(this.currentStations().find(s=>s.id===this.destination)?.name||"Station"):active?"E / Interagieren · "+(active==="visitor"?this.visitorLabel:near.s.name):this.inGarden?"Tippe auf ein Beet oder den Eingang.":this.inVillage?"Besuche Nahla, Bran oder das Schwarze Brett.":this.inAnnex?"Lagere Waren am Vorratsregal ein.":"Tippe auf eine Station oder den Eingang.";
+  if(h!==this.lastNear){this.lastNear=h;this.onNear(h);window.alchemistUpdateContext?.();for(let st of this.currentStations()){this.validLabels.get(st.id)?.classList.toggle("near",st.id===active);document.querySelector(`[data-go="${st.id}"]`)?.classList.toggle("active",st.id===active)}}
+  this.drawCourtyard(t,dt);requestAnimationFrame(next=>this.loop(next));
+ }
+ drawCourtyard(t,dt){
+  if(this.inGarden){this.drawGarden(t,dt);return}
+  if(this.inVillage||this.inAnnex){this.drawVillageRoom(t,dt);return}
+  if(this.inForest){this.drawForest(t,dt);return}
+  const c=this.ctx,shop=this.getShop(),customers=this.getCustomers();
+  this.advanceInteriorActors(shop,customers,dt);
+  c.clearRect(0,0,WORLD_W,WORLD_H);
+  // A deliberately painted fallback also makes the yard playable before the
+  // image is loaded — no network dependency other than the local game bundle.
+  if(this.yardArt?.complete&&this.yardArt.naturalWidth){/* Permanent background layer. */}
+  else if(this.courtyardArt.complete&&this.courtyardArt.naturalWidth){c.imageSmoothingEnabled=true;c.drawImage(this.courtyardArt,0,0,WORLD_W,WORLD_H)}
+  else{
+   c.fillStyle="#3b4235";c.fillRect(0,0,WORLD_W,WORLD_H);
+   c.fillStyle="#544536";c.fillRect(0,0,WORLD_W,320);
+   for(let j=0;j<20;j++)for(let i=0;i<30;i++){const x=i*58+(j%2)*29,y=320+j*36,k=(i*17+j*11)%4;c.fillStyle=["#797365","#726c5e","#827765","#69685d"][k];c.fillRect(x+3,y+3,54,32)}
+   for(let j=0;j<7;j++)for(let i=0;i<18;i++){let x=i*95+(j%2)*48,y=j*46;c.fillStyle=["#4b4032","#504435","#62503d"][(i+j*2)%3];c.fillRect(x+2,y+2,91,42)}
+   c.fillStyle="#302823";c.fillRect(679,116,178,204);c.fillStyle="#6a4e36";c.fillRect(693,132,150,187);c.strokeStyle="#cdaa6b";c.lineWidth=7;c.strokeRect(692,131,152,188);
+   c.fillStyle="#e0b36b";c.beginPath();c.arc(818,245,7,0,Math.PI*2);c.fill();
+   for(let x of [180,465,1070,1350]){c.fillStyle="#335b42";c.fillRect(x-58,110,116,116);c.strokeStyle="#a08b60";c.lineWidth=12;c.strokeRect(x-58,110,116,116);c.fillStyle="#e7bc6c";c.fillRect(x-47,120,31,34);c.fillRect(x+16,172,31,42)}
+   for(let i=0;i<120;i++){let x=(i%2?110:1415)+Math.sin(i*37)*150,y=340+(i*137)%662;c.fillStyle=["#243d28","#365734","#5a7641","#8a8b4b"][(i*7)%4];c.beginPath();c.arc(x,y,18+(i*13)%31,0,Math.PI*2);c.fill()}
+   c.fillStyle="#765131";c.fillRect(1174,378,113,102);c.fillStyle="#bca161";c.fillRect(1164,377,132,21);c.strokeStyle="#cea668";c.lineWidth=5;c.strokeRect(1180,404,103,63);c.fillStyle="#211d16";c.fillRect(1197,420,68,12);
+  }
+  this.drawAtmosphere(c,t,shop,true);
+  if(typeof Find!=="undefined"&&Find.rain())this.drawRain(c,t,Find.has()?null:Find.spot());
+  const shade=c.createRadialGradient(768,610,140,768,610,850);shade.addColorStop(0,"#0000");shade.addColorStop(1,"#11231848");c.fillStyle=shade;c.fillRect(0,0,WORLD_W,WORLD_H);
+  if(this.destination){const target=this.currentStations().find(s=>s.id===this.destination);if(target){c.save();c.strokeStyle="#ffdc9b";c.lineWidth=3;c.beginPath();c.ellipse(target.x,target.y+4,30+Math.sin(t/300)*4,14,0,0,Math.PI*2);c.stroke();c.restore()}}
+  const people=[this.player];
+  if(this.visitorAvailable)people.push({...VISITOR_POSITION,dir:"east",moving:false,name:this.visitorLabel,color:"#b28c58"});
+  people.sort((a,b)=>a.y-b.y).forEach(p=>{this.drawSprite(p,p.color||"#517e54",p===this.player,t);if(p!==this.player){c.save();c.strokeStyle="#e0c77c";c.lineWidth=2;c.beginPath();c.ellipse(p.x,p.y-2,30,12,0,0,Math.PI*2);c.stroke();c.restore()}});
+  this.particles=this.particles.filter(p=>t-p.time<p.life);for(const p of this.particles){let f=clamp((t-p.time)/p.life,0,1);c.globalAlpha=1-f;c.fillStyle=p.color;c.strokeStyle="#192316";c.lineWidth=4;c.font="bold 26px system-ui";c.textAlign="center";c.strokeText(p.text,p.x,p.y-80-f*55);c.fillText(p.text,p.x,p.y-80-f*55)}c.globalAlpha=1;
+ }
+ // Nasser Hof mit einer trockenen, leicht glühenden Stelle über dem Glutstein.
+ drawRain(c,t,spot){const rx=62,ry=34;
+  c.save();c.beginPath();c.rect(0,0,WORLD_W,WORLD_H);if(spot){c.moveTo(spot.x+rx,spot.y);c.ellipse(spot.x,spot.y,rx,ry,0,0,Math.PI*2)}
+  c.fillStyle="#10203a5c";c.fill("evenodd");
+  if(spot){const pulse=.5+Math.sin(t/420)*.18,g=c.createRadialGradient(spot.x,spot.y,4,spot.x,spot.y,rx+14);g.addColorStop(0,"rgba(255,150,50,"+pulse+")");g.addColorStop(.6,"rgba(255,120,40,"+pulse*.35+")");g.addColorStop(1,"rgba(255,120,40,0)");c.fillStyle=g;c.beginPath();c.ellipse(spot.x,spot.y,rx+14,ry+10,0,0,Math.PI*2);c.fill()}
+  c.strokeStyle="#cfe2ff8c";c.lineWidth=2;c.beginPath();
+  for(let i=0;i<260;i++){const x=(i*397)%WORLD_W,y=(i*263+t*.9+(i%7)*31)%WORLD_H;if(spot&&Math.abs(x-spot.x)<rx+8&&y>spot.y-230&&y<spot.y+ry)continue;c.moveTo(x,y);c.lineTo(x-7,y+24)}
+  c.stroke();
+  c.strokeStyle="#cfe2ff55";c.beginPath();for(let i=0;i<34;i++){const x=(i*461)%WORLD_W,y=330+(i*211)%680,f=((t/650+i*.37)%1);if(spot&&Math.hypot(x-spot.x,(y-spot.y)*1.8)<rx+20)continue;c.moveTo(x+3+f*14,y);c.ellipse(x,y,3+f*14,1+f*5,0,0,Math.PI*2)}c.stroke();
+  c.restore();
+ }
+ // The old host leaves before a new one walks in. Never spawn at the player's interaction point.
+ forestHostReady(q){return !q||!this.forestHostInitialized||!!this.forestHostActor&&this.forestHostActor.id===q.id&&dist(this.forestHostActor,FOREST_HOST_HOME)<=2}
+ advanceForestHost(q,dt){
+  const make=(from)=>({...from,id:q.id,name:q.person,dir:"south",moving:false,color:"#b28c58"});
+  if(!this.forestHostInitialized){this.forestHostInitialized=true;this.forestHostActor=q?make(FOREST_HOST_HOME):null}
+  let a=this.forestHostActor;
+  if(!a&&q){a=this.forestHostActor=make(FOREST_HOST_ENTRANCE)}
+  if(!a)return null;
+  const departing=a.id!==q?.id,target=departing?FOREST_HOST_ENTRANCE:FOREST_HOST_HOME,d=dist(a,target),step=210*dt;
+  a.moving=d>2;a.dir=a.moving?(target.x<a.x?"west":"east"):"south";
+  if(d<=Math.max(1,step)){Object.assign(a,target);a.moving=false;if(departing){this.forestHostActor=q?make(FOREST_HOST_ENTRANCE):null;return this.forestHostActor}}
+  else {a.x+=(target.x-a.x)*step/d;a.y+=(target.y-a.y)*step/d}
+  return a;
+ }
+ syncForestArt(){const stage=Forest.shown(this.getShop()),area=this.forestArea||"clearing",key=area==="clearing"?String(stage):area;if(this.forestArt&&this.forestArt.dataset.stage!==key){this.forestArt.dataset.stage=key;this.forestArt.src=area==="clearing"?Forest.art(stage):"assets/forest-"+area+".png";this.forestArt.alt=Expedition.areas[area].name;if(area==="clearing"&&stage<3){this.forestNextArt=new Image();this.forestNextArt.src=Forest.art(stage+1)}}}
+ drawForest(t,dt){
+  const c=this.ctx,shop=this.getShop(),q=this.forestArea==="clearing"&&!Night.active(shop)?forestHostQuest(shop):null;this.syncForestArt();
+  this.advanceInteriorActors(shop,this.getCustomers(),dt);c.clearRect(0,0,WORLD_W,WORLD_H);
+  if(!this.forestArt?.complete||!this.forestArt.naturalWidth){c.fillStyle="#3c4830";c.fillRect(0,0,WORLD_W,WORLD_H)}
+  
+  for(const st of this.currentStations()){if(!Night.marked(shop,st.id)&&!Story.target(shop,st.id)&&!(Expedition.required(shop)&&Expedition.primaryNode(shop)===st.id))continue;c.save();let r=26+Math.sin(t/480)*5;c.strokeStyle="#f1d58cb0";c.lineWidth=3;if(Math.hypot(this.player.x-st.x,this.player.y-st.y)<230){c.beginPath();c.ellipse(st.x,st.y+4,r,12,0,0,Math.PI*2);c.stroke()}for(let i=0;i<5;i++){let x=st.x+Math.sin(t/1300+i*2)*28,y=st.y-20-((t/85+i*14)%58);c.fillStyle="#f5d992";c.beginPath();c.arc(x,y,2,0,Math.PI*2);c.fill()}c.restore()}
+  const wasReady=this.forestHostReady(q),people=[this.player],host=this.forestArea==="clearing"?this.advanceForestHost(q,dt):null;if(host)people.push(host);people.push(...Night.actors(shop,this.forestArea||"clearing",this.player,dt));if(wasReady!==this.forestHostReady(q)){refreshStory();if(drawer==="forestKeeper")renderDrawer(true)}
+  if(this.forestArea==="mist")this.drawOpenGate(c,t,shop);
+  Night.ground(c,t,shop,this.forestArea||"clearing");
+  Ambience.ground(c,t,shop,this.forestArea||"clearing");
+  people.sort((a,b)=>a.y-b.y).forEach(p=>this.drawSprite(p,p.color||"#517e54",p===this.player,t));
+  Ambience.air(c,t,shop,this.forestArea||"clearing");
+  Night.draw(c,t,shop,this.forestArea||"clearing",this.player);
+  if(this.destination){let st=this.currentStations().find(s=>s.id===this.destination);if(st){c.strokeStyle="#e9c882";c.lineWidth=3;c.beginPath();c.ellipse(st.x,st.y+4,30,14,0,0,Math.PI*2);c.stroke()}}
+  this.particles=this.particles.filter(p=>t-p.time<p.life);for(const p of this.particles){let f=clamp((t-p.time)/p.life,0,1);c.globalAlpha=1-f;c.fillStyle=p.color;c.strokeStyle="#192316";c.lineWidth=4;c.font="bold 26px system-ui";c.textAlign="center";c.strokeText(p.text,p.x,p.y-80-f*55);c.fillText(p.text,p.x,p.y-80-f*55)}c.globalAlpha=1;
+ }
+ // Das Wegtor steht offen, sobald die drei Zeichen richtig liegen.
+ drawOpenGate(c,t,shop){const a=shop.story?.active;if(!(shop.story?.done?.includes("lantern")||a?.id==="lantern"&&a.expedition?.solved))return;
+  const art=this.forestArt,k=art?.naturalWidth?art.naturalWidth/WORLD_W:0,L=700,R=892,T=76,B=308,M=(L+R)/2,arch=()=>{c.beginPath();c.moveTo(L,B);c.lineTo(L,T+78);c.quadraticCurveTo(L+6,T+6,M,T);c.quadraticCurveTo(R-6,T+6,R,T+78);c.lineTo(R,B);c.closePath()};
+  c.save();arch();c.clip();const g=c.createRadialGradient(M,B-60,10,M,B-80,190);g.addColorStop(0,"#ffe9ae");g.addColorStop(.35,"#a98a55");g.addColorStop(1,"#0b1416");c.fillStyle=g;c.fillRect(L,T,R-L,B-T);
+  if(k){c.drawImage(art,L*k,T*k,(M-L)*k,(B-T)*k,L,T,28,B-T);c.drawImage(art,M*k,T*k,(R-M)*k,(B-T)*k,R-28,T,28,B-T)}
+  c.globalAlpha=.7;c.fillStyle="#ffe7a8";for(let i=0;i<14;i++)c.fillRect(L+34+(i*47)%124,B-((t/40+i*29)%200),3,3);c.restore();
+ }
+ villagerHit(name,p){const id="hit"+name;let n=document.getElementById(id);if(!n){n=document.createElement("button");n.id=id;n.type="button";n.className="villagerHit";n.setAttribute("aria-label",name+" ansprechen");
+   const line={Nahla:"Frische Ware kommt jeden Morgen. Schau in Ruhe.",Bran:"Wenn du umbauen willst, weißt du, wo du mich findest.",Lior:"Ich kenne jede Abkürzung. Fast jede.",Mira:"Schön, dich hier zu sehen. Im Wald ist es stiller als sonst."}[name];
+   n.addEventListener("pointerdown",e=>e.stopPropagation());n.addEventListener("click",e=>{e.stopPropagation();Talk.say(name,"assets/characters/"+name.toLowerCase()+".webp",line,{actions:[{id:"close",label:"Bis dann"}]})});document.getElementById("world")?.appendChild(n)}
+  n.hidden=!p||!this.inVillage;if(p){n.style.left=p.x+"px";n.style.top=p.y+"px"}}
+ hideVillagers(){if(!this.inVillage)for(const n of document.querySelectorAll?.(".villagerHit")||[])n.hidden=true}
+ // Was im Wald geschafft wurde, ist im Laden zu sehen; der Kessel zeigt, was er tut.
+ drawEcho(c,shop,t){const done=shop.story?.done||[],orb=(x,y,r,color)=>{const g=c.createRadialGradient(x,y,2,x,y,r);g.addColorStop(0,color);g.addColorStop(1,"#0000");c.fillStyle=g;c.fillRect(x-r,y-r,r*2,r*2)};c.save();
+  if(done.includes("lantern")){const x=925,y=170;orb(x,y,70,"#ffd27a80");c.strokeStyle="#3a2a18";c.lineWidth=4;c.beginPath();c.moveTo(x,y-58);c.lineTo(x,y-24);c.stroke();c.fillStyle="#3a2a18";c.fillRect(x-18,y-28,36,8);c.fillRect(x-18,y+20,36,8);c.fillStyle="#ffdc8c";c.fillRect(x-13,y-20,26,40);c.strokeRect(x-13,y-20,26,40);c.beginPath();c.moveTo(x,y-20);c.lineTo(x,y+20);c.stroke()}
+  if(done.includes("roots")){const x=610,y=190;c.fillStyle="#8a5a36";c.fillRect(x-16,y,32,22);c.strokeStyle="#5f7d3a";c.lineWidth=4;c.beginPath();c.moveTo(x,y);c.quadraticCurveTo(x+6,y-24,x,y-44);c.stroke();c.fillStyle="#9cc66a";for(const [dx,dy,a] of [[-12,-18,-.7],[13,-26,.7],[-9,-38,-.6],[5,-48,.2]]){c.beginPath();c.ellipse(x+dx,y+dy,11,5,a,0,Math.PI*2);c.fill()}}
+  if(done.includes("heart"))orb(760,70+Math.sin(t/900)*6,38,"#b8f5ffcc");
+  const d=shop.devices?.brew;if(d){const hue=["#8fe39a","#ffe59a","#ff9a6a","#9ad8ff","#c9a6ff","#e6e6e6"];for(let i=0;i<14;i++){const f=(t/900+i/14)%1;c.globalAlpha=1-f;c.fillStyle=hue[(d.mix?.[i%2]??i)%hue.length];c.beginPath();c.arc(762+Math.sin(i*2.3+f*4)*34,205-f*110,3+(i%3)*2,0,Math.PI*2);c.fill()}}
+  c.restore();
+ }
+ drawVillageRoom(t,dt){
+  const c=this.ctx,shop=this.getShop();this.advanceInteriorActors(shop,this.getCustomers(),dt);c.clearRect(0,0,WORLD_W,WORLD_H);
+  this.drawAtmosphere(c,t,shop,this.inVillage);
+  const people=[this.player];
+  if(this.inVillage){
+   people.push({x:325,y:480,dir:"south",moving:false,name:"Nahla"},{x:1150,y:480,dir:"south",moving:false,name:"Bran"});
+   const p=t/6500;people.push({x:470+170*Math.sin(p),y:710+70*Math.cos(p*.6),dir:Math.cos(p)>0?"east":"west",moving:true,name:"Lior"});if(shop.day>=2)people.push({x:1080+130*Math.sin(p*.7+2),y:770+65*Math.sin(p*.8),dir:Math.cos(p*.7+2)>0?"east":"west",moving:true,name:"Mira"});
+   for(const who of ["Nahla","Bran","Lior","Mira"])this.villagerHit(who,people.find(z=>z.name===who));
+  }else{
+   // Extra bins and brass bands visibly appear after paid warehouse expansions.
+   const v=Village.state(shop),crate=(x,y,w,h)=>{
+    const d=Math.round(w*.22),face=h*.72,poly=(points,color)=>{c.fillStyle=color;c.beginPath();points.forEach(([px,py],i)=>i?c.lineTo(px,py):c.moveTo(px,py));c.closePath();c.fill()};
+    c.save();c.fillStyle="#140f0b77";c.beginPath();c.ellipse(x+w*.58,y+h+5,w*.66,h*.25,0,0,Math.PI*2);c.fill();
+    if(this.annexArt?.complete&&this.annexArt.naturalWidth===1536){c.imageSmoothingEnabled=true;c.drawImage(this.annexArt,366,190,79,86,x,y,w,h);c.restore();return}
+    poly([[x,y+d],[x+w-d,y+d],[x+w-d,y+face+d],[x,y+face+d]],"#85552f");
+    poly([[x+w-d,y+d],[x+w,y],[x+w,y+face],[x+w-d,y+face+d]],"#51321d");
+    poly([[x,y+d],[x+d,y],[x+w,y],[x+w-d,y+d]],"#b38850");
+    c.strokeStyle="#4a2d1b";c.lineWidth=2;for(let j=1;j<3;j++){c.beginPath();c.moveTo(x,y+d+face*j/3);c.lineTo(x+w-d,y+d+face*j/3);c.stroke()}
+    c.strokeStyle="#bc9259";c.lineWidth=5;c.strokeRect(x+3,y+d+3,w-d-6,face-6);c.beginPath();c.moveTo(x+4,y+d+face-4);c.lineTo(x+w-d-4,y+d+4);c.stroke();
+    c.fillStyle="#cbb07a";c.fillRect(x+(w-d)/2-5,y+d+6,10,7);c.restore();
+   };
+   for(let i=0;i<Math.max(0,v.annex-1);i++){crate(105+i*55,540+i*86,74,68);crate(1310-i*45,590+i*86,82,74)}
+   let filled=v.bins.reduce((a,b)=>a+b,0);if(filled){let count=Math.min(5,Math.ceil(filled/Math.max(1,Village.capacity(shop))*5));for(let i=0;i<count;i++)crate(1020+i*55,396,47,37)}
+  }
+  if(this.destination){let st=this.currentStations().find(s=>s.id===this.destination);if(st){c.strokeStyle="#e9c882";c.lineWidth=3;c.beginPath();c.ellipse(st.x,st.y+4,30+Math.sin(t/300)*4,14,0,0,Math.PI*2);c.stroke()}}
+  people.sort((a,b)=>a.y-b.y).forEach(p=>{this.drawSprite(p,p.color||"#517e54",p===this.player,t);if(p.name){c.save();c.font="bold 17px system-ui";let w=c.measureText(p.name).width+14;c.fillStyle="#263626ed";c.fillRect(p.x-w/2,p.y-127,w,22);c.fillStyle="#f2dfa6";c.textAlign="center";c.fillText(p.name,p.x,p.y-111);c.restore()}});
+ }
+ drawGarden(t,dt){
+  const c=this.ctx,shop=this.getShop(),g=Enterprise.state(shop).garden,now=Date.now();this.advanceInteriorActors(shop,this.getCustomers(),dt);
+  c.clearRect(0,0,WORLD_W,WORLD_H);
+  this.drawAtmosphere(c,t,shop,true);
+  g.plots.forEach((crop,i)=>{
+   if(!crop||i>=g.beds)return;
+   let b=GARDEN_BEDS[i],material=M[crop.material],stage=clamp((now-crop.start)/(crop.end-crop.start),.04,1);
+   c.save();for(let j=0;j<8;j++){
+    const row=Math.floor(j/4),col=j%4,x=b.x+32+col*(b.w-64)/3+Math.sin(j*12.7+i)*5+(row?9:-5),y=b.y+34+row*(b.h-44);
+    drawPlant(c,x,y,crop.material,stage,material.glow||"#d6ce92",j+i*8,crop.watered&&j%3===0);
+   }c.restore()
+  });
+  const staff=Enterprise.workers(shop,"garden"),people=[this.player];staff.forEach((w,i)=>{const a=t/2200+i*2.7,active=g.plots.map((p,j)=>p?j:null).filter(j=>j!==null),bed=active.length?active[i%active.length]:i%g.beds,b=GARDEN_BEDS[bed],left=bed%2===0,working=Math.sin(a)>.2&&active.length>0,offset=Math.max(0,.2-Math.sin(a))*55;people.push({x:left?b.x+b.w+45+offset:b.x-45-offset,y:b.y+b.h+10,dir:left?"west":"east",moving:!working,work:working,role:"garden",clerk:true,staffName:w.name,color:"#8f9365"})});
+  people.sort((a,b)=>a.y-b.y).forEach(p=>{this.drawSprite(p,p.color||"#517e54",p===this.player,t);this.drawStaffWork(c,p,t);if(p.staffName){c.save();c.font="bold 17px system-ui";c.textAlign="center";let label=p.staffName+" · Garten",w=c.measureText(label).width+14;c.fillStyle="#38522feb";c.fillRect(p.x-w/2,p.y-128,w,23);c.fillStyle="#f1e8c5";c.fillText(label,p.x,p.y-111);c.restore()}});
+  if(this.destination){let st=this.currentStations().find(s=>s.id===this.destination);if(st){c.strokeStyle="#e9c882";c.lineWidth=3;c.beginPath();c.ellipse(st.x,st.y+4,30,14,0,0,Math.PI*2);c.stroke()}}
+  this.particles=this.particles.filter(p=>t-p.time<p.life);for(const p of this.particles){let f=clamp((t-p.time)/p.life,0,1);c.globalAlpha=1-f;c.fillStyle=p.color;c.font="bold 26px system-ui";c.textAlign="center";c.fillText(p.text,p.x,p.y-80-f*55)}c.globalAlpha=1;
+ }
+ walkNpc(p,target,dt){if(!p.goal||dist(p.goal,target)>3){p.goal={...target};p.path=pathfind(p,target)}if(!p.path?.length){p.moving=false;return}let q=p.path[0],d=dist(p,q),step=220*dt;if(d<=Math.max(1,step)){p.x=q.x;p.y=q.y;p.path.shift()}else{let dx=(q.x-p.x)/d,dy=(q.y-p.y)/d;p.x+=dx*step;p.y+=dy*step;p.dir=Math.abs(dx)>Math.abs(dy)?dx<0?"west":"east":dy<0?"north":"south"}p.moving=!!p.path.length;if(!p.moving)p.dir="south"}
+}
+
+// Pixel-Pflanzen: gezackte Blätter mit Umriss und Mittelrippe, je Art eigene Blüte.
+function drawPlant(c,x,y,kind,stage,bloom,seed,wet){
+ const u=3,X=Math.round(x),Y=Math.round(y),R=(px,py,w,h,col)=>{c.fillStyle=col;c.fillRect(X+px*u,Y+py*u,w*u,h*u)};
+ const tone=kind===5?["#1e332f","#5f8578","#93b7a6","#cfe3d6"]:kind===6?["#1d2b33","#3d6660","#5d8f7c","#a4c9a8"]:["#17301c","#3f6b35","#669648","#a9c96a"];
+ const leaf=(dx,dy,dir,len)=>{for(let k=0;k<len;k++){const t=k<2?k+1:len-k>1?2:1,lx=dx+dir*k,ly=dy-Math.floor(k/2);R(lx,ly-t,1,t*2+1,tone[0]);if(t>1||k<len-1){R(lx,ly-t+1,1,t*2-1,tone[1]);R(lx,ly-t+1,1,1,tone[2]);R(lx,ly,1,1,k%2?tone[3]:tone[2])}}};
+ R(-4,1,9,1,"#00000055");R(-3,2,7,1,"#00000033");
+ if(stage<.25){R(0,-2,1,3,tone[1]);leaf(1,-2,1,3);leaf(-1,-2,-1,3);return}
+ const h=Math.round(4+stage*7)+seed%2;
+ R(-1,1-h,3,h,tone[0]);R(0,1-h,1,h,tone[2]);
+ leaf(1,-1,1,3+Math.round(stage*3));leaf(-1,-2,-1,3+Math.round(stage*3));
+ if(stage>.45){leaf(1,-Math.round(h*.55),1,2+Math.round(stage*2));leaf(-1,-Math.round(h*.7),-1,2+Math.round(stage*2))}
+ const top=-h;
+ if(stage<.75){R(-1,top-1,3,2,tone[2]);R(0,top-2,1,1,tone[3])}
+ else if(kind===6){[-3,0,3].forEach((d,k)=>{R(d-1,top-2-(k===1?2:0),3,3,"#4a2f66");R(d,top-3-(k===1?2:0),1,3,bloom);R(d,top-1-(k===1?2:0),1,1,"#f6e4ff")})}
+ else if(kind===5){for(let k=0;k<4;k++){R(-2+(k%2)*3,top-k*2,2,2,"#e6eef8");R(-2+(k%2)*3,top-k*2+1,2,1,"#8fa3bd")}}
+ else{[[-3,0],[2,-1],[0,-4]].forEach(([dx,dy])=>{R(dx,top+dy,3,3,"#2c5a44");R(dx+1,top+dy,1,3,bloom);R(dx,top+dy+1,3,1,bloom);R(dx+1,top+dy+1,1,1,"#f4fff2")})}
+ if(wet){R(4,-4,1,2,"#9fe0ea");R(4,-5,1,1,"#e6fbff")}
+}
+
+
+// ----- tutorial.js -----
+"use strict";
+// A practice session is deliberately isolated from the real game.
+const URL_MODE=new URLSearchParams(typeof location==="undefined"?"":location.search);
+// The dedicated public playtest page opts in by its HTML marker. Normal and offline pages do not.
+const TESTER_SITE=document.documentElement.dataset?.defaultMode==="test";
+const TEST_MODE=URL_MODE.get("test")==="1"||(TESTER_SITE&&!URL_MODE.has("test")&&URL_MODE.get("play")!=="1"&&URL_MODE.get("tutorial")!=="1"),TEST_KEY="alchemist-test-v1";
+// The separate practice save now uses the exact normal simulation and integrated onboarding.
+const PRACTICE_MODE=!TEST_MODE&&URL_MODE.get("tutorial")==="1";
+const TRAINING_MODE=false; // legacy strict lesson flow retained for reference; no public mode uses it
+const REAL_NOW=Date.now.bind(Date);let testSpeed=1,testAnchor=REAL_NOW(),testBase=testAnchor;
+if(TEST_MODE){try{let old=JSON.parse(localStorage.getItem(TEST_KEY)||"null");testBase=Math.max(testBase,Number(old?.lastAt)||0)}catch{}Date.now=()=>Math.floor(testBase+(REAL_NOW()-testAnchor)*testSpeed)}
+function setTestSpeed(speed){if(!TEST_MODE||![1,4,10].includes(speed))return false;testBase=Date.now();testAnchor=REAL_NOW();testSpeed=speed;return true}
+const TUTORIAL_KEY="alchemist-practice-v1";
+const SAVE_SLOT=(n=>Number.isInteger(n)&&n>=2&&n<=20?n:1)(Number(URL_MODE.get("slot")));
+const NORMAL_KEY=SAVE_SLOT===1?"alchemist-0.3-normal":"alchemist-0.3-normal-slot-"+SAVE_SLOT;
+const NEW_TRAFFIC=!TEST_MODE&&!PRACTICE_MODE&&["quiet","normal","busy"].includes(URL_MODE.get("traffic"))?URL_MODE.get("traffic"):"normal";
+const LEGACY_KEY="alchemist-matter-v1";
+const LESSONS=[
+ {title:"Rohstoffe sammeln",station:"herbs",action:"Zum Rohstofflager",intro:"Tippe auf die markierte Station. Dein Alchemist läuft automatisch dorthin. Sammle dort wildes Mondmoos. Mineralien erhältst du am Dorfmarkt."},
+ {title:"Dein erstes Elixier brauen",station:"brew",action:"Zum Kessel",intro:"Fluss am Kessel: Mondmoos + Sternensalz."},
+ {title:"Das Elixier abholen",station:"brew",action:"Zum Kessel",intro:"Der Kessel arbeitet eigenständig. Warte, bis er fertig ist, und hole anschließend das Ergebnis ab."},
+ {title:"Die Auslage befüllen",station:"shelf",action:"Zur Auslage",intro:"Die Elixiere liegen in deinem Rucksack. Gehe zum Regal und (Später verkaufst du auch direkt aus dem Rucksack, die Auslage braucht vor allem dein Personal.) Stelle sie jetzt in die Verkaufsauslage."},
+ {title:"Den ersten Kunden bedienen",station:"counter",action:"Zur Theke",intro:"Lina wartet vor der Theke auf ihr Lebenslicht. Geh zur Verkaufstheke und bediene sie von der Arbeitsseite. Alternativ kannst du Lina direkt anklicken."},
+ {title:"Das Labor ausbauen",station:"research",action:"Zum Ausbau",intro:"Benutze dein Gold für bessere Ausrüstung. Kaufe den Sammelkorb am Ausbaupult."}
+];
+let lastGuide="";
+function tutorialStage(){return TRAINING_MODE?Math.max(0,Math.min(LESSONS.length,s.tutorial?.step||0)):null}
+function tutorialAdvance(){
+ if(!TRAINING_MODE)return advanceIntro();
+ if(!s.tutorial)s.tutorial={step:0};
+ let stage=s.tutorial.step;
+ // Advance only after an actual game action, never merely by opening a panel.
+ if(stage===0&&s.lastGather>0)s.tutorial.step=1;
+ else if(stage===1&&shop.devices.brew?.id===1&&shop.devices.brew.mode==="Fluss")s.tutorial.step=2;
+ else if(stage===2&&bag(1)>=2)s.tutorial.step=3;
+ else if(stage===3&&avail(1)>=2)s.tutorial.step=4;
+ else if(stage===4&&shop.served>=1)s.tutorial.step=5;
+ else if(stage===5&&level("satchel")>=1)s.tutorial.step=6;
+ const changed=stage!==s.tutorial.step;
+ if(changed){log(s.tutorial.step===6?"Tutorial abgeschlossen!":"Tutorial: "+LESSONS[stage].title+" abgeschlossen.");}
+ return changed;
+}
+function guideDetail(stage=tutorialStage()){
+ const lesson=LESSONS[stage];if(!lesson)return {text:"Geschafft! Die Tagesuhr läuft vier Minuten und Pause hält sie an. Mineralien kaufst du am Dorfmarkt; im echten Laden kannst du ab 1 Ruf ein Gewächshaus bauen. Dein normaler Spielstand bleibt unberührt.",target:null,action:"Zum normalen Spiel",showGo:true};
+ let base={text:lesson.intro,target:lesson.station,action:lesson.action,showGo:drawer!==lesson.station,focus:null};
+ if(stage===0&&drawer==="herbs")return {...base,text:"Sammle einmal täglich den gesamten wilden Mondmoos-Vorrat. Mineralien kaufst du am Dorfmarkt.",focus:"harvest"};
+ if(stage===1&&!shop.devices.brew){const missing=missingIngredients(baseRecipe(1));if(missing.length)return {...base,text:shortageText(missing)+". Kaufe die Zutaten am Dorfmarkt.",target:"market",action:"Zum Markt",showGo:drawer!=="market",focus:drawer==="market"?"marketbuy:"+missing[0].id+":"+(s.gold>=marketCost(missing[0].id,5)?5:1):null};}
+ if(stage===1&&drawer==="brew"){
+  if(shop.devices.brew)return {...base,text:Date.now()>=shop.devices.brew.end?"Hole zuerst das fertige Gebräu ab.":"Warte, bis der Kessel fertig ist.",focus:Date.now()>=shop.devices.brew.end?"collect:brew":null};
+  if(s.selection.length===2&&currentRecipe()?.id!==1||s.selection.length===1&&![0,1].includes(s.selection[0]))return {...base,text:"Leere die falsche Auswahl und wähle Mondmoos und Sternensalz.",focus:"clearSelection"};
+  if(!s.selection.includes(0))return {...base,text:"Wähle jetzt Mondmoos als erste Zutat.",focus:"pick:0"};
+  if(!s.selection.includes(1))return {...base,text:"Wähle jetzt Sternensalz als zweite Zutat.",focus:"pick:1"};
+  if(s.mode!=="Fluss")return {...base,text:"„Fluss“ wählen. So entstehen zwei Elixiere.",focus:"mode:Fluss"};
+  return {...base,text:"Alles vorbereitet! Tippe auf „Kessel bedienen“, um dein Lebenslicht zu brauen. Später liegen Rezepte von Besuchern oben im Rezeptbuch: antippen, und die Zutaten sind gewählt.",focus:"start"};
+ }
+ if(stage===2){let ready=shop.devices.brew&&Date.now()>=shop.devices.brew.end;
+  return {...base,text:ready?"Dein Lebenslicht ist fertig! Gehe zum Kessel und tippe auf „Ergebnis abholen“.": "Dein Kessel arbeitet. Sobald er „Fertig!“ anzeigt, tippe ihn an und hole die beiden Elixiere ab.",showGo:drawer!=="brew",focus:ready&&drawer==="brew"?"collect:brew":null};
+ }
+ if(stage===3&&drawer==="shelf")return {...base,text:"Tippe auf „Alles einräumen“. Damit werden die zwei Lebenslichter ins Verkaufsregal gestellt.",focus:"stockall"};
+ if(stage===4&&(drawer==="counter"||drawer==="customer"))return {...base,showGo:false,text:avail(1)<2?"Du brauchst zwei Lebenslichter in der Auslage. Räume sie zuerst am Regal ein.":"Sobald Lina an der Theke angekommen ist, tippe auf „Bedienen“. Der Laden erhält Gold und Ruf.",focus:shop.queue[0]?"serve:"+shop.queue[0].uid:null};
+ if(stage===5&&drawer==="research")return {...base,text:"Kaufe den verstärkten Sammelkorb für 35 Gold. Damit erhältst du beim Ernten künftig mehr Rohstoffe.",focus:"buy:satchel"};
+ return base;
+}
+function renderTutorial(){
+ if(!TRAINING_MODE){renderIntegratedTutorial();return;}
+ const stage=tutorialStage(),lesson=LESSONS[stage],g=guideDetail(),done=stage>=LESSONS.length;
+ $("tutorialBanner").hidden=false;document.body.classList.toggle("practice-done",done);
+ $("coachProgress").textContent=done?"ÜBUNGSMODUS · ABGESCHLOSSEN":"ÜBUNGSMODUS · SCHRITT "+(stage+1)+" VON "+LESSONS.length;
+ $("coachTitle").textContent=done?"✓ Tutorial abgeschlossen":lesson.title;
+ $("coachText").textContent=g.text;
+ $("coachAction").textContent=g.action;
+ $("coachAction").hidden=!g.showGo&&!done;
+ $("coachSteps").innerHTML=LESSONS.map((_,i)=>'<i class="'+(i<stage?"done":i===stage?"current":"")+'"></i>').join("");
+ // The goal is also shown in a drawer, useful on mobile where the panel covers much of the map.
+ let guide=$("drawerGuide");guide.hidden=!drawer||done;
+ if(!guide.hidden){
+  let html='<p>✦ <strong>Schritt '+(stage+1)+':</strong> '+g.text+'</p><button class="mobile-only icon-button guide-info" data-ui="guideinfo" aria-label="Vollständigen Tutorialhinweis lesen">i</button>'+(g.showGo?'<button class="btn small" data-ui="coachgo">'+g.action+"</button>":"");
+  if(lastGuide!==html){guide.innerHTML=html;lastGuide=html}
+ }
+ document.querySelectorAll(".station.tutorial-target,.quick.tutorial-target,.guide-focus").forEach(el=>{el.classList.remove("tutorial-target","guide-focus")});
+ if(!done&&g.target){let target=g.target;if(world?.inVillage&&g.target!=="market")target="villageExit";else if(world?.inCourtyard&&!world.inVillage)target=g.target==="market"?"village":"return";else if(!world?.inCourtyard&&g.target==="market")target="gate";document.querySelector('[data-station="'+target+'"]')?.classList.add("tutorial-target");document.querySelector('[data-go="'+target+'"]')?.classList.add("tutorial-target")}
+ if(g.focus){let node=document.querySelector('#drawerBody [data-ui="'+g.focus+'"]');if(node&&!node.disabled)node.classList.add("guide-focus")}window.alchemistSyncDrawerPrimary?.()
+}
+function guideGo(){if(!TRAINING_MODE){integratedGuideGo();return;}let stage=tutorialStage();if(stage>=LESSONS.length){location.href="/";return}world.goto(guideDetail(stage).target||LESSONS[stage].station)}
+function tutorialWelcome(){
+ let link=$("tutorialLink");
+ if(TRAINING_MODE){document.body.classList.add("practice");document.title="Tutorial — ALCHEMIST";$("gameTitle").textContent="Dein Übungsladen";link.textContent="Zum Spiel";link.href="/";renderTutorial()}
+ else{if(PRACTICE_MODE){document.title="Übungsladen — ALCHEMIST · 0.25.0";$("gameTitle").textContent="Dein Übungsladen";link.textContent="Zum Spiel";link.href="index.html?menu=1"}else{link.textContent="Tutorial";link.href="index.html?tutorial=1";link.onclick=e=>{e.preventDefault();help()}}renderIntegratedTutorial()}
+}
+
+// Real-game onboarding. The practice save and its strict lessons remain separate.
+const INTRO_COUNT=LESSONS.length;
+function newOnboarding(){return {version:1,step:0,paused:false,seen:[],used:[],tipSection:null}}
+function normalizeOnboarding(d){
+ const old=d?.onboarding;
+ if(old?.version===1)return {version:1,step:Math.max(0,Math.min(INTRO_COUNT,Math.floor(Number(old.step)||0))),paused:!!old.paused,seen:Array.isArray(old.seen)?[...new Set(old.seen.filter(x=>typeof x==="string"))]:[],used:Array.isArray(old.used)?[...new Set(old.used.filter(x=>typeof x==="string"))]:[],tipSection:old.tipSection&&typeof old.tipSection.key==="string"&&typeof old.tipSection.id==="string"?{key:old.tipSection.key,id:old.tipSection.id}:null};
+ const g=newOnboarding(),sh=d?.shop||{},up=sh.up||{},campaign=d?.campaign||{};
+ // Only new players enter the starter tutorial. Migration never rewrites inventory.
+ if(sh.served>0||sh.day>1||d?.experiments>0||d?.xp>0||d?.known?.length||sh.rep>0){
+  g.step=INTRO_COUNT;g.seen.push("intro-done");
+ }
+ if(campaign.claimed?.length)g.seen.push("visitor","scrolls");
+ if(campaign.completed?.length)g.seen.push("deliveries");
+ for(const i of campaign.seeds||[])if(i>=3)g.seen.push("seed-"+i);
+ if(sh.day>1||sh.dayHistory?.length)g.seen.push("evening");
+ if(up.refinery)g.seen.push("refinery-buy");
+ if(sh.discovered?.length)g.seen.push("refinery");
+ for(const [key,id] of [["batch","batch"],["restocker","restocker"],["clerk","clerk"],["bottler","bottler"],["greenhouse","renovation"]])if(up[key])g.seen.push(id);
+ if(d?.up?.automaton)g.seen.push("automaton");
+ return g;
+}
+function introActive(){return !TRAINING_MODE&&!!s.onboarding&&s.onboarding.step<INTRO_COUNT&&!s.onboarding.paused}
+function advanceIntro(){
+ if(!introActive())return false;
+ const g=s.onboarding,before=g.step;
+ // Follow real actions, including quick interact, and recover if the player
+ // brews a single potion, puts it away early, or takes a different route.
+ if(shop.served>0)g.step=level("satchel")>0?INTRO_COUNT:5;
+ else if(g.step<5){
+  const stock=shop.stock[1]||0,carried=bag(1),job=shop.devices.brew;
+  if(g.step>0||s.lastGather||job||s.known.includes(1)||stock||carried){
+   g.step=stock>=2?4:stock+carried>=2?3:job?.id===1?2:1;
+  }
+ }
+ if(g.step===INTRO_COUNT&&before!==INTRO_COUNT){log("Einführung abgeschlossen! Dein Laden ist bereit.");}
+ return before!==g.step;
+}
+function normalGuideDetail(){
+ const stage=s.onboarding.step;
+ let g=guideDetail(stage);
+ if(stage===0){g.text=drawer==="herbs"?"Sammle wildes Mondmoos am Rohstofflager. Mineralien sind im Startvorrat; später kaufst du sie am Dorfmarkt.":"Willkommen! Tippe auf die goldene Station. Dein Alchemist läuft dorthin. Sammle zuerst Rohstoffe."}
+ if(stage===1&&drawer==="brew"&&!shop.devices.brew){
+  if(g.focus==="start")g.text="„Fluss“ ist gewählt. Tippe auf „Kessel bedienen“.";
+ }
+ if(stage===2)g.text=shop.devices.brew&&Date.now()>=shop.devices.brew.end?"Fertig! Hole das Lebenslicht am Kessel ab.":"Der Kessel braut jetzt. Sobald „Fertig!“ erscheint, hole das Elixier ab.";
+ if(stage===3)g.text=drawer==="shelf"?"Tippe auf „Alles einräumen“ oder „Bestellungen einräumen“. Damit ist das Lebenslicht für Kunden verfügbar.":"Geh zur Auslage. Stelle die fertigen Lebenslichter aus dem Rucksack ins Regal.";
+ if(stage===4){
+  const q=shop.queue.find(x=>x.item===1)||shop.queue[0];
+  g.text=drawer==="counter"||drawer==="customer"?(q?"Sobald "+q.name+" angekommen ist, tippe auf „Bedienen“. Du erhältst Gold, Forschung und Ladenruf.":"Warte kurz, bis ein neuer Kunde hereinkommt."):"Geh zur Theke. Die Sprechblasen über den Kunden zeigen, welches Elixier und wie viele sie benötigen.";
+  g.focus=q&&["counter","customer"].includes(drawer)?"serve:"+q.uid:null;
+ }
+ if(stage===5)g.text=drawer==="research"?"Kaufe den verstärkten Sammelkorb. Er kostet "+cost(upgrades.find(u=>u.id==="satchel")).gold+" Gold und verbessert deine Ernte dauerhaft.":"Investiere in den Sammelkorb. Am Ausbaupult findest du weitere Upgrades, die durch Ruf und Forschung verfügbar werden.";
+ if(!TRAINING_MODE&&stage===5&&!shop.reserveDone){
+  if((shop.stock[1]||0)>=3)shop.reserveDone=true;
+  else if(avail(1)>=3)return {...g,text:"Lege jetzt einen Vorrat an: Tippe am Regal auf „Alles einräumen“.",target:"shelf",action:"Zum Regal",showGo:drawer!=="shelf",focus:drawer==="shelf"?"stockall":null};
+  else{const low=[0,1].filter(i=>(s.materials[i]||0)<2);
+   if(low.length&&!shop.devices.brew)return {...g,text:"Kaufe am Dorfmarkt: "+low.map(i=>M[i].name).join(" und ")+" (mindestens je 2). Daraus braust du deinen Vorrat.",target:"market",action:"Zum Markt",showGo:drawer!=="market",focus:drawer==="market"?"marketbuy:"+low[0]+":5":null};
+   return {...g,text:"Braue Vorrat, bis du 3 Lebenslicht hast: Mondmoos + Sternensalz, „Fluss“. Ein Sud gibt 2 Stück, danach abholen.",target:"brew",action:"Zum Kessel",showGo:drawer!=="brew",focus:null};}
+ }
+ return g;
+}
+function tipCatalog(){
+ const tip=(id,ready,title,text,action,label,panels,station=null,focus=null)=>({id,ready,title,text,action,label,panels,station,focus});
+ const tips=[
+  tip("intro-done",s.onboarding.step===INTRO_COUNT,"Einführung abgeschlossen","Ein Ladentag dauert vier Minuten; in der Ladenpause steht die Uhr still (im Ruhig-Modus auch draußen). Kaufe Mineralien am Dorfmarkt. Ab 1 Ruf kannst du im Hof für 150 Gold ein Gewächshaus bauen. Jetzt können zwei Kunden gleichzeitig kommen.","go:market","Zum Markt",["market","daybook","greenhouse"],"market"),
+  tip("evening",shop.evening,"Feierabend & Tagesplanung","Der Laden schließt nach vier Minuten oder auf deinen Wunsch. Abends kannst du weiter produzieren, bei erfüllten Voraussetzungen Umbauten kaufen und im Tagesbuch einen Bonus für morgen wählen.","daybook","Tagesbuch",["daybook"]),
+  tip("busy-traffic",shop.day>=3,"Mehr Kunden empfangen","Wenn du mehr Bestellungen möchtest, kannst du unter Personal „Geschäftig“ wählen. Bis zu drei Kunden kommen gleichzeitig.","staff","Personal ansehen",["staff"]),
+  tip("visitor",!!currentVisitor(),"Ein Reisender im Hof","Reisende bringen Rezeptrollen, Saatgut, seltene Mineralien und Aufträge. Geh durch die Tür zum Hof und sprich mit der Person. Die Chronik zeigt dir, wann weitere Besucher kommen.","go:visitor","Zum Besucher",["visitor","letters"],"visitor"),
+  tip("recipebook",true,"Das Rezeptbuch","Oben am Kessel steht „Rezeptbuch öffnen“. Tippe darauf und dann auf ein Rezept: Die Zutaten liegen sofort bereit. Vorlagen bekommst du nur von Besuchern. Eigene Mischungen musst du dir merken und selbst zusammenstellen.","recipeToggle","Rezeptbuch öffnen",["brew"],"brew","recipeToggle"),
+  tip("scrolls",s.campaign.claimed.length>0,"Neue Rezeptrollen","Öffne am Kessel das Rezeptbuch. Tippe auf ein bekanntes Rezept, um die Zutaten zu übernehmen. Die Resonanz wird nur bei einer Rezeptrolle, richtigem Versuch oder Resonanzlinse angezeigt. Im Kodex stehen auch die Meisterrezepturen.","go:brew","Zum Kessel",["brew","letters","codex"],"brew","recipeToggle"),
+  tip("deliveries",Campaign.orders(s.campaign).length>0,"Große Fernaufträge","In der Chronik findest du mehrteilige Lieferungen. Produziere jede verlangte Menge und verpacke sie draußen am Briefkasten. Eingepackte Ware ist vor automatischen Verkäufen geschützt. Versende erst, wenn alles vollständig ist.","contracts","Aufträge ansehen",["contracts","mailbox","guild"],"mailbox"),
+  ...M.slice(0,8).map((m,i)=>tip("seed-"+i,i>=3&&unlocked(i),"Neue Zutat: "+m.name,isPlant(i)?m.name+" kannst du nun im Gewächshaus anbauen.":m.name+" ist jetzt am Dorfmarkt erhältlich.",isPlant(i)?"go:greenhouse":"go:market",isPlant(i)?"Zum Gewächshaus":"Zum Dorfmarkt",["herbs","letters","bag","market","plot0","plot1","plot2","plot3"],isPlant(i)?"greenhouse":"market")).slice(3),
+  tip("resource-v2",!introActive(),"Neue Rohstoffversorgung","Pflanzen kommen aus dem Gewächshaus, Mineralien vom Dorfmarkt. Helfer können Mineralien gegen Gold einkaufen. Alte Rohstoffe bleiben erhalten.","go:herbs","Vorräte ansehen",["herbs","market","plot0","plot1","plot2","plot3"],"herbs"),
+  tip("garden-unlock",shop.rep>=1&&!gardenState().built,"Ein eigenes Gewächshaus","Im Hof kannst du für 150 Gold ein begehbares Gewächshaus bauen. Mondmoos steht bereit. Steine werden nicht angebaut.","go:greenhouse","Zum Gewächshaus",["greenhouse"],"greenhouse","gardenbuild"),
+  tip("garden-built",gardenState().built,"Pflanzen & Ernten","Gehe ins Gewächshaus und wähle ein freies Beet. Wähle eine freigeschaltete Pflanze aus. Die Pflanze wächst selbstständig, auch offline. Gieße sie einmal für schnellere Reife und mehr Ertrag. Zwei Beete erlauben insgesamt sechs Ernten pro Tag; jedes zusätzliche Beet gibt drei weitere. Du kannst später mehr Beete bauen und eine Gartenhilfe einstellen.","go:greenhouse","Zu den Beeten",["plot0","plot1","plot2","plot3"],"greenhouse"),
+  tip("staff-management",Enterprise.roster(shop).length>0,"Personal einstellen & einteilen","Im Personalmenü kannst du Helfer Aufgaben zuweisen, sie ausbilden oder pausieren lassen. Lege auch fest, wie viele Kunden dein Laden gleichzeitig bedienen soll.","staff","Personal ansehen",["staff"]),
+  tip("calm-shop",true,"Spiele in deinem Tempo","Im Personalmenü kannst du die Kundenzahl einstellen. Wenn du Pause drückst oder den Laden verlässt, stehen Kundenwartezeit und Ladenuhr still. Die Arbeiter helfen weiter, soweit vorhandene Ware reicht.","staff","Kundenverkehr ansehen",["staff"]),
+  tip("village",true,"Das Dorf ist geöffnet","Verlasse den Hof über den Weg zum Dorf. Dort gibt es frische Rohstoffe, kleine Aufträge ohne Frist und einen Baumeister. Während deines Ausflugs pausiert der Laden.","go:village","Ins Dorf gehen",["market","villageBoard","builder"],"village"),
+  tip("annex-unlock",shop.rep>=8&&!villageState().annex,"Platz für deine Vorräte","Der Baumeister im Dorf kann dir ab 8 Ladenruf ein Lagerhaus errichten. Besuche ihn am Abend, um den Bau zu beauftragen.","go:builder","Zum Baumeister",["builder","annex"],"builder","buildannex"),
+  tip("annex-built",villageState().annex>0,"Dein eigenes Lagerhaus","Gehe zum Lagerhaus im Hof. Lagere am Vorratsregal Elixiere ein, die deine Helfer nicht verkaufen sollen. Hole sie bei Bedarf zurück in den Rucksack.","go:annex","Zum Lagerhaus",["reserve"],"annex"),
+  tip("refinery-buy",shop.rep>=5&&!sl("refinery"),"Veredelung freigeschaltet","Ab 5 Ladenruf kannst du die Veredelungswerkstatt am Ausbaupult kaufen. Sie kombiniert fertige Elixiere statt Rohstoffe. Beim Kauf erhältst du Auroradestillat; weitere Meisterrezepte schenken Reisende.","go:research","Werkstatt kaufen",["research","refine"],"research","shopbuy:refinery"),
+  tip("refinery",!!sl("refinery"),"Meisterelixiere veredeln","An der Veredelung wählst du ein freigeschaltetes Meisterrezept. Die zwei Grundelixiere müssen im Rucksack sein (nicht in der Auslage). Braue fehlende Zutaten am Kessel, starte das Rezept und hole das fertige Meisterelixier ab.","go:refine","Zur Veredelung",["refine"],"refine"),
+  tip("batch",!!sl("batch"),"Mehrere Chargen brauen","Am Kessel kannst du jetzt bis zu fünf Chargen auf einmal auswählen. Das verbraucht mehr Rohstoffe, spart aber Zeit.","go:brew","Zum Kessel",["brew"],"brew"),
+  tip("restocker",!!sl("restocker"),"Dein Regalgehilfe","Der Regalgehilfe räumt Elixiere automatisch für wartende Kunden ein. Du musst sie nur brauen. Sichere benötigte Lieferware im Paket am Briefkasten.","go:shelf","Zur Auslage",["shelf"],"shelf"),
+  tip("bottler",!!sl("bottler"),"Automatisches Abfüllen","Fertige Elixiere aus Kessel und Veredelung landen nun automatisch im Rucksack. Du musst sie nicht mehr abholen.","bag","Rucksack",["bag","brew","refine"]),
+  tip("clerk",!!sl("clerk"),"Dein Ladenhelfer","Dein Mitarbeiter steht sichtbar hinter dem Tresen und verkauft vorhandene Ware automatisch an wartende Kunden. Zusammen mit dem Regalgehilfen übernimmt er den Verkauf.","go:counter","Zur Theke",["counter","customer"],"counter"),
+  tip("automaton",!!level("automaton"),"Aether-Automat","Wähle am Kessel eine selbst hergestellte Rezeptur mit bekannter Resonanz. Der Automat braut parallel zum Kessel und hält die Tages-Chargen bei stehender Uhr ein.","go:brew","Automat einstellen",["brew"],"brew"),
+  tip("renovation",shop.evening&&shop.rep>=65&&!!sl("supplier"),"Große Abendumbauten","Jetzt kannst du größere Gebäude-Upgrades erwerben. Eröffne die Abendplanung im Tagesbuch und verbessere dein Labor nach Ladenschluss.","daybook","Tagesbuch",["daybook","research"])
+ ];
+ const early=new Set(["intro-done","evening","resource-v2","calm-shop"]);
+ const second=new Set([...early,"garden-unlock","garden-built"]);
+ const stage=onboardingFocusStage();
+ if(stage===2){const garden=tips.filter(t=>["garden-unlock","garden-built"].includes(t.id));tips.splice(1,0,...garden);for(let i=tips.length-1;i>1+garden.length-1;i--)if(garden.includes(tips[i]))tips.splice(i,1)}
+ return tips.map(t=>({...t,ready:t.ready&&(stage>=3||(stage===2?second:early).has(t.id))}));
+}
+function markTipUsed(...ids){if(TRAINING_MODE||!s.onboarding)return;s.onboarding.used ||= [];for(const id of ids)if(!s.onboarding.used.includes(id))s.onboarding.used.push(id)}
+// Existing saves may not have per-action usage history. Infer only from concrete
+// lasting evidence; the explicit usage flags cover future actions without guesses.
+function tipAlreadyUsed(id){
+ const g=s.onboarding;if(g.used?.includes(id))return true;
+ const roster=Enterprise.roster(shop),estateState=estate(),v=villageState(),plots=gardenState().plots;
+ if(id.startsWith("seed-")){const i=Number(id.slice(5));return s.known.some(k=>{const r=baseRecipe(k);return r&&(r.a===i||r.b===i)})||plots.some(p=>p?.material===i)||(v.bought[i]||0)>0||s.lastBrew?.mix.includes(i)}
+ if(id==="evening")return shop.day>1;
+ if(id==="visitor")return s.campaign.claimed.length>0;
+ if(id==="deliveries")return s.campaign.completed.length>0||Object.values(shop.crates).some(c=>Object.values(c).some(q=>q>0));
+ if(id==="garden-built")return plots.some(Boolean)||(dailyLimits().harvest||0)>0||roster.some(p=>p.role==="garden"&&p.tasks>0);
+ if(id==="resource-v2")return v.bought.some(q=>q>0)||plots.some(Boolean)||(dailyLimits().harvest||0)>0;
+ if(id==="staff-management")return roster.some(p=>p.level>1||p.tasks>0||p.role!==Enterprise.PEOPLE.find(x=>x.id===p.id)?.role);
+ if(id==="busy-traffic")return estateState.traffic==="busy";
+ if(id==="calm-shop")return estateState.traffic!=="normal"||estateState.paused;
+ if(id==="village")return v.bought.some(q=>q>0)||v.completed>0||v.annex>0;
+ if(id==="annex-built")return v.bins.some(q=>q>0);
+ if(id==="refinery")return !!shop.devices.refine||shop.discovered.length>0;
+ if(id==="batch")return (s.lastBrew?.batch||0)>1||(shop.devices.brew?.q||0)>1;
+ if(id==="restocker")return roster.some(p=>p.role==="stock"&&p.tasks>0);
+ if(id==="clerk")return roster.some(p=>p.role==="sales"&&p.tasks>0);
+ if(id==="automaton")return s.autoRecipe!==null;
+ if(id==="renovation")return STORE_UP.some(u=>u.evening&&sl(u.id));
+ return false
+}
+function pendingTips(){return TRAINING_MODE||introActive()||!s.onboarding?[]:tipCatalog().filter(t=>t.ready&&!s.onboarding.seen.includes(t.id)&&!tipAlreadyUsed(t.id))}
+function activeTip(){
+ if(TRAINING_MODE||introActive()||!s.onboarding)return null;
+ const g=s.onboarding,key=shop.day+":"+(shop.evening?"abend":"tag"),available=pendingTips();
+ if(g.tipSection?.key===key)return available.find(t=>t.id===g.tipSection.id)||null;
+ // A selected hint owns this daytime/evening slot, even if dismissed or used.
+ const next=available[0];if(!next)return null;
+ g.tipSection={key,id:next.id};save();return next
+}
+const tipShort={
+ "intro-done":"Tagesuhr: 4 Minuten, Pause hält sie an. Mineralien am Markt; Gewächshaus im Hof ab 1 Ruf.",
+ "busy-traffic":"Unter Personal kannst du ab jetzt „Geschäftig“ für bis zu drei Kunden wählen.",
+ "evening":"Plane im Tagesbuch den morgigen Bonus. Große Umbauten sind nur abends möglich.",
+ "visitor":"Im Hof wartet ein Reisender mit Geschenken und neuen Rezepten.",
+ "scrolls":"Wähle bekannte Rezepturen direkt im Rezeptbuch am Kessel.",
+ "deliveries":"Stelle geforderte Elixiere her und verschicke sie am Briefkasten im Hof. Verpackte Ware bleibt reserviert.",
+ "garden-unlock":"Baue ab 1 Ladenruf dein Gewächshaus im Hof (150 Gold).",
+ "garden-built":"Säe, gieße und ernte deine Pflanzen. Später übernimmt eine Gartenhilfe die Ernte.",
+ "calm-shop":"Kundenverkehr pausieren: keine Eile mehr im Garten oder Dorf.",
+ "village":"Besuche Dorfmarkt, Schwarzes Brett und Baumeister im Dorf.",
+ "annex-unlock":"Ein begehbares Lagerhaus kannst du ab 8 Ruf beim Baumeister errichten.",
+ "annex-built":"Im Lagerhaus sind reservierte Elixiere vor automatischen Verkäufen geschützt.",
+ "staff-management":"Teile Helfern Aufgaben zu, bilde sie aus und stelle den Kundenverkehr ein.",
+ "refinery-buy":"Erforsche die Veredelungswerkstatt ab 5 Ruf. Dort entstehen Meisterelixiere.",
+ "refinery":"Veredle zwei fertige Elixiere aus dem Rucksack. Goldene Karten sind bereit!",
+ "batch":"Braue mehrere Chargen gleichzeitig. Wähle die Menge am Kessel.",
+ "restocker":"Dein Gehilfe räumt bestellte Ware automatisch aus dem Rucksack ein.",
+ "bottler":"Fertige Elixiere werden automatisch in den Rucksack abgefüllt.",
+ "clerk":"Dein Mitarbeiter verkauft vorhandene Ware automatisch an der Theke.",
+ "automaton":"Wähle am Kessel eine Rezeptur für automatische Produktion.",
+ "renovation":"Größere Umbauten sind jetzt verfügbar. Investiere nach Ladenschluss."
+};
+let lastIntegrated="",lastDrawerGuide="",lastCoachLayout="";
+function integratedGuideGo(){
+ if(introActive()){let g=normalGuideDetail();world.goto(g.target||LESSONS[s.onboarding.step].station);return}
+ const t=shortageTip()||activeTip();if(t)processAction(t.action);
+}
+function dismissGuide(){
+ if(TRAINING_MODE)return;
+ if(introActive())s.onboarding.paused=true;
+ else{if(shortageTip())return;const t=activeTip();if(t&&!s.onboarding.seen.includes(t.id))s.onboarding.seen.push(t.id)}
+ save();updateHUD();renderDrawer();
+}
+function resumeIntro(){if(TRAINING_MODE)return;s.onboarding.paused=false;advanceIntro();save();$( "modal").close();updateHUD();renderDrawer()}
+function shortageTip(){const missing=supplyShortage();if(!missing.length)return null;const target=shortageDestination(missing);return {id:"supply-shortage",title:"Zutaten fehlen",text:shortageText(missing)+(target==="market"?". Kaufe sie am Dorfmarkt.":". Sammle sie im Wald, solange Tagesvorrat verfügbar ist."),action:"go:"+target,label:shortageLabel(missing),panels:["brew",target],station:target,focus:target==="market"&&drawer==="market"?"marketbuy:"+missing[0].id+":"+(s.gold>=marketCost(missing[0].id,5)?5:1):null}}
+function renderIntegratedTutorial(){
+ if(!s.onboarding)return;
+ const intro=introActive(),step=s.onboarding.step,t=intro?null:shortageTip()||activeTip(),g=intro?normalGuideDetail():t?{text:tipShort[t.id]||(t.id.startsWith("seed-")?"Nutze das Gewächshaus für Pflanzen und den Dorfmarkt für Mineralien.":t.text),target:t.station,action:t.label,showGo:t.id==="supply-shortage"?drawer!==t.station:!t.panels.includes(drawer),focus:drawer&&t.panels.includes(drawer)?t.focus:null}:null;
+ const banner=$("tutorialBanner"),guide=$("drawerGuide"),dismiss=$("coachDismiss");
+ banner.hidden=!g;document.body.classList.toggle("guiding",intro);document.body.classList.toggle("feature-tip",!!t);Celebration.refresh();
+ const key=g?JSON.stringify([intro,step,t?.id,g.text,g.target,g.action,g.showGo]):"";
+ if(key!==lastIntegrated||!banner.hidden&&$("coachTitle").textContent===""){
+  if(g){
+   $("coachProgress").textContent=intro?"ERSTE SCHRITTE · "+(step+1)+"/"+INTRO_COUNT:"NEU IM LADEN";
+   $("coachTitle").textContent=intro?LESSONS[step].title:t.title;
+   $("coachText").textContent=g.text;
+   $("coachAction").textContent=g.action;$("coachAction").hidden=!g.showGo;
+   dismiss.textContent=intro?"Tutorial pausieren":"Verstanden";dismiss.hidden=t?.id==="supply-shortage";
+   $("coachSteps").innerHTML=intro?LESSONS.map((_,i)=>'<i class="'+(i<step?"done":i===step?"current":"")+'"></i>').join(""):"";
+   $("coachSteps").hidden=!intro;
+  }
+  lastIntegrated=key;
+ }
+ let inPanel=!!g&&!!drawer&&(intro||t.panels.includes(drawer));
+ guide.hidden=!inPanel;banner.hidden=!g||inPanel;
+ if(inPanel){
+  let html='<div class="guide-copy"><strong>✦ '+(intro?"Schritt "+(step+1)+": "+LESSONS[step].title:t.title)+'</strong><p>'+(intro?g.text:t.text)+'</p></div><button class="mobile-only icon-button guide-info" data-ui="guideinfo" aria-label="Vollständigen Tutorialhinweis lesen">i</button><div class="guide-actions">'+(g.showGo?'<button class="btn small" data-ui="coachgo">'+g.action+'</button>':'')+(intro?'<button class="btn small secondary" data-ui="coachdismiss">Tutorial pausieren</button>':t.id!=="supply-shortage"?'<button class="btn small secondary" data-ui="coachdismiss">Verstanden</button>':'')+'</div>';
+  if(lastDrawerGuide!==html){guide.innerHTML=html;lastDrawerGuide=html}
+ }
+ document.querySelectorAll(".station.tutorial-target,.quick.tutorial-target,.guide-focus").forEach(el=>el.classList.remove("tutorial-target","guide-focus"));
+ if(g?.target){
+  // When the destination is on the other map, highlight the doorway.
+  let target=g.target;const child=world?.childScene?.();if(child){const map=CHILD_MAPS[child];if(target===map.entry)target=map.first;else if(!map.stations.some(s=>s.id===target))target=map.exit;}else if(world?.inCourtyard){if(STATIONS.some(s=>s.id===target&&s.id!=="gate"))target="return";else if(childForStation(target))target=childForStation(target).entry;}else if(COURTYARD_STATIONS.some(s=>s.id===target)||childForStation(target))target="gate";
+  document.querySelector('[data-station="'+target+'"]')?.classList.add("tutorial-target");
+  document.querySelector('[data-go="'+target+'"]')?.classList.add("tutorial-target");
+ }
+ if(g?.focus){let b=document.querySelector('#drawerBody [data-ui="'+g.focus+'"], #recipeControl [data-ui="'+g.focus+'"]');if(b&&!b.disabled)b.classList.add("guide-focus")}
+ // Only recalculate on actual banner changes, not on every game tick.
+ if(key!==lastCoachLayout){lastCoachLayout=key;if(world)requestAnimationFrame(()=>world?.camera())}window.alchemistSyncDrawerPrimary?.()
+}
+function guideHelpHTML(){
+ const tips=tipCatalog();return '<h3>Einführung & Freischaltungen</h3>'+(s.onboarding.step<INTRO_COUNT?'<button class="btn block" data-ui="coachresume">Einführung im Laden fortsetzen</button>':'<p>Die Einführung ist abgeschlossen. Pro Geschäftstag und Abend erscheint höchstens ein neuer Hinweis. Bereits genutzte Funktionen werden nicht erneut erklärt. Alle Erklärungen bleiben hier verfügbar.</p>')+
+ '<p><a class="tutorial-link" href="?tutorial=1">Separaten Übungsladen öffnen</a></p><details class="guide-reference"><summary>Alle verfügbaren Erklärungen</summary>'+tips.filter(t=>(t.id!=="evening"||shop.evening)&&(t.id!=="busy-traffic"||shop.day>=3)&&(t.ready||s.onboarding.seen.includes(t.id)||tipAlreadyUsed(t.id))).map(t=>'<h4>'+t.title+'</h4><p>'+t.text+'</p>').join("")+'</details>';
+}
+
+
+// ----- campaign.js -----
+"use strict";
+/*
+ * ALCHEMIST – Die Chronik der Wandernden Gilde.
+ * Pure progression data and transitions. State belongs to the normal saved game;
+ * rewards and inventory transactions are applied once by the caller, on success.
+ * No ambient randomness, timers, storage, or references to the game renderer.
+ */
+const Campaign=(()=>{
+ const chapters=[
+  {id:0,name:"Der erste Funke",desc:"Die ersten Kundinnen und Kunden werden auf deinen Laden aufmerksam."},
+  {id:1,name:"Boten des Waldes",desc:"Die Kräuterhüter öffnen ihre Gärten und die Gilde nimmt dich auf."},
+  {id:2,name:"Die Silberstraße",desc:"Neue Saat aus den Berggärten und Aufträge für die Fernhändler."},
+  {id:3,name:"Die Nachtgärten",desc:"Seltene Gewächse und anspruchsvolle Meisteressenzen für die Sternwarte."},
+  {id:4,name:"Der Himmel über Aether",desc:"Das letzte Mineral, eine königliche Bestellung und das Siegel der Meister."},
+  {id:5,name:"Die Krone der Elemente",desc:"Vollende die große Gildenlieferung und schließe die Chronik ab."}
+ ];
+ const event=(id,chapter,day,rep,after,name,title,text,materials,recipes,reward)=>({id,chapter,day,rep,after,name,title,text,materials,recipes,reward:{gold:0,rp:0,xp:0,materials:[],...reward}});
+ const seed=(id,qty)=>({id,qty});
+ // Each visitor is a once-per-save milestone. Later visitors depend only on
+ // attainable earlier deliveries, not on randomly generated customer orders.
+ const events=[
+  event("mira",0,2,0,[],"Mira · Gartenbotin","Ein Gruß aus dem Mooshain",
+   "Ich habe von deinem neuen Laden gehört. Vielleicht fehlen dir noch Formeln aus meinem Gartenbuch. Braue Elixiere und schicke uns eine kleine Lieferung; in der Gilde wartet schon dein erster Auftrag.",[],[0,5],{gold:12,rp:3,materials:[seed(0,8),seed(1,8)]}),
+  event("lior",1,2,3,[],"Lior · Botaniker","Funde aus dem Nebelwald",
+   "Deine Kundschaft vertraut dir. Das sind Nebelkristalle aus den nördlichen Höhlen. Nahla kann dir ab heute weitere besorgen. Im Brief findest du das Rezept für einen kühlen Dämmertrank.",[3],[3,12],{rp:5,xp:10,materials:[seed(3,14)]}),
+  event("sorella",1,3,5,[],"Sorella · Archivarin","Das rote Siegel",
+   "Die Gilde hat deine ersten Experimente bemerkt. Diese Seite aus dem alten Kodex erklärt die Flammenblüte und das Phönixglas – und später, wenn deine Veredelung freigeschaltet ist, auch, wie man ein Auroradestillat veredelt.",[],[2,6,15],{gold:25,rp:9}),
+  event("orven",1,4,8,[],"Orven · Aetherhändler","Waren von jenseits der Berge",
+   "Bei meiner letzten Reise fand ich seltene Aethersplitter. Ich habe Nahla den Handelsweg gezeigt; dort kannst du Nachschub kaufen. Die folgenden Formeln haben mir über viele Winter geholfen.",[4],[7,8,16],{rp:12,xp:20,materials:[seed(4,14)]}),
+  event("nadir",1,5,12,[],"Nadir · Gildenmeister","Die Sonnenschmiede",
+   "Eine Werkstatt braucht mehr als einen Kessel. Nimm die Formeln der Sonnenschmiede entgegen. Die Gilde sucht Lieferanten, die mehrere veredelte Essenzen gleichzeitig herstellen können.",[],[9,10,17],{gold:80,rp:16}),
+  event("selene",1,6,16,[],"Selene · Mondhüterin","Licht im Nebel",
+   "Orven hat dich empfohlen. Unser Observatorium benötigt Mondperlenfluid. Dieses Rezept gehört jetzt in deine Sammlung. Wenn du unsere Lieferanten überzeugst, teile ich mit dir auch die geheimen Berggärten.",[],[4,14,18],{gold:100,rp:18}),
+  event("esra",2,8,22,["silver-road"],"Esra · Berggärtnerin","Die silberne Saat",
+   "Deine Lieferung ist in den Berggärten angekommen! Als Dank schenke ich dir Silberwurzeln und drei Rezeptrollen. Die Wurzel verbindet sich mit Mondmoos, Sternensalz und Nebel. Die Astralfaser kannst du jetzt ebenfalls studieren.",[5],[23,24,25,19],{gold:180,rp:25,xp:30,materials:[seed(5,16)]}),
+  event("vey",2,11,30,["silver-garden"],"Vey · Kristallschleifer","Die Werkstatt der Bergleute",
+   "Die Silberwurzel ist bei dir in guten Händen. Ich habe drei Formeln: Drachenquarz und zwei Veredelungen aus der silbernen Wurzel. Die Bergleute würden eine ganze Truhe davon bestellen.",[],[11,20,32,33],{gold:220,rp:32,xp:40}),
+  event("lyra",3,13,36,["miners"],"Lyra · Nachtgärtnerin","Blüten unter Sternen",
+   "Ich habe deine silbernen Essenzen in den Minen gesehen. Jetzt bist du bereit für die Nachtlotus-Saat. Kombiniere sie mit deinen bekannten Stoffen oder mit Silberwurzel. Die Sternwarte wartet auf das Ergebnis.",[6],[26,27,28,13],{gold:300,rp:42,xp:60,materials:[seed(6,18)]}),
+  event("cassian",3,16,40,["night-garden"],"Cassian · Sternkundiger","Ein geöffnetes Observatorium",
+   "Duftender Nachtlotus in der Sternwarte – damit hätten wir nicht gerechnet. Unsere Manuskripte gehören dir. Traumharz und zwei Veredelungen werden dort in großen Mengen benötigt.",[],[21,34,35],{gold:380,rp:50,xp:80}),
+  event("aurelia",4,19,55,["observatory"],"Aurelia · Königsbotin","Der letzte Himmelsgarten",
+   "Deine Arbeit hat den Hof erreicht. Diesen Himmelsopal erhält nur, wer die Sternwarte beliefert. Er öffnet die letzte Reihe der Grundessenzen. Dazu verrate ich dir das lang gehütete Rezept für das Opus Magnum.",[7],[29,30,31,22],{gold:550,rp:70,xp:110,materials:[seed(7,20)]}),
+  event("aster",4,23,70,["royal-court"],"Aster · Hofalchemist","Himmelsfeuer",
+   "Der König hat deine Opalessenzen gesehen. Nun lerne zwei letzte Himmelsveredelungen. Sie sind kostbar und werden nur in kleinen Chargen gefertigt. Der Hof möchte ein vollständiges Sortiment.",[],[36,37],{gold:750,rp:90,xp:140}),
+  event("maelis",5,26,85,["crown-library"],"Maelis · Meisterin der Siegel","Das Hohe Siegel",
+   "Du beherrschst mittlerweile vier Schulen der Alchemie. Die vorletzte Formel verbindet zwei ihrer Veredelungen. Es ist an der Zeit, deine Fähigkeiten in einem einzigen Siegel zusammenzuführen.",[],[38],{gold:1000,rp:120,xp:180}),
+  event("solan",5,29,100,["high-seal"],"Solan · Großmeister","Die Krone der Elemente",
+   "Du hast die großen Gilden mit deinen Essenzen versorgt. Jetzt kann ich dir zeigen, wie die letzten Siegel verbunden werden. Gib der Chronik deine eigene Signatur und sende die finale Lieferung.",[],[39],{gold:1300,rp:150,xp:240})
+ ];
+ const box=(id,qty)=>({id,qty});
+ const order=(id,chapter,event,after,title,client,desc,items,gold,rp,xp,rep)=>({id,chapter,event,after,title,client,desc,items,reward:{gold,rp,xp,rep}});
+ const allOrders=[
+  order("forest-care",0,"mira",[],"Eine gefüllte Gartenkiste","Heiler aus dem Mooshain","Die Dorfheiler möchten eine Grundausstattung aus Waldessenz und Lebenslicht.",[box(0,6),box(1,5)],145,8,15,2),
+  order("forge",1,"sorella",["forest-care"],"Licht in der Winterwerkstatt","Schmiedegilde","Liefere Blüten und Glas für die Lampen der Schmiede.",[box(2,7),box(6,5)],265,14,25,3),
+  order("silver-road",1,"orven",["forge"],"Karawane der Silberstraße","Fernhändler von Arda","Drei unterschiedliche Essenzen sollen über die Berge gebracht werden.",[box(3,6),box(7,5),box(8,4)],525,22,45,4),
+  order("sun-temple",1,"nadir",["silver-road"],"Essenz für die Sonnenschmiede","Sonnenhüter","Rüste ihre Werkstätten mit Destillat und Sonnenanker aus.",[box(15,4),box(17,4),box(5,7)],790,32,65,5),
+  order("moon-tower",1,"selene",["sun-temple"],"Licht für den Mondturm","Mondhüter","Das Observatorium braucht Mondperlenfluid und Nebelperlen.",[box(18,5),box(12,7),box(16,3)],1120,40,90,6),
+  order("silver-garden",2,"esra",["moon-tower"],"Die silberne Gartenkiste","Berggärten","Prüfe die drei Silberwurzelessenzen in größerer Menge und ergänze Astralfaser.",[box(23,8),box(24,7),box(25,6),box(19,3)],1580,58,120,7),
+  order("miners",2,"vey",["silver-garden"],"Ein Vorrat für die Minen","Kristallschleifer","Die Abnehmer suchen hochwertige neue Veredelungen und Drachenquarz.",[box(20,5),box(32,5),box(33,4)],2350,80,170,8),
+  order("night-garden",3,"lyra",["miners"],"Der Nachtgarten erwacht","Nachtgärtner","Bündele die neue Lotusreihe mit einer klassischen Meisteressenz.",[box(26,9),box(27,8),box(28,7),box(15,4)],3100,100,220,9),
+  order("observatory",3,"cassian",["night-garden"],"Das Fernrohr der Sternwarte","Sternkundige","Drei komplexe Essenzen für eine neue Himmelskarte.",[box(21,5),box(34,6),box(35,5)],4550,138,290,11),
+  order("royal-court",4,"aurelia",["observatory"],"Opalgeschenk für den Hof","Königshaus","Liefere die drei neuen Grundessenzen und mehrere Opus Magnum.",[box(29,10),box(30,8),box(31,8),box(22,4)],6400,185,375,13),
+  order("crown-library",4,"aster",["royal-court"],"Die Sammlung der Krone","Königliche Bibliothek","Eine Vitrine für die seltensten Himmelsveredelungen.",[box(36,7),box(37,6),box(32,5)],8700,250,475,15),
+  order("high-seal",5,"maelis",["crown-library"],"Das Hohe Siegel","Rat der Meister","Die erste echte Meisterprüfung: ein Siegel aus mehreren Veredelungen.",[box(38,5),box(34,6),box(36,4)],11600,320,600,18),
+  order("crown-of-elements",5,"solan",["high-seal"],"Die Krone der Elemente","Wandernde Gilde","Vollende die Sammlung und lege das letzte Siegel mit den höchsten Meisteressenzen ab.",[box(39,6),box(38,6),box(37,6),box(22,6)],16000,450,800,24)
+ ];
+ const dayPlans=[
+  {id:"garden",name:"Gartenpflege",icon:"❧",desc:"+4 Zutaten bei jeder Gewächshausernte am kommenden Tag.",supply:1,yield:0,trade:0},
+  {id:"workshop",name:"Werkstattschicht",icon:"⚗",desc:"+1 Elixier pro Charge im Kessel für den kommenden Tag.",supply:0,yield:1,trade:0},
+  {id:"market",name:"Markttag",icon:"◈",desc:"+15 % Erlös bei Ladenkunden für den kommenden Tag.",supply:0,yield:0,trade:.15}
+ ];
+ const unique=(list,max)=>Array.from(new Set(Array.isArray(list)?list.filter(v=>Number.isInteger(v)&&v>=0&&v<=max):[])).sort((a,b)=>a-b);
+ const texts=(list,valid)=>Array.from(new Set(Array.isArray(list)?list.filter(v=>valid.includes(v)):[]));
+ const legacyRefs=[5,8,12,16,22,30,40,55];
+ const number=v=>Number.isFinite(v)?Math.max(0,v):0;
+ const threshold=(c,e,stats={})=>c.testUnlockAll===true||number(stats.day)>=e.day&&number(stats.rep)>=e.rep&&e.after.every(id=>c.completed.includes(id));
+
+ function initial(snapshot={}){
+  const legacy=!!snapshot.legacy,unlocked=legacy?[0,1,2]:[0,1],scrolls=[1,...unique(snapshot.known,39),...unique(snapshot.discovered,39)];
+  // Existing shops keep every previously accessible raw material, every
+  // discovered recipe and all already-open old refinement levels.
+  if(legacy){
+   if(number(snapshot.xp)>=50)unlocked.push(3);
+   if(number(snapshot.xp)>=125)unlocked.push(4);
+   for(let i=0;i<8;i++)if(number(snapshot.materials?.[i])>0)unlocked.push(i);
+   for(let i=0;i<legacyRefs.length;i++)if(number(snapshot.rep)>=legacyRefs[i])scrolls.push(i+15);
+  }
+  return {version:1,claimed:[],seeds:unique(unlocked,7),scrolls:unique(scrolls,39),completed:[],plan:null};
+ }
+ function normalize(raw,snapshot={}){
+  if(!raw||raw.version!==1)return initial(snapshot);
+  const claimed=texts(raw.claimed,events.map(e=>e.id)),completed=texts(raw.completed,allOrders.map(o=>o.id));
+  const ownedEvents=events.filter(e=>claimed.includes(e.id));
+  // Restore grants from claimed events in case an older save omitted those arrays.
+  const seeds=unique([0,1,...unique(raw.seeds,7),...ownedEvents.flatMap(e=>e.materials)],7);
+  const scrolls=unique([1,...unique(raw.scrolls,39),...ownedEvents.flatMap(e=>e.recipes),...unique(snapshot.known,39),...unique(snapshot.discovered,39)],39);
+  const plan=raw.plan&&Number.isInteger(raw.plan.day)&&raw.plan.day>=1&&dayPlans.some(p=>p.id===raw.plan.id)?{day:raw.plan.day,id:raw.plan.id}:null;
+  return {version:1,claimed,seeds,scrolls,completed,plan,...(snapshot.testMode===true&&raw.testUnlockAll===true?{testUnlockAll:true}:{})};
+ }
+ const unlockedMaterial=(c,i)=>c.seeds.includes(i);
+ const revealed=(c,id)=>c.scrolls.includes(id);
+ const nextEvent=c=>events.find(e=>!c.claimed.includes(e.id))||null;
+ function nextVisitor(c,stats){
+  const next=nextEvent(c);
+  return next&&threshold(c,next,stats)?next:null;
+ }
+ function claim(c,eventId,stats){
+  const e=nextVisitor(c,stats);
+  if(!e||eventId!==e.id)return null;
+  const state={...c,claimed:[...c.claimed,e.id],seeds:unique([...c.seeds,...e.materials],7),scrolls:unique([...c.scrolls,...e.recipes],39)};
+  return {state,event:e};
+ }
+ const orderOpen=(c,o)=>c.testUnlockAll===true||c.claimed.includes(o.event)&&o.after.every(id=>c.completed.includes(id));
+ const orders=c=>allOrders.filter(o=>orderOpen(c,o)&&!c.completed.includes(o.id));
+ function ship(c,id,counts,stats={}){
+  const o=orders(c).find(z=>z.id===id);
+  if(!o)return null;
+  const qty=item=>Number(typeof counts==="function"?counts(item):counts?.[item]||0);
+  if(!o.items.every(x=>Number.isFinite(qty(x.id))&&qty(x.id)>=x.qty))return null;
+  return {state:{...c,completed:[...c.completed,id]},order:o};
+ }
+ function progress(c,stats={}){
+  const next=nextEvent(c),chapter=chapters[next?next.chapter:chapters.length-1],vis=nextVisitor(c,stats),open=orders(c);
+  return {chapter,chapterIndex:chapter.id,totalChapters:chapters.length,visitors:c.claimed.length,totalVisitors:events.length,deliveries:c.completed.length,totalDeliveries:allOrders.length,next,visitor:vis,openOrders:open,complete:c.claimed.length===events.length&&c.completed.length===allOrders.length,requirements:next?{day:next.day,rep:next.rep,after:next.after.map(id=>({id,title:allOrders.find(o=>o.id===id)?.title||id,done:c.completed.includes(id)}))}:null};
+ }
+ function choosePlan(c,day,planId){
+  if(!Number.isInteger(day)||day<1||c.plan&&c.plan.day>=day||!dayPlans.some(p=>p.id===planId))return null;
+  return {...c,plan:{day,id:planId}};
+ }
+ function activePlan(c,day){return c.plan?.day===day?dayPlans.find(p=>p.id===c.plan.id):null}
+ const neutral={supply:0,yield:0,trade:0};
+ return Object.freeze({chapters:Object.freeze(chapters),events:Object.freeze(events),allOrders:Object.freeze(allOrders),dayPlans:Object.freeze(dayPlans),initial,normalize,unlockedMaterial,revealed,nextEvent,nextVisitor,claim,orderOpen,orders,ship,progress,choosePlan,activePlan:(c,d)=>activePlan(c,d)||neutral});
+})();
+
+
+// ----- business.js -----
+"use strict";
+// Game-facing operations for the enterprise layer, all transactions validated
+// against the same authoritative local state as the rest of the simulation.
+const estate=()=>Enterprise.state(shop),gardenState=()=>estate().garden;
+const customerCapacity=()=>introActive()||guidedPractice()?1:Enterprise.capacity(shop);
+const rolePower=role=>Enterprise.power(shop,role);
+const storyPause=()=>!!(world?.inForest||drawer==="story"||typeof $("nightCinema")?.hidden==="boolean"&&!$("nightCinema").hidden||typeof $("forestCinema")?.hidden==="boolean"&&!$("forestCinema").hidden);
+const customerBreak=()=>storyPause()||estate().paused||!!world?.inCourtyard;
+const targetForDay=rep=>Math.min(5,2+Math.floor(rep/55));
+function toggleCustomerBreak(){if(TRAINING_MODE||introActive()||shop.evening)return false;estate().paused=!estate().paused;if(!estate().paused)shop.spawnTimer=Math.max(shop.spawnTimer,12000);change(estate().paused?"Ladenpause: Neue Kunden, Wartezeiten und Geschäftsuhr pausieren.":"Ladenpause beendet. Willkommen zurück!");return true}
+function refreshCustomerBreak(){if(TRAINING_MODE)return;let paused=customerBreak(),button=$("pauseCustomers");if(button){button.hidden=introActive()||shop.evening;button.textContent=estate().paused?"▶ Öffnen":"Ⅱ Pause";button.setAttribute("aria-pressed",String(estate().paused));button.title=estate().paused?"Kundenverkehr wieder öffnen":"Kundschaft und Ladenuhr pausieren"}if($("openStatus")){$("openStatus").hidden=estate().paused&&!shop.evening&&!world?.inCourtyard;$("openStatus").textContent=shop.evening?"☾ Abendplanung":paused?world?.inCourtyard?"❧ Unterwegs":"Ⅱ Ladenpause":"● Laden geöffnet";$("openStatus").classList.toggle("break",paused&&!shop.evening)}if($("customerCount"))$("customerCount").textContent=paused&&!shop.evening?"Ⅱ Pause · "+shop.queue.length:(shop.queue.length>customerCapacity()?shop.queue.length+" warten · Ziel "+customerCapacity():shop.queue.length+"/"+customerCapacity()+" Kunden im Laden");if(paused&&!shop.evening&&!introActive()&&$("quickTask"))setHTML("quickTask",'<div><strong>Ⅱ Kundenpause</strong><small>Du kannst in Ruhe weiterarbeiten.</small></div>'+uiButton(world?.inCourtyard?"go:return":"pauseCustomers",world?.inCourtyard?"Zum Laden":"Öffnen",false,"small secondary"));}
+function setTraffic(id){if(TRAINING_MODE||drawer!=="staff"||!Object.hasOwn(Enterprise.TRAFFIC,id))return false;estate().traffic=id;shop.spawnTimer=Math.max(3000,Enterprise.spawnInterval(shop));change("Kundenverkehr: "+Enterprise.TRAFFIC[id].name);return true}
+function hireStaff(id){if(TRAINING_MODE||drawer!=="staff")return false;let p=Enterprise.hire(shop,id);if(!p||s.gold<p.gold)return false;s.gold-=p.gold;amountLedger("purchases",p.gold);Enterprise.hireCommit(shop,p);change(p.name+" eingestellt.");return true}
+function assignStaff(id,role){if(TRAINING_MODE||drawer!=="staff"||!Enterprise.setRole(shop,id,role))return false;change("Aufgabe geändert: "+Enterprise.ROLES[role].name);return true}
+function trainStaff(id){if(TRAINING_MODE||drawer!=="staff")return false;let p=Enterprise.roster(shop).find(x=>x.id===id);if(!p||p.level>=5)return false;let c=Enterprise.trainCost(p);if(s.gold<c.gold||s.rp<c.rp)return false;s.gold-=c.gold;amountLedger("purchases",c.gold);s.rp-=c.rp;estate().staff[id]={hired:true,role:p.role,level:p.level+1,tasks:p.tasks};change(p.name+" hat Stufe "+(p.level+1)+" erreicht.");return true}
+function buildGarden(){if(TRAINING_MODE||drawer!=="greenhouse"||!near("greenhouse")||gardenState().built||shop.rep<1||s.gold<150)return false;s.gold-=150;amountLedger("purchases",150);gardenState().built=true;change("Das Gewächshaus ist eröffnet. Mondmoos und Silberwurzel stehen bereit!");closeDrawer();world.enterGarden();return true}
+function extendGarden(){if(TRAINING_MODE||!world?.inGarden||!drawer?.startsWith("plot")||!near(drawer))return false;let g=gardenState(),cost=g.beds===2?140:260,rep=g.beds===2?8:14;if(g.beds>=4||shop.rep<rep||s.gold<cost)return false;s.gold-=cost;amountLedger("purchases",cost);g.beds++;change("Ein weiteres Beet ist jetzt nutzbar.");return true}
+function plantGarden(plot,material,automatic=false){if(TRAINING_MODE||!automatic&&(!world?.inGarden||drawer!=="plot"+plot||!near(drawer))||!unlocked(material)||!isPlant(material))return false;if(!Enterprise.plant(shop,plot,material,Date.now()))return false;if(!automatic)change(M[material].name+" wurde gepflanzt.");return true}
+function waterGarden(plot){if(TRAINING_MODE||!world?.inGarden||drawer!=="plot"+plot||!near(drawer)||!Enterprise.water(shop,plot,Date.now()))return false;change("Beet gegossen: schnelleres Wachstum und +3 Rohstoffe.","plot"+plot,"❧ Gegossen");return true}
+const gardenHarvestLimit=()=>gardenState().beds*3;
+const gardenHarvestLeft=()=>Math.max(0,gardenHarvestLimit()-(dailyLimits().harvest||0));
+const gardenHarvestNote=()=>'<p class="caption">Ernten heute: '+gardenHarvestLeft()+' / '+gardenHarvestLimit()+' übrig. Reife Pflanzen bleiben bis morgen erhalten.</p>';
+// 0.26.0: Pflanzen haben ein Lagerlimit; vorhandene Überbestände bleiben erhalten.
+const PLANT_CAP=300;
+const plantRoom=i=>Math.max(0,PLANT_CAP-(s.materials[i]||0));
+const gardenYield=(i,watered=false)=>Enterprise.cropYield(i,sl("greenhouse"),watered)+2*level("satchel")+3*level("apprentice")+4*(dayPlan()?.supply||0);
+function harvestGarden(plot,automatic=false){if(TRAINING_MODE||!automatic&&(!world?.inGarden||drawer!=="plot"+plot||!near(drawer)))return false;if(gardenHarvestLeft()===0){if(!automatic)toast("Erntelimit für heute erreicht. Reife Pflanzen bleiben bis morgen stehen.");return false}const crop=gardenState().plots[plot];if(automatic&&crop&&s.materials[crop.material]>=60)return false;if(crop&&isPlant(crop.material)&&!plantRoom(crop.material)){if(!automatic)toast("Lager voll: "+M[crop.material].name+" ("+PLANT_CAP+"). Reife Pflanzen bleiben stehen.");return false}const result=Enterprise.takeCrop(shop,plot,Date.now());if(!result)return false;dailyLimits().harvest++;result.qty+=2*level("satchel")+3*level("apprentice")+4*(dayPlan()?.supply||0);if(automatic)result.qty=Math.min(result.qty,Math.max(0,60-s.materials[result.material]));if(isPlant(result.material))result.qty=Math.min(result.qty,plantRoom(result.material));s.materials[result.material]+=result.qty;if(!automatic){if(studyForDay()?.kind==="garden")studyReward("garden");change("Ernte: +"+result.qty+" "+M[result.material].name,"plot"+plot,"+"+result.qty+" "+M[result.material].icon)}return result}
+function plotHTML(i){
+ let g=gardenState(),p=g.plots[i];if(i>=g.beds){let cost=g.beds===2?140:260,rep=g.beds===2?8:14;return '<div class="jobbox"><h3>Beet ausbauen</h3><p>Weitere Beete ermöglichen parallele Ernten und sichern deinen Rohstoffvorrat.</p><div class="kv"><span>Ladenruf</span><b>'+shop.rep+'/'+rep+'</b></div></div>'+uiButton("gardenextend",cost+" ◈ · Nächstes Beet einrichten",shop.rep<rep||s.gold<cost,"block")}
+ if(p){let m=M[p.material],ready=Date.now()>=p.end;return `<div class="crop-display" style="--crop:${m.glow}"><span>${m.icon}</span><div><h3>${m.name}</h3><b>${ready?"✓ Reif zur Ernte":"Wächst ..."}</b></div></div><div class="jobbox"><div class="kv"><span>Ertrag</span><b>+${gardenYield(p.material,p.watered)} Rohstoffe</b></div><div class="list-progress"><i data-grow-progress="${i}" style="width:${clamp((Date.now()-p.start)/(p.end-p.start)*100,0,100)}%"></i></div><p data-grow-time="${i}">${ready?"Erntebereit":Math.ceil((p.end-Date.now())/1000)+" s verbleibend"}</p>${gardenHarvestNote()}${uiButton("gardenharvest:"+i,gardenHarvestLeft()?"❧ Ernte einsammeln":"Heute keine Ernten mehr",!ready||!gardenHarvestLeft(),"block")}${!ready?uiButton("gardenwater:"+i,p.watered?"✓ Bereits gegossen":"💧 Gießen · schneller & +3 Ertrag",p.watered||p.end-Date.now()<=2000,"block secondary"): ""}</div>${uiButton("staff","Gartenhilfe verwalten",false,"block secondary")}`}
+ return `${typeof Find!=="undefined"?Find.weedHTML(i):""}<p>Wähle eine bekannte Pflanze. Neue Saaten findest du beim Spielen.</p>${gardenHarvestNote()}<div class="garden-seeds">${M.map((m,j)=>unlocked(j)&&isPlant(j)?`<article><div><span class="symbol" style="color:${m.glow}">${m.icon}</span><strong>${m.name}</strong></div><p>+ ${gardenYield(j)} · ${Math.ceil(Enterprise.growTime(j,sl("greenhouse"))/1000)} s</p>${uiButton("gardenplant:"+i+":"+j,"Pflanzen",false,"block small")}</article>`:"").join("")}</div>${uiButton("staff","Gartenhilfe verwalten",false,"block secondary")}`
+}
+function greenhouseHTML(){let g=gardenState();return `<div class="campaign-hero"><span class="eyebrow">BOTANISCHE WERKSTATT</span><h3>${g.built?"Dein Gewächshaus":"Ein eigener Garten"}</h3><p>${g.built?"Ziehe Mondmoos und weitere Pflanzen in deinen Beeten. Nachtlotus erhältst du später durch Besucher.":"Errichte im Hof zwei Beete für Mondmoos und Silberwurzel. Auch offline wachsen Pflanzen. Mit zwei Beeten sind insgesamt sechs Ernten pro Tag möglich."}</p><div class="kv"><span>Ladenruf</span><b>${Math.min(shop.rep,1)}/1</b></div></div>${g.built?uiButton("go:greenhouse","Gewächshaus betreten",false,"block"):uiButton("gardenbuild","150 ◈ · Gewächshaus kaufen",shop.rep<1||s.gold<150,"block")}`}
+function trainingPreview(p){
+ const current=rolePower(p.role),isActive=p.role!=="idle"&&!shop.unpaidStaff.includes(p.id),effective=current+(isActive?0:1+.3*(p.level-1)),next=effective+.3;
+ const fmt=v=>Number(v.toFixed(2)).toLocaleString("de-DE"),secs=v=>fmt(v/1000)+" s",between=(a,b)=>secs(a)+" → "+secs(b);let effect;
+ if(p.role==="sales")effect="Verkaufsintervall (Team): "+between(Math.max(1200,(7500-1700*sl("masterstaff"))/effective),Math.max(1200,(7500-1700*sl("masterstaff"))/next));
+ else if(p.role==="stock")effect="Einräumintervall (Team): "+between(Math.max(700,(3000-700*sl("masterstaff"))/effective),Math.max(700,(3000-700*sl("masterstaff"))/next));
+ else if(p.role==="garden")effect="Ernteprüfung (Team): "+between(Math.max(700,3000/effective),Math.max(700,3000/next))+". Wachstum und Ertrag bleiben gleich.";
+ else if(p.role==="supply")effect="Einkaufsintervall (Team): "+between(Math.max(5000,20000/effective),Math.max(5000,20000/next))+" · Zielvorrat "+(20+Math.floor(effective*5))+" → "+(20+Math.floor(next*5))+" je Mineral.";
+ else effect="In Pause keine Arbeit; bei Zuweisung hilft die höhere Arbeitsleistung.";
+ return '<p class="caption staff-training">Stufe '+p.level+' → '+(p.level+1)+' · Arbeitsleistung '+fmt(1+.3*(p.level-1))+'× → '+fmt(1+.3*p.level)+'×. '+effect+(effect.endsWith('.')?' ':'. ')+(!isActive&&p.role!=="idle"?'Gilt wieder nach bezahltem Lohn. ':'')+'Tageslohn bleibt '+p.wage+' Gold.</p>';
+}
+function staffHTML(){
+ const roster=Enterprise.roster(shop),g=gardenState(),traffic=Enterprise.TRAFFIC[estate().traffic]||Enterprise.TRAFFIC.normal;
+ const locked=Enterprise.PEOPLE.filter(p=>!roster.some(x=>x.id===p.id));
+ return `<div class="campaign-hero"><span class="eyebrow">LADENBETRIEB</span><h3>Personal & Kundschaft</h3><div class="kv"><span>Aktive Arbeitskräfte</span><b>${roster.filter(p=>p.role!=="idle"&&!shop.unpaidStaff.includes(p.id)).length}/${roster.length}</b></div><p>Beim Einkauf werden nur fehlende Mineralien gekauft. Mindestens 35 Gold bleiben als Reserve.</p></div><h3>Kundenverkehr</h3><p>Im Garten, Hof und Dorf ist der Betrieb automatisch pausiert. Helfer bedienen weiterhin vorhandene Bestellungen.</p>${uiButton("pauseCustomers",estate().paused?"Laden wieder öffnen":"Ⅱ Ladenpause beginnen",shop.evening||introActive(),"block secondary")}<div class="traffic-options">${Object.entries(Enterprise.TRAFFIC).map(([id,t])=>`<button data-ui="traffic:${id}" class="traffic-option ${estate().traffic===id?"selected":""}" aria-pressed="${estate().traffic===id}"><strong>${t.name}</strong><small>${t.desc}</small></button>`).join("")}</div><div class="jobbox"><div class="kv"><span>Warteschlange</span><b>${shop.queue.length>customerCapacity()?shop.queue.length+" · Ziel "+customerCapacity():shop.queue.length+"/"+customerCapacity()}</b></div><div class="kv"><span>Grundelixiere pro Bestellung</span><b>bis ${Enterprise.orderLimit(shop,maxBatch())}</b></div><div class="kv"><span>Neue Kunden etwa alle</span><b>${Math.round(Enterprise.spawnInterval(shop)/1000)} s</b></div><p class="caption">Vorhandene Kunden behalten ihre Bestellung; neue kommen erst bei freiem Platz. Ruhig: unbegrenzte Geduld. Normal: 45–90 s, geduldige Kunden 120 s, Stammkunden und Großbestellungen 180 s. Geschäftig: ab Tag 3 25 % kürzere Geduld und bei verlorener Bestellung −2 Ruf; Großbestellungen weiterhin 180 s. Normal: −1 Ruf. An Tag 1–2 warten alle 120 s, ohne Rufverlust. Hof, Gewächshaus, Wald, Geschichten und Ladenpause halten die Wartezeit an.</p></div>
+ <h3>Dein Personal</h3>${roster.map((p,i)=>{const c=Enterprise.trainCost(p),r=Enterprise.ROLES[p.role];return `<article class="staff-card"><header><img src="${Characters.src(p.id)}" alt=""><div><h3>${p.name} · Stufe ${p.level}</h3><p>${p.description} · ${quantityLabel(p.tasks,"Aufgabe","Aufgaben")}</p><b>${r.icon} ${r.name}${shop.unpaidStaff.includes(p.id)?" · Lohn offen, heute pausiert":""}</b><small>${p.role==="idle"?"Pause · kein Lohn":p.wage+" Gold Tageslohn"}</small></div></header><p>${r.description}</p><div class="staff-roles">${Enterprise.roles(shop).map(id=>`<button data-ui="staffassign:${p.id}:${id}" class="btn small ${p.role===id?"selected":"secondary"}" aria-pressed="${p.role===id}">${Enterprise.ROLES[id].icon} ${Enterprise.ROLES[id].name}</button>`).join("")}</div>${p.level<5?trainingPreview(p)+uiButton("stafftrain:"+p.id,"Fortbildung · "+c.gold+" ◈ + "+c.rp+" ✧",s.gold<c.gold||s.rp<c.rp,"block secondary"):'<p class="caption">Meisterstufe erreicht</p>'}</article>`}).join("")||'<p class="empty">Noch keine Mitarbeiter. Die ersten Helfer werden ab 8 Ladenruf freigeschaltet.</p>'}
+ <h3>Weitere Helfer</h3>${locked.map(p=>{if(p.upgrade){const u=STORE_UP.find(u=>u.id===p.upgrade);return row("♟",p.name+" · "+p.description,"Ab "+u.rep+" Ruf · "+u.price+" Gold",uiButton("go:research","Zum Ausbau",false,"block secondary"))}return row("♟",p.name+" · "+p.description,"Ab "+p.rep+" Ruf · "+p.gold+" Gold"+(p.id==="elin"&&!g.built?" · Gewächshaus benötigt":""),uiButton("staffhire:"+p.id,"Einstellen · "+p.gold+" ◈",!Enterprise.hire(shop,p.id)||s.gold<p.gold,"block"))}).join("")||'<p class="caption">Alle Helfer eingestellt.</p>'}
+ <h3>Gewächshaus</h3>${row("🌱",g.built?g.beds+" nutzbare Beete":"Noch nicht gebaut","Pflanzen selbstständig züchten und große Ernten einholen.",uiButton("go:greenhouse",g.built?"Zum Gewächshaus":"Gewächshaus ansehen",false,"block secondary"))}`
+}
+function gardenAutomation(now){
+ if(TRAINING_MODE||!gardenState().built||!rolePower("garden")||!gardenHarvestLeft())return false;
+ let g=gardenState(),pwr=rolePower("garden");if(now-g.lastWork<Math.max(700,3000/pwr))return false;g.lastWork=now;
+ const scarcest=()=>M.map((_,i)=>i).filter(i=>unlocked(i)&&isPlant(i)&&s.materials[i]<60).sort((a,b)=>s.materials[a]-s.materials[b]||g.plots.filter(p=>p?.material===a).length-g.plots.filter(p=>p?.material===b).length||a-b)[0];
+ for(let i=0;i<g.beds;i++){
+  const p=g.plots[i];if(p&&p.end>now)continue;
+  if(p&&s.materials[p.material]<60){let r=harvestGarden(i,true);if(!r)continue;Enterprise.record(shop,"garden");const next=scarcest();if(next!==undefined)plantGarden(i,next,true);log("Gartenhilfe: +"+r.qty+" "+M[r.material].name+" geerntet"+(next===undefined?" · Zielvorräte erreicht.":" · "+M[next].name+" gesät."));return true}
+  const next=scarcest();if(next===undefined)continue;
+  if(p)g.plots[i]=null; // capped crop is not collected; no stored material is lost
+  if(plantGarden(i,next,true)){log("Gartenhilfe: "+M[next].name+" gesät.");return true}
+  if(p)g.plots[i]=p;
+ }return false;
+}
+function supplyAutomation(now){
+ if(TRAINING_MODE||!rolePower("supply"))return false;
+ let e=estate(),pwr=rolePower("supply");if(now-e.lastSupply<Math.max(5000,20000/pwr))return false;e.lastSupply=now;
+ const target=20+Math.floor(pwr*5),i=M.map((_,i)=>i).filter(i=>unlocked(i)&&!isPlant(i)&&s.materials[i]<target&&marketAvailable(i)>=10).sort((a,b)=>s.materials[a]-s.materials[b])[0];
+ if(i===undefined||s.gold-marketCost(i,10)<35)return false;
+ const price=marketCost(i,10);s.gold-=price;amountLedger("purchases",price);s.materials[i]+=10;Village.recordPurchase(shop,i,10);Enterprise.record(shop,"supply");log("Einkauf: +10 "+M[i].name+" für "+price+" Gold.");return true;
+}
+
+function refreshGarden(now=Date.now()){
+ if(!world?.inGarden)return;let g=gardenState();
+ for(let i=0;i<4;i++){const p=g.plots[i],active=i<g.beds,ready=active&&p&&p.end<=now,st=active?p?ready?"Bereit":"Wächst":"Frei":"Gesperrt";world.setStationState("plot"+i,ready?"ready":active&&p?"busy":"",("Beet "+(i+1)+" · "+st));}
+ document.querySelectorAll("[data-grow-time]").forEach(el=>{let p=g.plots[Number(el.dataset.growTime)];if(p)el.textContent=p.end<=now?"Erntebereit":Math.ceil((p.end-now)/1000)+" s verbleibend"});
+ document.querySelectorAll("[data-grow-progress]").forEach(el=>{let p=g.plots[Number(el.dataset.growProgress)];if(p)el.style.width=clamp((now-p.start)/(p.end-p.start)*100,0,100)+"%"});
+}
+
+
+// ----- celebration.js -----
+"use strict";
+// Short, non-modal achievement cards. Rewards are credited by the game,
+// never by this queue, and skipping cannot affect progress.
+const Celebration=(()=>{
+ const pending=[],labels={rank:"Rangaufstieg",recipe:"Neue Entdeckung",milestone:"Meilenstein"};
+ const card=document.getElementById("celebration"),img=document.getElementById("celebrationImage"),kind=document.getElementById("celebrationKind"),title=document.getElementById("celebrationTitle"),detail=document.getElementById("celebrationDetail");
+ let current=null,timer=null,ready=false;
+ function blocked(){return document.hidden||document.body.classList.contains("guiding")||document.body.classList.contains("drawer-open")}
+ function showNext(){
+  if(!ready||current||blocked()||!pending.length)return;
+  current=pending.shift();img.src="assets/celebration-"+current.type+".webp";
+  kind.textContent=labels[current.type];title.textContent=current.title;detail.textContent=current.detail||"";
+  detail.hidden=!current.detail;
+  const quiet=document.body.classList.contains("mobile-ui")&&!document.body.classList.contains("mobile-large-celebrations");
+  if(quiet&&current.type==="rank")window.alchemistNotice?.(labels[current.type]+": "+current.title+(current.detail?" · "+current.detail:""));
+  card.hidden=quiet;window.alchemistPlayCelebration?.();
+  timer=setTimeout(skip,quiet?1500:3400);
+ }
+ function enqueue(type,heading,info=""){if(!labels[type]||typeof heading!=="string")return;pending.push({type,title:heading,detail:info});showNext()}
+ function skip(){window.alchemistStopCelebration?.();clearTimeout(timer);timer=null;current=null;card.hidden=true;showNext()}
+ function refresh(){if(current&&blocked()){window.alchemistStopCelebration?.();clearTimeout(timer);timer=null;pending.unshift(current);current=null;card.hidden=true}else showNext()}
+ function start(){ready=true;showNext()}
+ function clear(){window.alchemistStopCelebration?.();pending.length=0;clearTimeout(timer);timer=null;current=null;card.hidden=true}
+ document.getElementById("celebrationSkip").addEventListener("click",skip);
+ document.addEventListener("visibilitychange",refresh);
+ return Object.freeze({enqueue,skip,start,clear,refresh,get current(){return current},get queued(){return pending.slice()}});
+})();
+
+
+// ----- story-ui.js -----
+"use strict";
+const storyTestAll=()=>!!s.campaign.testUnlockAll;
+const storyEnabled=()=>!TRAINING_MODE&&!introActive()&&Story.unlocked(shop,TEST_MODE&&s.campaign.testUnlockAll);
+const storyOffer=()=>storyEnabled()?Story.next(shop,TEST_MODE&&s.campaign.testUnlockAll):null;
+const storyCard=()=>{if(!storyEnabled())return "";const q=Story.active(shop)||storyOffer(),a=Story.state(shop).active;return `<article class="story-card"><span class="eyebrow">WALDGESCHICHTEN</span><h3>${q?q.title:Night.active(shop)?.title||Night.offer(shop,storyTestAll())?.title||"Die alte Waldlichtung"}</h3><p>${a?({gather:Expedition.required(shop)?Expedition.active(shop).goal:"Untersuche die Lichtung und sichere die besonderen Zutaten.",brewing:"Das Sonderelixier ist im Kessel.",ready:Story.nextRitual(shop)?"Vollende das Ritual an der Lichtung.":"Berichte "+q.person+" von deiner Arbeit."})[a.stage]:q?"Ein besonderer Brief von "+q.person+" ist angekommen.":Night.active(shop)?Night.active(shop).goal:Night.offer(shop,storyTestAll())?"Eine Nachricht von "+Night.offer(shop,storyTestAll()).person+" ist angekommen.":"Der Wald verändert sich mit deinen Geschichten. Sammle freigeschaltete Zutaten jeden Tag aufs Neue."}</p>${uiButton("story",q?(a?"Sonderauftrag ansehen":"Brief lesen"):"Waldchronik ansehen",false,"block secondary")}</article>`};
+function refreshStory(){
+ nightAnnounce();
+ const enabled=storyEnabled(),q=storyOffer(),x=Story.state(shop);
+ const journal=$("forestJournalButton");if(journal){journal.hidden=!world?.inForest;if(world?.inForest)journal.textContent="❧ "+Expedition.areas[world.forestArea||"clearing"].name+" · Journal"}
+ document.querySelectorAll("[data-story-forest]").forEach(b=>b.hidden=!enabled);
+ if(world){
+  if(world.storyVisible!==enabled){world.storyVisible=enabled;if(world.inCourtyard&&!world.childScene())world.renderStations()}
+  if(world.inForest){
+   if(world.currentStations().length!==world.validLabels.size||world.currentStations().some(st=>!world.validLabels.has(st.id)))world.renderStations();
+   for(const st of world.currentStations()){const label=Expedition.stationLabel(shop,st.id);if(label)world.setStationState(st.id,Expedition.status(shop)?.evidence.includes(st.id)?"":"active",label)}
+   const person=forestHostQuest(shop);
+   world.setStationState("forestKeeper",person?"active":"",person?(world.forestHostReady(person)?person.person:"Auftraggeber unterwegs"):"Waldchronik");
+   for(const id of Object.keys(Night.stations))if(Night.visible(shop,id))world.setStationState(id,Night.marked(shop,id)?"ready":"",Night.label(shop,id));
+   for(const [id,node] of Object.entries({...Story.nodes,forestLantern:{name:"Waldlaterne"}})){const needed=Story.target(shop,id),daily=Forest.left(shop,id);world.setStationState(id,needed||daily?"ready":"",needed?(Story.nextRitual(shop)?.node===id?"Ritual · ":"Spur · ")+node.name:daily?node.name+" · "+daily:Forest.available(shop,id)?node.name+" · morgen":node.name)}
+  }
+ }
+ if(q&&!x.announced.includes(q.id)){x.announced.push(q.id);toast("Ein besonderer Brief von "+q.person+" · Aufträge → Waldgeschichten");log("Sonderauftrag verfügbar: "+q.title)}
+}
+const storyDialogue=(q,words)=>`<div class="story-speaker"><img loading="lazy" src="${Characters.src(q.person)}" alt="${q.person}"><div><strong>${q.person}</strong><div class="visitor-dialogue" data-speaker="${q.person.toLowerCase()}" data-name="${q.person}"><p>${words}</p><button type="button" class="btn small ghost" data-voice-replay>↻ Anhören</button><button type="button" class="btn small ghost" data-voice-skip hidden>Überspringen</button></div></div></div>`;
+const storyProgress=q=>q.gather.map(([k,count])=>{const left=Story.remaining(shop,k),node=Story.nodes[k],seen=Story.state(shop).active?.investigated?.includes(k);return `<div class="delivery-item"><span class="symbol">${node.icon}</span><div><strong>${node.name}</strong><small>${seen?count-left+"/"+count+" · Auftragstasche":"Spur noch nicht untersucht"}</small></div>${left?uiButton("go:"+k,"Hingehen",false,"small secondary"):'<span class="order-ready">✓</span>'}</div>`}).join("");
+const storyPrimary=(action,label)=>uiButton(action,label,false,"block").replace('data-ui=', 'data-story-primary data-ui=');
+let lastStoryEnding=null;
+function forestHostQuest(shop){const last=Story.byId(Story.state(shop).done.at(-1));return (lastStoryEnding===last?.id?last:null)||Story.active(shop)||storyOffer()||last}
+function storyNextAction(q){const next=q.gather.find(([id])=>Story.remaining(shop,id)>0);return next?'<p class="story-clue">Such selbst: '+Story.nodes[next[0]].name+'. Achte auf das Glitzern.</p>'+uiButton("go:"+next[0],"Hilfe: hinführen",false,"block secondary"):s.materials[q.raw]<q.qty?storyPrimary("go:market","Zum Markt · "+M[q.raw].name):storyPrimary("go:brew","Zum Kessel")}
+
+function storyHTML(){
+ if(!storyEnabled())return '<p>Waldgeschichten werden ab Tag 4 verfügbar.</p>';
+ const x=Story.state(shop),q=Story.active(shop)||storyOffer(),a=x.active,last=Story.byId(x.done.at(-1));
+ const header='<div class="story-cover"><span class="eyebrow">SONDERAUFTRÄGE · WALD</span><h3>Geschichten der Lichtung</h3><p>'+x.done.length+' / '+Story.quests.length+' Geschichten abgeschlossen</p></div>';
+ const ending=lastStoryEnding&&lastStoryEnding===last?.id?'<div class="story-card"><h3>Auftrag abgeschlossen · '+last.title+'</h3>'+storyDialogue(last,last.ending)+'<p>'+rewardText(last.reward)+'</p>'+storyPrimary("storyfarewell:"+last.id,"Gespräch beenden")+'</div>':"";
+ if(ending)return header+ending;
+ if(drawer==="forestKeeper"&&q&&!world.forestHostReady(q))return header+'<p class="story-card">Der Auftraggeber ist auf dem Weg zur Lichtung. Einen Moment …</p>';
+ let main="";
+ if(q&&a&&Expedition.required(shop))return header+expeditionHTML(true)+'<details class="story-card"><summary>Der Brief von '+q.person+'</summary>'+storyDialogue(q,q.letter)+'</details>'+storyHarvestHTML();
+ if(q&&!a){main=`<article class="story-card"><h3>${q.title}</h3>${storyDialogue(q,q.letter)}<p class="story-clue">${q.intro}</p><p>Einmalige Rezeptur: <b>${q.recipe}</b></p><p>${rewardText(q.reward)}</p>${storyPrimary("storyaccept:"+q.id,"Auftrag annehmen")}</article>`}
+ if(q&&a){
+  const atKeeper=near("forestKeeper");
+  main=`<article class="story-card"><h3>${q.title}</h3><p class="story-phase">${a.stage==="gather"?"1. Untersuchen & Zutaten sichern":a.stage==="brewing"?"2. Sonderelixier brauen":Story.nextRitual(shop)?"3. Ritual · "+(a.ritual+1)+"/"+q.ritual.length:"4. Auftraggeber berichten"}</p><p><b>${q.recipe}</b> · einmalige Rezeptrolle</p>${a.stage==="gather"?'<p>'+q.intro+'</p>'+storyProgress(q)+uiButton("storyjournal","Fundjournal",false,"block secondary")+`<div class="delivery-item"><span class="symbol">${M[q.raw].icon}</span><div><strong>${M[q.raw].name}</strong><small>${Math.min(q.qty,s.materials[q.raw])}/${q.qty} im Rohstoffvorrat</small></div>${s.materials[q.raw]<q.qty?(Story.gathered(shop)?'<small>Fehlt</small>':uiButton("go:market","Zum Markt",false,"small secondary")):'<span class="order-ready">✓</span>'}</div><p class="story-clue">${q.clue}</p>${storyNextAction(q)}`:a.stage==="brewing"?'<p>Deine Rezeptur arbeitet im Kessel. Hole sie nach Ablauf ab.</p>'+storyPrimary("go:brew","Zum Kessel"): (Story.nextRitual(shop)?'<p>Das Sonderelixier ist bereit. Führe die Schritte an der Lichtung in der richtigen Reihenfolge aus.</p><ol class="ritual-progress">'+q.ritual.map((step,i)=>'<li class="'+(i<a.ritual?"completed":i===a.ritual?"current":"")+'">'+(i<a.ritual?"✓ ":i===a.ritual?"Jetzt: ":"")+step.label+'</li>').join("")+'</ol>'+storyPrimary("go:"+Story.nextRitual(shop).node,"Zum Ritual · "+forestNodeName(Story.nextRitual(shop).node)):'<p>Das Ritual ist vollendet. Erzähle '+q.person+', was geschehen ist.</p>'+(atKeeper&&drawer==="forestKeeper"?storyPrimary("storydeliver:"+q.id,"Mit "+q.person+" sprechen"):storyPrimary("go:forestKeeper","Weiter: "+q.person)))}<details><summary>Der Brief von ${q.person}</summary><p>${q.letter}</p></details><p class="caption">Keine Frist. Die seltenen Zutaten und das Elixier sind ausschließlich für diese Geschichte reserviert.</p></article>`
+ }
+ if(!q&&!ending)main='<div class="jobbox"><h3>'+ (x.done.length===Story.quests.length?"Die Lichtung ist gerettet":"Ein ruhiger Waldtag")+'</h3><p>'+(x.done.length===Story.quests.length?"Alle drei Erzählungen sind vollendet. Der geheilte Wald liefert neue Zutaten für deinen Laden.":"Der nächste Brief kommt frühestens an Tag "+Story.quests.find(z=>!x.done.includes(z.id)).day+".")+'</p></div>';
+ return header+ending+(q&&a?main+nightHTML():nightHTML()+main)+storyHarvestHTML()+(x.done.length?'<h3>Erzählte Geschichten</h3>'+Story.quests.filter(z=>x.done.includes(z.id)).map(z=>row("✓",z.title,z.recipe+" · "+z.person)).join(""):"");
+}
+const forestNodeName=id=>Story.nodes[id]?.name||"Waldlaterne";
+function storyHarvestHTML(){const entries=Object.entries(Forest.nodes).filter(([id])=>Forest.available(shop,id));if(!entries.length)return "";return '<section class="story-card"><h3>Waldvorräte heute</h3><p>Diese Zutaten gehören dir. Sie wachsen am nächsten Tag nach.</p>'+entries.map(([id,n])=>'<div class="delivery-item"><span class="symbol">'+M[n.material].icon+'</span><div><strong>'+M[n.material].name+'</strong><small>'+Forest.left(shop,id)+' / '+n.daily+' heute · '+(s.materials[n.material]||0)+' im Vorrat</small></div>'+uiButton("go:"+id,"Hingehen",false,"small secondary")+'</div>').join("")+'</section>'}
+let storyWrong=null;
+function storyNodeHTML(id){
+ const node=Story.nodes[id]||{icon:"✧",name:"Waldlaterne"},q=Story.active(shop),left=Story.remaining(shop,id),a=Story.state(shop).active;
+ const desc=id==="forestBloom"?"Unter dem bemoosten Stamm schimmern seltene Pilze.":id==="forestSpring"?(Forest.shown(shop)===3?"Klares Wasser strömt aus dem geheilten Brunnen.":"Der alte Steinbrunnen wirkt unruhig."):id==="forestResin"?"An der Rinde der alten Esche sammelt sich goldenes Harz.":Forest.shown(shop)?"Die Laterne erhellt den alten Waldweg.":"Die Fassung der alten Laterne ist kalt und leer.";
+ let task="",primary=false;
+ const step=Story.nextRitual(shop);
+ if(q&&a.stage==="gather"&&Expedition.required(shop)){task='<p>Die Spuren des Auftrags führen tiefer in den Wald. Untersuche erst den Mechanismus.</p>'+storyPrimary("go:"+Expedition.primaryNode(shop),"Zur nächsten Spur")+uiButton("storyjournal","Fundjournal",false,"block secondary");primary=true}
+ else if(q&&a.stage==="gather"&&left){
+  const clue=q.investigate[id];
+  if(!a.investigated.includes(id)){
+   task='<h4>Spur untersuchen</h4><p class="story-clue">'+clue.text+'</p><div class="story-options">'+clue.options.map((option,i)=>uiButton("storyinspect:"+id+":"+i,option,false,"block secondary")).join("")+'</div>'+(storyWrong===id?'<p class="story-feedback" role="status">Die Spur reagiert nicht. Lies den Hinweis noch einmal – nichts wurde verbraucht.</p>':"");
+  }else{task='<p class="story-clue">'+(a.expedition?.solved&&!a.expedition.legacy?"Der wiederhergestellte Mechanismus lässt dich die geeigneten Zutaten erkennen.":clue.success)+'</p><p>Du brauchst '+left+' für '+q.recipe+'.</p>'+storyPrimary("storygather:"+id,left+" × für den Auftrag sammeln");primary=true}
+ }else if(step?.node===id){task='<h4>Ritual · Schritt '+(a.ritual+1)+' von '+q.ritual.length+'</h4><p class="story-clue">'+step.text+'</p>'+storyPrimary("storyritual:"+id,step.label);primary=true}
+ else if(step){task='<p>Die nächste Handlung findet an einem anderen Ort statt.</p>'+storyPrimary("go:"+step.node,"Zum Ritual · "+forestNodeName(step.node));primary=true}
+ else if(q&&a.stage==="gather"&&!left){task=(Story.needed(shop,id)?'<p>✓ Spur verstanden und Auftragszutaten gesammelt.</p>':"")+storyNextAction(q);primary=true}
+ else if(q&&a.stage==="ready"){task=storyPrimary("go:forestKeeper","Auftraggeber berichten");primary=true}
+ let daily="";
+ if(Forest.available(shop,id)){const resource=Forest.nodes[id],count=Forest.left(shop,id),room=Math.max(0,Forest.cap-(s.materials[resource.material]||0)),take=Math.min(count,room),label=take?"Für den Laden sammeln · "+take:count?"Vorrat voll":"Morgen wieder verfügbar";daily='<section class="forest-daily"><h4>Für deinen Laden</h4><p>'+count+' / '+resource.daily+' heute · Vorrat '+(s.materials[resource.material]||0)+' / '+Forest.cap+'</p>'+(take&&!primary&&!task?storyPrimary("storyharvest:"+id,label):uiButton("storyharvest:"+id,label,!take,"block secondary"))+'</section>'}
+ return '<article class="story-card"><h3>'+node.icon+' '+node.name+'</h3><p>'+desc+'</p>'+task+daily+uiButton("story","Zur Waldchronik",false,"block secondary")+'</article>'
+}
+function storyBrewHTML(){
+ const q=Story.active(shop),a=Story.state(shop).active;if(!storyEnabled()||!q||a.stage!=="gather"||!Story.gathered(shop)||shop.devices.brew)return "";
+ const missing=s.materials[q.raw]<q.qty;
+ return `<div class="story-card story-brew"><span class="eyebrow">SONDERREZEPT · NUR EINMAL</span><h3>${q.icon} ${q.recipe}</h3><p>Waldzutaten vollständig. Zusätzlich ${q.qty} × ${M[q.raw].name}.</p><p class="story-clue">${q.clue}</p><div class="segmented">${modes.map(m=>uiButton("storymode:"+m,m+(a.mode===m?" ✓":""),false,a.mode===m?"small":"small secondary")).join("")}</div>${a.hint?'<p class="experiment-risk">Die Resonanz passt nicht zum Hinweis. Es wurde nichts verbraucht.</p>':""}${missing?uiButton("go:market","Es fehlt "+M[q.raw].name+" · Zum Markt",false,"block secondary"):uiButton("storybrew:"+q.id,!a.mode?"Resonanz für Sonderrezept wählen":!productionAllowed("brew",1)?"Heute keine Pausen-Chargen mehr":"Sonderelixier brauen",!a.mode||!productionAllowed("brew",1),"block")}</div>`;
+}
+function storyCodexHTML(){const done=Story.state(shop).done;if(!done.length)return "";return '<h3>Einmalige Waldrezepturen</h3>'+Story.quests.filter(q=>done.includes(q.id)).map(q=>row(q.icon,q.recipe,q.title+" · nur für die Geschichte")).join("")}
+const ForestScene=(()=>{
+ let timer=null;
+ function skip(){clearTimeout(timer);timer=null;const el=$("forestCinema");if(el&&!el.hidden){el.hidden=true;world?.keys.clear();$("close")?.focus?.()}}
+ function show(q){const el=$("forestCinema");if(!el)return;skip();const phase=Forest.stage(shop);$("forestBefore").src=Forest.art(Math.max(0,phase-1));$("forestAfter").src=Forest.art(phase);$("forestCinemaTitle").textContent=({lantern:"Der Weg leuchtet wieder",roots:"Die Esche beginnt zu leben",heart:"Das Herz der Lichtung erwacht"})[q.id];el.dataset.chapter=q.id;el.hidden=false;world?.keys.clear();$("forestSkip")?.focus?.();window.alchemistPlayCelebration?.();timer=setTimeout(skip,4000)}
+ $("forestSkip")?.addEventListener("click",skip);
+ document.addEventListener("keydown",e=>{if($("forestCinema")?.hidden!==false)return;if(e.key==="Escape"||e.key==="Enter"||e.key===" "){e.preventDefault();skip()}e.stopPropagation?.()},true);
+ return {show,skip}
+})();
+function processStoryAction(type,v,extra){
+ if(!storyEnabled())return false;
+ if(type==="storyjournal"){openDrawer("forestJournal");return true}
+ if(expeditionActions.has(type))return processExpeditionAction(type,v,extra);
+ if(type==="storyfarewell"&&lastStoryEnding===v){lastStoryEnding=null;closeDrawer();refreshStory();return true}
+ if(type==="story"){lastStoryEnding=null;openDrawer("story");return true}
+ const q=Story.active(shop);
+ if(type==="storyaccept"&&["story","forestKeeper"].includes(drawer)&&(drawer!=="forestKeeper"||world.forestHostReady(storyOffer()))&&Story.accept(shop,v,TEST_MODE&&s.campaign.testUnlockAll)){lastStoryEnding=null;change("Sonderauftrag angenommen: "+Story.active(shop).title);return true}
+ if(type==="storyinspect"&&drawer===v&&world.inForest&&near(v)){const clue=q?.investigate[v];if(!clue||Story.state(shop).active.stage!=="gather")return false;if(!Story.inspect(shop,v,Number(extra))){storyWrong=v;renderDrawer(true);window.alchemistPlayEffect?.("click");return false}storyWrong=null;window.alchemistPlayEffect?.("garden");change("Spur verstanden · "+forestNodeName(v),v,"✧");return true}
+ if(type==="storyritual"&&drawer===v&&world.inForest&&near(v)){const step=Story.nextRitual(shop);if(!step||!Story.perform(shop,v))return false;window.alchemistPlayEffect?.("garden");change(step.label,v,"✧",true);return true}
+ if(type==="storyharvest"&&drawer===v&&world.inForest&&near(v)){const count=Forest.harvest(shop,s.materials,v);if(!count)return false;window.alchemistPlayEffect?.("garden");change("Waldvorrat: +"+count+" "+M[Forest.nodes[v].material].name,v,"+"+count);return true}
+ if(type==="storygather"&&drawer===v&&world.inForest&&near(v)){const count=Story.collect(shop,v);if(count){window.alchemistPlayEffect?.("garden");change(count+" × "+Story.nodes[v].name+" für "+q.recipe+" gesammelt",v,"+"+count+" "+Story.nodes[v].icon);return true}}
+ if(type==="storymode"&&drawer==="brew"&&near("brew")&&Story.choose(shop,v)){save();renderDrawer(true);return true}
+ if(type==="storybrew"&&drawer==="brew"&&near("brew")&&!shop.devices.brew&&productionAllowed("brew",1)&&q?.id===v){
+  if(!Story.begin(shop,s.materials,v)){save();renderDrawer(true);return false}
+  recordProduction("brew",1);const now=Date.now();shop.devices.brew={kind:"quest",id:-1,questId:q.id,start:now,end:now+q.duration,q:1,yield:0,reservedSpace:0,mode:q.mode};change(q.recipe+" wird gebraut","brew","⚗ Start");closeDrawer();return true
+ }
+ if(type==="storydeliver"&&drawer==="forestKeeper"&&world.inForest&&near("forestKeeper")&&world.forestHostReady(q)){
+  const result=Story.deliver(shop,v);if(!result)return false;
+  const w=result.reward;s.gold+=w.gold;amountLedger("income",w.gold);s.rp+=w.rp;s.xp+=w.xp;shop.rep+=w.rep;lastStoryEnding=result.id;change("Sonderauftrag erfüllt: "+result.title+" · "+rewardText(w),"forestKeeper","✓",true);world.syncForestArt();ForestScene.show(result);return true
+ }
+ return false
+}
+
+
+// ----- expedition-ui.js -----
+"use strict";
+function expeditionHTML(compact=false){
+ const q=Expedition.active(shop),x=Expedition.status(shop),a=Story.state(shop).active,archive=Story.state(shop).archive||{};
+ const names=Object.entries(Expedition.areas),visited=Story.state(shop).visited||["clearing"];
+ const map='<div class="expedition-map" aria-label="Waldkarte">'+names.map(([id,n])=>'<div class="expedition-map-node '+(world?.inForest&&world.forestArea===id?'here':visited.includes(id)?'visited':'')+'"><span class="expedition-dot">'+(visited.includes(id)?"◆":Expedition.allowed(shop,id)?"◇":"·")+'</span><span>'+ (Expedition.allowed(shop,id)?n.name:"Unerforscht")+'</span></div>').join("")+'</div>';
+ const history=Object.entries(archive).map(([id,e])=>'<details class="expedition-entry"><summary>'+Expedition.chapters[id].title+' · abgeschlossen</summary>'+Expedition.chapters[id].nodes.filter(n=>e.evidence.includes(n.id)).map(n=>'<p><b>'+n.name+'</b> · '+n.clue+'</p>').join("")+'</details>').join("");
+ if(!q||!x||x.legacy)return '<section class="story-card"><h3>Fundjournal</h3>'+map+'<p>'+(x?.legacy?"Dein bereits begonnener Auftrag bleibt unverändert.":"Neue Spuren erscheinen mit den nächsten Geschichten.")+'</p>'+history+uiButton("story","Waldchronik",false,"block secondary")+'</section>';
+ const stage=a.id,found=q.nodes.filter(n=>x.evidence.includes(n.id));
+ const data=stage==="lantern"?Expedition.symbols:null;
+ const state=stage==="lantern"?x.values.map((n,i)=>q.nodes[i].name+" "+data[n][0]).join(" · "):stage==="roots"?x.values.join(" + ")+" = "+x.values.reduce((n,v)=>n+v,0)+" Maße":x.path.map(n=>Expedition.tiles[n][0]).join(" → ");
+ const next=Expedition.primaryNode(shop),nextName=Expedition.nodes[next]?.name||Expedition.consoles[next]?.name;
+ return '<section class="story-card expedition-journal"><span class="eyebrow">'+Expedition.areas[q.area].name+'</span><h3>'+q.title+'</h3><p>'+ (x.solved?q.resolution+" Sichere jetzt die Zutaten auf der Lichtung.":q.goal)+'</p>'+map+'<div class="expedition-status"><strong>Fundsachen</strong><span>'+found.length+' / 3</span></div><div class="expedition-meter"><i style="width:'+100*found.length/3+'%"></i></div>'+q.nodes.map(n=>'<article class="expedition-entry"><strong>'+ (x.evidence.includes(n.id)?"✓ ":"◇ ")+n.name+'</strong><p>'+(x.evidence.includes(n.id)?n.clue:"Noch nicht untersucht.")+'</p></article>').join("")+'<p class="expedition-state">'+state+'</p>'+(!x.solved?storyPrimary("go:"+next,(world?.inForest&&world.forestArea===q.area?"Hilfe: hinführen":"Weiter: "+Expedition.areas[q.area].name)):storyPrimary("go:"+(a.stage==="gather"?Story.active(shop).gather.find(([id])=>Story.remaining(shop,id)>0)?.[0]||"brew":a.stage==="brewing"?"brew":Story.nextRitual(shop)?.node||"forestKeeper"),"Weiter zur Geschichte"))+(!compact?history+uiButton("story","Waldchronik",false,"block secondary"):"")+'</section>';
+}
+function expeditionNodeHTML(id){
+ const n=Expedition.nodes[id],consoleNode=Expedition.consoles[id],entry=n||consoleNode,q=Expedition.chapters[entry.chapter],x=Expedition.status(shop);
+ const headline='<section class="story-card expedition-station"><span class="eyebrow">'+Expedition.areas[q.area].name+'</span>';
+ const journal=uiButton("storyjournal","Fundjournal öffnen",false,"block secondary");
+ const archived=Story.state(shop).archive?.[entry.chapter];const clue=n&&(x?.evidence.includes(id)||archived?.evidence.includes(id))?'<p class="story-clue">'+n.clue+'</p>':"";
+ if(!Expedition.at(shop,id))return headline+'<p>'+ (n?n.desc:"Der alte Mechanismus ruht.")+'</p>'+clue+'<p>'+(Story.state(shop).done.includes(entry.chapter)||x?.solved&&!x.legacy&&Story.active(shop)?.id===entry.chapter?q.resolution:"Aktuell gibt es hier nichts zu verändern.")+'</p>'+(consoleNode&&x?.solved&&!x.legacy&&Story.active(shop)?.id===entry.chapter&&Story.state(shop).active.stage==="gather"?storyNextAction(Story.active(shop)):"")+journal+'</section>';
+ if(n){
+  const seen=x.evidence.includes(id);
+  let apparatus="";
+  if(n.chapter==="lantern"){const v=Expedition.symbols[x.values[n.index]];apparatus='<div class="expedition-dial"><span class="dial-glyph">'+v[0]+'</span><strong>'+v[1]+'</strong></div><div class="expedition-adjust">'+uiButton("storyadjust:"+id+":-1","↶ Drehen",false,"secondary")+uiButton("storyadjust:"+id+":1","Drehen ↷",false,"secondary")+'</div>'}
+  if(n.chapter==="roots"){const v=x.values[n.index];apparatus='<div class="expedition-basin"><div class="basin-water" style="height:'+v*25+'%"></div><strong>'+v+' / 4</strong></div><div class="expedition-adjust">'+uiButton("storyadjust:"+id+":-1","− Wasser",v===0,"secondary")+uiButton("storyadjust:"+id+":1","+ Wasser",v===4,"secondary")+'</div>'}
+  return headline+'<p>'+n.desc+'</p>'+ (seen?clue:storyPrimary("storyevidence:"+id,"Inschrift untersuchen"))+apparatus+journal+'</section>';
+ }
+ const seen=x.evidence.length===3;
+ let mechanism="";
+ if(entry.chapter==="lantern"){mechanism='<div class="expedition-summary">'+x.values.map((v,i)=>'<div><span>'+Expedition.symbols[v][0]+'</span><small>'+["Links","Mitte","Rechts"][i]+'</small></div>').join("")+'</div><p>Drehe die Zeichen direkt an den drei Steinen.</p>'}
+ if(entry.chapter==="roots"){const sum=x.values.reduce((n,v)=>n+v,0);mechanism='<div class="expedition-summary">'+x.values.map((v,i)=>'<div><span>'+v+'</span><small>'+["Links","Mitte","Rechts"][i]+'</small></div>').join("")+'</div><p>Aktuelle Wassermenge: <b>'+sum+' Maße</b>. Reguliere die Ventile an den Becken.</p>'}
+ if(entry.chapter==="heart"){const p=x.path;mechanism='<p>Verbinde benachbarte Siegel anhand der Fragmente.</p><div class="expedition-grid" aria-label="Siegel-Leitung">'+Expedition.tiles.map(([icon,name],i)=>{
+  const ix=p.indexOf(i),prev=p[ix-1],next=ix>=0?p[ix+1]:undefined,dirs=[prev,next].filter(v=>Number.isInteger(v)&&Expedition.adjacent(i,v)).map(v=>v===i-3?"north":v===i+3?"south":v===i-1?"west":"east"),can=!p.includes(i)&&Expedition.adjacent(p.at(-1),i)||i===p.at(-2);
+  return '<button type="button" class="expedition-tile '+(ix>=0?"linked ":"")+(i===p.at(-1)?"endpoint ":"")+dirs.join(" ")+'" data-ui="storytile:'+id+':'+i+'" aria-label="'+name+(ix>=0?", verbunden":"")+'" '+(!can?"disabled":"")+'><span>'+icon+'</span><small>'+name+'</small></button>'
+ }).join("")+'</div><div class="expedition-adjust">'+uiButton("storyundo:"+id,"↶ Zurück",p.length<2,"secondary")+uiButton("storyreset:"+id,"Neu beginnen",p.length<2,"secondary")+'</div>'}
+ const feedback=x.attempts?'<p class="story-feedback" role="status">'+(entry.chapter==="lantern"?"Das Tor bleibt still. Prüfe die Reihenfolge der Zeichen.":entry.chapter==="roots"?"Der Wasserlauf stockt. Vergleiche Mengen und Verteilung.":"Der Strom erlischt. Prüfe die Reihenfolge der Fragmente.")+' Kein Material verbraucht.</p>':"";
+ const hints=x.hints?'<div class="story-clue">'+q.hints.slice(0,x.hints).map(y=>'<p>'+y+'</p>').join("")+'</div>':"";
+ return headline+mechanism+'<p>'+x.evidence.length+' / 3 Inschriften gefunden'+(seen?" – bereit zur Prüfung.":" – erkunde zuerst die Umgebung.")+'</p>'+feedback+hints+(seen&&x.hints<2?uiButton("storyhint:"+id,"Einen Denkanstoß erhalten",false,"block secondary"):"")+(seen?storyPrimary("storysolve:"+id,entry.chapter==="lantern"?"Zeichen prüfen":entry.chapter==="roots"?"Wasser freigeben":"Strom freigeben"):uiButton("storysolve:"+id,"Erst alle Fragmente finden",true,"block"))+journal+'</section>';
+}
+const expeditionActions=new Set(["storyevidence","storyadjust","storytile","storyundo","storyreset","storyhint","storysolve"]);
+function processExpeditionAction(type,id,extra){
+ if(drawer!==id||!world?.inForest||!near(id)||!Expedition.at(shop,id))return false;
+ let success=false;
+ if(type==="storyevidence")success=Expedition.record(shop,id);
+ else if(type==="storyadjust")success=Expedition.adjust(shop,id,Number(extra));
+ else if(type==="storytile")success=Expedition.tile(shop,id,Number(extra));
+ else if(type==="storyundo"||type==="storyreset")success=Expedition.reset(shop,id,type==="storyundo");
+ else if(type==="storyhint")success=Expedition.hint(shop,id);
+ else if(type==="storysolve"){success=Expedition.solve(shop,id);if(!success){save();renderDrawer(true);window.alchemistPlayEffect?.("click");return false}}
+ if(!success)return false;
+ if(type==="storyevidence"){window.alchemistPlayEffect?.("garden");change("Inschrift im Fundjournal · "+Expedition.nodes[id].name,id,"✧")}
+ else if(type==="storysolve"){window.alchemistPlayEffect?.("garden");change("Mechanismus geöffnet · Die Auftragszutaten sind erreichbar",id,"✧",true)}
+ else{save();refreshStory();renderDrawer(true);window.alchemistPlayEffect?.("click")}
+ return true;
+}
+
+
+// ----- night-ui.js -----
+"use strict";
+const nightAll=()=>TEST_MODE&&s.campaign.testUnlockAll;
+const nightEnabled=()=>storyEnabled()&&(nightAll()||Night.started(shop)||Story.state(shop).done.includes("heart"));
+const nightSpeaker=(q,words)=>storyDialogue(q,words);
+const nightCost=o=>Object.entries(o.cost).map(([i,n])=>'<small class="'+((s.materials[i]||0)>=n?"":"night-missing")+'">'+M[i].icon+" "+M[i].name+" "+Math.min(n,s.materials[i]||0)+"/"+n+'</small>').join(" ");
+function nightGiftHTML(){const n=Night.giftLeft(shop),e=Night.ending(shop);if(!e?.gift)return "";return uiButton("nightgift",n?"Gabe des Waldes abholen · "+n+" Gold":"Gabe heute schon abgeholt",!n,"block secondary")}
+function nightGoButton(){const k=Night.nextStation(shop);return k?storyPrimary("go:"+k,"Zum Ort · "+Night.stations[k].name):""}
+function nightHTML(){
+ if(!nightEnabled())return "";
+ const x=Night.state(shop),q=Night.active(shop),offer=Night.offer(shop,nightAll()),end=Night.ending(shop);
+ const history=x.done.length?'<details class="night-history"><summary>Was du getan hast</summary>'+x.done.map((id,i)=>{const c=Night.chapters[i],o=c.decide.options.find(o=>o.id===x.choices[id]);return '<p><b>'+c.title+':</b> '+o.label+'</p>'}).join("")+'</details>':"";
+ let main="";
+ if(end)main='<h4>Ende: '+end.title+'</h4><p>'+end.text+'</p>'+nightGiftHTML();
+ else if(q){const a=x.active,keys=Object.keys(q.evidence);main='<h4>Kapitel '+(x.done.length+1)+' · '+q.title+'</h4><p>'+q.goal+'</p>'+nightCarried()+'<ul class="night-clues">'+keys.map(k=>'<li>'+(!a.found.includes(k)&&Night.stations[k].area==="mirror"&&!Night.mirrorOpen(shop)?"◇ ???":a.found.includes(k)?"✓ <b>"+Night.stations[k].name+":</b> "+q.evidence[k].text:"◇ "+Night.stations[k].name+" – noch nicht untersucht")+'</li>').join("")+'</ul>'+nightGoButton()+'<details><summary>Die Nachricht von '+q.person+'</summary><p>'+q.letter+'</p></details>'}
+ else if(offer)main='<h4>Kapitel '+(x.done.length+1)+' · '+offer.title+'</h4>'+nightSpeaker(offer,offer.letter)+'<p class="caption">Unheimliche Geschichte. Nimm dir Zeit und lies mit.</p>'+storyPrimary("nightaccept:"+offer.id,x.done.length?"Wieder in die Nacht":"Zu Mira in die Nacht");
+ else main='<p>Die Nächte sind ruhig. Die nächste Nachricht kommt frühestens an Tag '+Night.unlockDay(shop)+'.</p>';
+ return '<article class="story-card night-card"><span class="eyebrow">DIE LANGE NACHT</span>'+main+history+'</article>';
+}
+function nightCarried(){const c=Night.carried(shop);return c.length?'<p class="night-carried">Bei dir: '+c.join(", ")+'</p>':""}
+function nightNodeHTML(k){
+ const node=Night.stations[k],q=Night.active(shop),x=Night.state(shop),a=x.active;let body="";
+ if(q&&Night.needs(shop,k)&&Night.blocked(shop,k))body='<p>Eine Tür im nassen Fels. Dort, wo der Griff sein müsste, ist nur ein viereckiges Loch.</p><p class="story-clue">Du brauchst etwas, das hier hineinpasst.</p>'+nightGoButton();
+ else if(q&&Night.needs(shop,k))body='<p>'+({nightLamp:"Im Moos glimmt etwas.",nightHandle:"Etwas blitzt zwischen den Strichen.",nightDoor:"Das Loch im Fels hat genau die Form eines Türgriffs.",nightDiary:"Ein aufgeschlagenes Buch. Die Tinte ist noch feucht.",nightMarks:"Weiße Striche leuchten an der Mauer.",nightSteps:"Der Boden glänzt nass.",nightBox:"Irgendwo klimpert es, ganz leise.",nightCircle:"Ein Kreis aus Steinen. Jemand wartet."})[k]+'</p>'+storyPrimary("nightexamine:"+k,"Untersuchen");
+ else{
+  if(q&&a.found.includes(k))body+='<p class="story-clue">'+q.evidence[k].text+'</p>'+uiButton("nightreplay:"+k,"Gespräch noch einmal",false,"block secondary");
+  if(q&&k==="nightCircle"&&Night.needsCircle(shop)&&Night.allFound(shop)){
+   body+='<p><b>Lege die Nacht in ihre Reihenfolge.</b> Deine Funde verraten, was zuerst geschah.</p><ol class="night-order">'+[0,1,2,3,4].map(i=>'<li>'+(a.order[i]?Night.items[a.order[i]].icon+" "+Night.items[a.order[i]].name:"—")+'</li>').join("")+'</ol>'
+    +(a.order.length<5?'<div class="night-items">'+["chalk","mirror","bell","key","lamp"].map(i=>uiButton("nightplace:"+i,Night.items[i].icon+" "+Night.items[i].name,a.order.includes(i),"secondary")).join("")+'</div>':'<p class="story-feedback" role="status">Die Stimme lacht. '+a.correct+' von 5 liegen richtig.</p>')
+    +uiButton("nightclear","Kreis leeren",!a.order.length,"block secondary")
+    +'<details open><summary>Gesammelte Hinweise</summary>'+Object.values(q.evidence).map(v=>'<p>'+v.text+'</p>').join("")+'</details>';
+  }else if(q&&Night.ready(shop)&&q.decide.at===k){
+   body+='<p><b>'+q.decide.prompt+'</b></p>'+q.decide.options.map(o=>{const ok=Night.meets(shop,o),pay=Night.affordable(o,s.materials);return '<div class="night-choice"><strong>'+o.label+'</strong><p>'+o.info+'</p>'+(Object.keys(o.cost).length?'<p>'+nightCost(o)+'</p>':"")+uiButton("nightdecide:"+o.id,!ok?"Dafür fehlt euch Vertrauen oder der Schlüssel":!pay?"Zutaten fehlen":"So entscheiden",!ok||!pay,"block")+'</div>'}).join("")+'<p class="caption">Diese Entscheidung bleibt. Du kannst auch später wiederkommen.</p>';
+  }else if(q)body+=nightGoButton();
+  else{
+   body+='<p>'+(x.choices.dawn==="stay"?"Jemand summt. Es klingt genau wie Mira.":x.choices.dawn==="together"?"Die Steine sind warm. Hier liegt ein Päckchen ohne Absender.":x.done.length===3?"Der Kreis ist leer. Die Spuren trocknen nie.":"Zehn Steine. Bei Tag wirkt alles harmlos.")+'</p>'+nightGiftHTML();
+  }
+ }
+ return '<article class="story-card night-card"><span class="eyebrow">DIE LANGE NACHT</span><h3>'+node.icon+' '+node.name+'</h3>'+body+uiButton("story","Zur Waldchronik",false,"block secondary")+'</article>';
+}
+// Gesprächsszenen: Zeile für Zeile, mit Portrait, jederzeit überspringbar.
+const NightScene=(()=>{
+ let lines=[],i=0,title="",outro="",key="";
+ const el=id=>$(id);
+ function render(){
+  const ask=lines[i]?.ask,box=el("nightCinemaChoices");
+  if(box){box.hidden=!ask;box.innerHTML=ask?ask.map((o,n)=>'<button type="button" class="btn secondary" data-answer="'+n+'">'+o.say+'</button>').join(""):"";el("nightCinemaClose").hidden=!!ask}
+  const last=i>=lines.length,[who,text]=last?["",outro]:ask?["Du","…"]:lines[i];
+  el("nightCinemaTitle").textContent=title;el("nightCinemaName").textContent=who==="???"?"Die andere Stimme":who;el("nightCinemaText").textContent=text;
+  const img=el("nightCinemaFace");img.hidden=!["Mira","???"].includes(who);if(!img.hidden)img.src=Characters.src("Mira");
+  el("nightCinema").dataset.who=who==="???"?"other":who==="Du"?"you":who?"mira":"story";
+  el("nightCinemaClose").textContent=i>=lines.length-(outro?0:1)?"Schließen":"Weiter";
+ }
+ function close(){const d=el("nightCinema");if(d)d.hidden=true}
+ function choose(n){const o=lines[i]?.ask?.[n];if(!o)return;Night.answer_(shop,key+":"+i,o.trust);save();lines=[...lines.slice(0,i),["Du",o.say.replace(/[„“]/g,"")],...o.reply,...lines.slice(i+1)];render()}
+ function next(){if(lines[i]?.ask)return;i++;if(i>=lines.length+(outro?1:0))close();else render()}
+ function show(head,script,end="",id=head){if(!el("nightCinema"))return;title=head;key=id;lines=script.filter((l,n)=>!l.ask||!Night.state(shop).asked.includes(id+":"+n));outro=end;i=0;el("nightCinema").hidden=false;render();world?.keys.clear();el("nightCinemaClose")?.focus?.()}
+ $("nightCinemaClose")?.addEventListener("click",next);$("nightCinemaSkip")?.addEventListener("click",close);
+ $("nightCinemaChoices")?.addEventListener("click",e=>{const b=e.target.closest?.("[data-answer]");if(b){e.stopPropagation?.();choose(Number(b.dataset.answer))}});
+ document.addEventListener("keydown",e=>{if($("nightCinema")?.hidden!==false)return;if(e.key==="Escape"){e.preventDefault();close()}else if(e.key==="Enter"||e.key===" "){e.preventDefault();next()}e.stopPropagation?.()},true);
+ return {show,close,next,choose};
+})();
+function nightGoForest(){if(!world||world.inForest)return;if(!world.inCourtyard)world.enterCourtyard();world.inGarden=world.inVillage=world.inAnnex=false;world.enterForest()}
+function nightRefreshWorld(){if(world?.inForest){world.renderStations();refreshStory()}}
+function processNightAction(type,v){
+ if(!nightEnabled())return false;
+ const here=k=>drawer===k&&world.inForest&&near(k)&&Night.visible(shop,k);
+ if(type==="nightaccept"){
+  if(!["story","forestKeeper","forestJournal"].includes(drawer)||!Night.accept(shop,v,nightAll()))return false;
+  const q=Night.active(shop);closeDrawer();nightGoForest();nightRefreshWorld();change("Die lange Nacht · "+q.title);NightScene.show(q.title,q.scene);return true;
+ }
+ if(type==="nightexamine"){if(!here(v)||!Night.examine(shop,v))return false;window.alchemistPlayEffect?.("garden");nightRefreshWorld();change("Fund · "+Night.stations[v].name,v,"✧");NightScene.show(Night.stations[v].name,Night.active(shop).evidence[v].talk);return true}
+ if(type==="nightreplay"){const q=Night.active(shop);if(!q?.evidence[v])return false;NightScene.show(Night.stations[v].name,q.evidence[v].talk);return true}
+ if(type==="nightplace"||type==="nightclear"){
+  if(!here("nightCircle"))return false;const ok=type==="nightplace"?Night.place(shop,v):Night.clearCircle(shop);if(!ok)return false;
+  window.alchemistPlayEffect?.("click");save();nightRefreshWorld();if(Night.state(shop).active.solved)change("Die Nacht ist geordnet","nightCircle","◎",true);else renderDrawer(true);return true;
+ }
+ if(type==="nightdecide"){
+  const q=Night.active(shop);if(!q||!here(q.decide.at))return false;
+  const o=Night.decide(shop,s.materials,v);if(!o)return false;
+  if(o.gold){s.gold+=o.gold;amountLedger("income",o.gold)}
+  if(o.rep)shop.rep=Math.max(0,shop.rep+o.rep);
+  s.rp+=40;s.xp+=60;
+  const end=Night.ending(shop),parts=["+40 Forschung","+60 EP"];if(o.gold)parts.unshift("+"+o.gold+" Gold");if(o.rep)parts.push((o.rep>0?"+":"−")+Math.abs(o.rep)+" Ruf");
+  closeDrawer();nightRefreshWorld();change(q.title+" · "+parts.join(" · "),null,null,true);
+  NightScene.show(end?"Ende: "+end.title:q.title,o.scene,end?end.text:"");return true;
+ }
+ if(type==="nightgift"){const n=Night.takeGift(shop);if(!n)return false;s.gold+=n;amountLedger("income",n);change("Gabe des Waldes: +"+n+" Gold",null,null,true);renderDrawer(true);return true}
+ return false;
+}
+function nightAnnounce(){const q=Night.offer(shop,nightAll());if(!nightEnabled()||!q)return;const n=Night.state(shop).done.length+1;if(Night.state(shop).announced<n){Night.state(shop).announced=n;toast("Nachricht von Mira, mitten in der Nacht · Aufträge → Waldgeschichten");log("Die lange Nacht: neue Nachricht")}}
+
+
+// ----- talk.js -----
+"use strict";
+// Sprechblasen unten im Bild (mit Quasselstimme) und Dankesgeschenke der Kundschaft.
+const Talk=(()=>{
+ let timer=null,hide=null,full="",textEl=null,current=null;const greeted=new Set();
+ const pick=(list,n)=>list[Math.abs(n)%list.length];
+ const hash=t=>[...String(t)].reduce((a,c)=>(a*31+c.charCodeAt(0))>>>0,0);
+ const thanks=["Danke dir! Genau das habe ich gebraucht.","Wunderbar. Bis bald!","Du rettest mir den Abend.","Das riecht besser als beim alten Händler.","Stimmt so. Ich komme wieder.","Meine Nachbarn werden neidisch sein."];
+ function stop(){clearInterval(timer);timer=null;if(textEl)textEl.textContent=full}
+ function close(){stop();clearTimeout(hide);current=null;textEl=null;const box=$("talkBubble");if(box){box.hidden=true;box.innerHTML=""}}
+ function say(name,src,text,{actions=[],list=[],ms=7000}={}){
+  const box=$("talkBubble");if(!box)return false;stop();clearTimeout(hide);full=String(text);current={name,text:full,actions:actions.map(a=>a.id)};
+  box.innerHTML='<img src="'+src+'" alt=""><div class="talk-body"><b></b><p class="talk-text" aria-live="polite"></p>'+(list.length?'<ul>'+list.map(l=>'<li>'+l+'</li>').join("")+'</ul>':"")+'<div class="talk-actions">'+actions.map(a=>'<button type="button" class="btn'+(a.second?" secondary":"")+'" data-talk="'+a.id+'">'+a.label+'</button>').join("")+'</div></div><button type="button" class="talk-x" data-talk="close" aria-label="Sprechblase schließen">×</button>';
+  box.hidden=false;const title=box.querySelector?.("b");if(title)title.textContent=name;textEl=box.querySelector?.(".talk-text")||null;
+  if(textEl){const full2=window.alchTr?window.alchTr(full):full;if(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches)textEl.textContent=full2;else{let i=0;textEl.textContent="";timer=setInterval(()=>{i+=2;textEl.textContent=full2.slice(0,i);if(i%6===0&&/\p{L}/u.test(full2[i-1]||""))window.alchemistMumble?.(name,i/2);if(i>=full2.length)stop()},45)}}
+  if(!actions.length)hide=setTimeout(close,ms+full.length*30);
+  return true;
+ }
+ function greet(q){return say(q.name,portrait(q),customerRequest(q))}
+ // Sagt einmal Hallo, sobald jemand an der Theke angekommen ist.
+ function watch(){
+  const chip=$("giftChip");if(chip)chip.hidden=!shop.gifts?.pending||!!current||!!drawer||TRAINING_MODE;
+  if(!world||drawer||current||world.inCourtyard||world.childScene()||storyPause()||introActive()||TRAINING_MODE)return;
+  const q=shop.queue.find(x=>!greeted.has(x.uid)&&arrived(x.uid));if(!q)return;greeted.add(q.uid);greet(q);
+ }
+ return {say,close,stop,greet,watch,thank:q=>say(q.name,portrait(q),pick(thanks,hash(q.name+q.uid)+shop.served)),seen:uid=>greeted.add(uid),get current(){return current}};
+})();
+const Gifts=(()=>{
+ const EVERY=4;
+ const fresh=()=>({sales:0,count:0,day:0,pending:null});
+ const normalize=raw=>{const g=fresh();if(!raw||typeof raw!=="object")return g;for(const k of ["sales","count","day","lastRecipe"])g[k]=Math.max(0,Math.floor(Number(raw[k])||0));if(raw.visits&&typeof raw.visits==="object")g.visits={...raw.visits};const p=raw.pending;if(p&&typeof p==="object"&&typeof p.name==="string")g.pending={name:p.name.slice(0,60),src:String(p.src||""),trust:!!p.trust};return g};
+ const state=()=>shop.gifts||(shop.gifts=fresh());
+ // Höchstens ein Geschenk pro Spieltag, nur nach selbst bedienten Verkäufen.
+ function sale(q){const g=state();g.sales++;g.visits||={};g.visits[q.name]=(g.visits[q.name]||0)+1;if(g.pending||g.day===shop.day||g.sales<EVERY)return false;g.sales=0;g.day=shop.day;g.pending={name:q.name,src:portrait(q),trust:g.visits[q.name]>=2};return true}
+ function offer(){const g=state();if(!g.pending)return false;return Talk.say(g.pending.name,g.pending.src,"Warte kurz! Ich habe dir etwas mitgebracht. Als Dank.",{actions:[{id:"gift",label:"🎁 Geschenk annehmen"},{id:"close",label:"Später",second:true}]})}
+ function recipePool(){return ITEMS.map((r,id)=>id).filter(id=>isBase(id)&&!template(id)&&unlocked(ITEMS[id].a)&&unlocked(ITEMS[id].b))}
+ function accept(){
+  const g=state(),p=g.pending;if(!p)return null;g.pending=null;g.count++;const list=[];
+  const mats=M.map((m,i)=>i).filter(i=>unlocked(i)),i=mats[(g.count*3+shop.day)%mats.length],qty=Math.min(4+g.count%3,isPlant(i)?plantRoom(i):99);
+  if(qty>0){s.materials[i]=(s.materials[i]||0)+qty;list.push(M[i].icon+" "+qty+" × "+M[i].name)}
+  const gold=12+(g.count%4)*6;s.gold+=gold;amountLedger("income",gold);list.push("◈ "+gold+" Gold");
+  // Jedes dritte Geschenk (und das erste) enthält eine Rezeptrolle, solange es passende gibt.
+  const pool=recipePool();if((p.trust||g.count>=3)&&g.count-(g.lastRecipe??-9)>=2&&pool.length){g.lastRecipe=g.count;const id=pool[0];s.campaign.scrolls.push(id);shop.ownMixes=(shop.ownMixes||[]).filter(x=>x!==id);list.push("▤ Neues Rezept: "+ITEMS[id].name)}
+  Talk.say(p.name,p.src,"Im Geschenk war:",{list,actions:[{id:"close",label:"Danke!"}]});save();updateHUD();return list;
+ }
+ return {EVERY,fresh,normalize,sale,offer,accept};
+})();
+if(typeof document!=="undefined")document.addEventListener?.("click",e=>{const id=e.target.closest?.("[data-talk]")?.dataset.talk;if(id==="close")Talk.close();else if(id==="gift")Gifts.accept();else if(id?.startsWith("find-"))Find.act(id.slice(5));else if(id==="reopen"){$("giftChip").hidden=true;Gifts.offer()}else if(e.target.closest?.("#talkBubble"))Talk.stop()});
+
+
+// ----- find.js -----
+// Besucher bringt die dritte Zutat: privater Auftrag, dann Suche im Hof.
+const Find=(()=>{
+const NEED=3,HOME={x:1120,y:600},DOOR={x:768,y:978},YARD={x:920,y:470},SPOTS=[{x:640,y:610},{x:930,y:720},{x:600,y:830},{x:900,y:560}];
+const has=()=>s.campaign.seeds.includes(2),state=()=>shop.find||(shop.find={step:0,tried:[]});
+const src=()=>"assets/characters/bran.webp",face=()=>"assets/characters/kaze-face.webp";
+let ninja=null,announced=false,yardSaid=false;
+const ready=()=>!TRAINING_MODE&&!has()&&shop.served>=3;
+const spot=()=>{const g=state();if(!Number.isInteger(g.spot)||!SPOTS[g.spot])g.spot=(shop.day+shop.served)%SPOTS.length;return SPOTS[g.spot]};
+// Regen: bis der Stein gefunden ist, danach noch bis zum nächsten Tag.
+const rain=()=>{const g=shop.find;return !!g&&(g.step===2||g.step===3&&g.rainDay>=shop.day)};
+const PSST="Psst. Ich kenne einen Stein, der nie kalt wird.";
+const say=(text,opt)=>Talk.say("Kaze",face(),text,opt);
+function card(){const g=shop.find;if(!g||has()||g.step<1||g.step>2)return "";
+ return '<div class="jobbox"><h3>Kazes Auftrag</h3><p>'+(g.step===1?"Braue "+NEED+" Lebenslicht und gib sie Kaze im Laden. Im Rucksack: "+Math.min(bag(1),NEED)+" / "+NEED+".":"Suche im Hof die Stelle, die im Regen trocken bleibt.")+'</p></div>'}
+function offer(){const g=state();
+ if(g.step===0)return say(PSST+" Braue mir privat "+NEED+" Lebenslicht, dann verrate ich dir, wo er liegt.",{actions:[{id:"find-yes",label:"Auftrag annehmen"}]});
+ if(g.step===1)return say(bag(1)>=NEED?"Du hast die drei Lebenslichter dabei. Her damit!":"Ich brauche "+NEED+" Lebenslicht aus deinem Rucksack. Du hast "+bag(1)+".",{actions:bag(1)>=NEED?[{id:"find-give",label:"Übergeben"}]:[{id:"close",label:"Später",second:true}]});
+ return say(PSST+" Finde ihn! Er liegt im Hof. Wo der Regen den Boden nicht nass macht, da drückst du drauf.");}
+// Kaze läuft wirklich durch den Laden: herein durch die Tür, nach der Übergabe wieder hinaus.
+function actor(w,dt){const g=shop.find;if(!ready())return ninja=null;
+ const leaving=!!g&&g.step>=2;
+ if(!ninja){if(leaving)return null;ninja={...DOOR,dir:"north",moving:true,color:"#2b2f42",name:"Kaze",guest:true,path:[]}}
+ w.walkNpc(ninja,leaving?DOOR:HOME,dt);
+ if(leaving&&dist(ninja,DOOR)<9)return ninja=null;
+ return ninja;}
+function button(id,label,attr){let n=document.getElementById(id);if(!n){n=document.createElement("button");n.id=id;n.type="button";n.setAttribute("aria-label",label);n.dataset.talk=attr;document.getElementById("world")?.appendChild(n)}return n}
+function place(){world?.hideVillagers?.();const inShop=!!world&&!world.inCourtyard&&!world.childScene?.(),yard=!!world?.inCourtyard&&!world.childScene?.();
+ const g=state(),hit=button("kazeHit","Kaze ansprechen","find-open");
+ hit.hidden=!(inShop&&ninja&&g.step<2);if(!hit.hidden){hit.style.left=ninja.x+"px";hit.style.top=ninja.y+"px"}
+ const dry=button("drySpot","Trockene Stelle untersuchen","find-dig"),open=yard&&!has()&&g.step===2;
+ dry.hidden=!open||!!drawer;if(open){const p=spot();dry.style.left=p.x+"px";dry.style.top=p.y+"px"}
+ if(!yard)yardSaid=false;else if(open&&!yardSaid&&!drawer){yardSaid=true;offer()}
+ if(inShop&&ninja&&g.step===0&&!announced&&!drawer&&!Talk.current&&dist(ninja,HOME)<9){announced=true;offer()}}
+function dig(){const g=state(),p=spot();
+ if(dist(world.player,p)>120){world.moveTo(p);toast("Geh zur trockenen Stelle und drücke noch einmal.");return}
+ g.step=3;g.rainDay=shop.day;s.campaign.seeds.push(2);s.materials[2]=(s.materials[2]||0)+5;if(!s.campaign.scrolls.includes(2))s.campaign.scrolls.push(2);shop.ownMixes=(shop.ownMixes||[]).filter(x=>x!==2);
+ say("Du hast ihn gefunden! Hier sind fünf Glutsteine und das Rezept für "+ITEMS[2].name+". Es steht jetzt in deinem Rezeptbuch am Kessel.");place();}
+function act(id){if(id.startsWith("weed")){clean(Number(id.slice(4)));return}const g=state();if(has())return;if(id==="open"){offer();return}
+ if(id==="yes"&&g.step===0){g.step=1;say("Gut. Braue sie und behalte sie im Rucksack.")}
+ else if(id==="give"&&g.step===1&&bag(1)>=NEED){changeBag(1,-NEED);s.gold+=45;amountLedger("income",45);g.step=2;spot();say("Danke! Der Glutstein liegt im Hof. Geh hinaus und finde ihn.")}
+ else if(id==="dig"&&g.step===2)dig();
+ updateHUD();save();}
+ function clean(i){if(s.campaign.seeds.includes(5))return;const done=shop.weeds||(shop.weeds=[]);if(!done.includes(i))done.push(i);const need=gardenState().beds;
+  if(done.length>=need){s.campaign.seeds.push(5);s.materials[5]=(s.materials[5]||0)+3;Talk.say("Bran",src(),"Sieh an! Unter dem letzten Unkraut steckte eine Silberwurzel. Du hast 3 Stück, und ab jetzt kannst du sie anbauen.")}
+  else toast("Beet gesäubert ("+done.length+"/"+need+"). Irgendetwas glitzert noch in der Erde.");
+  updateHUD();save();renderDrawer();}
+ const weedHTML=i=>s.campaign.seeds.includes(5)?"":(shop.weeds||[]).includes(i)?"<p>Dieses Beet ist gesäubert.</p>":'<div class="jobbox"><p>Im Beet liegen alte Rückstände.</p><button type="button" class="btn block" data-talk="find-weed'+i+'">Beet säubern</button></div>';
+ function watch(){place();let c=document.getElementById("findChip");if(!c){c=document.createElement("button");c.id="findChip";c.type="button";c.className="btn gift-chip find-chip";c.dataset.talk="find-open";document.body.appendChild(c)}
+ const g=state(),show=ready()&&!drawer&&$("talkBubble")?.hidden!==false&&!world?.childScene?.()&&(g.step<2||!!world?.inCourtyard);
+ c.hidden=!show;if(show)c.textContent=g.step===0?"Kaze will dich sprechen":g.step===1?"Privatauftrag: "+Math.min(bag(1),NEED)+"/"+NEED+" Lebenslicht":"Finde die trockene Stelle";}
+return{card,offer,act,watch,state,has,weedHTML,actor,rain,spot};
+})();
+
+
+// ----- game.js -----
+"use strict";
+const KEY=TEST_MODE?TEST_KEY:PRACTICE_MODE?TUTORIAL_KEY:NORMAL_KEY,SPECIAL=[
+ {name:"Auroradestillat",icon:"✺",a:0,b:1,rep:5,price:58,desc:"Ein flüssiger Morgenstern."},
+ {name:"Glasblüte",icon:"✿",a:2,b:6,rep:8,price:73,desc:"Eine Blüte aus schimmerndem Phönixglas."},
+ {name:"Sonnenanker",icon:"☀",a:5,b:9,rep:12,price:80,desc:"Verdichtete, warme Sonnenenergie."},
+ {name:"Mondperlenfluid",icon:"☾",a:3,b:12,rep:16,price:110,desc:"Das Leuchten einer nebelverhangenen Nacht."},
+ {name:"Astralfaser",icon:"✵",a:7,b:8,rep:22,price:145,desc:"Silberne Fäden aus der Sternensphäre."},
+ {name:"Drachenquarz",icon:"♦",a:10,b:11,rep:30,price:175,desc:"Ein Kristall mit einer glühenden Seele."},
+ {name:"Traumharz",icon:"❧",a:4,b:13,rep:40,price:225,desc:"Eine seltene Erinnerung in Aether."},
+ {name:"Opus Magnum",icon:"♛",a:14,b:8,rep:55,price:330,desc:"Das legendäre Meisterelixier."}
+].map((r,i)=>({...r,id:15+i,idx:i}));
+const EXTRA_BASE=[
+ {a:5,b:0,name:"Silbertau",icon:"❧",mode:"Ruhe",price:30,desc:"Tau aus den silbernen Wurzeln des Mondwaldes."},
+ {a:5,b:1,name:"Lichtseide",icon:"✶",mode:"Fluss",price:85,desc:"Weiches Licht, zu Fäden gesponnen."},
+ {a:5,b:3,name:"Nebelrune",icon:"◈",mode:"Impuls",price:98,desc:"Ein Siegel, das in feinem Nebel schwebt."},
+ {a:6,b:0,name:"Traumblüte",icon:"✿",mode:"Ruhe",price:118,desc:"Blüten, die nur im Traum aufgehen."},
+ {a:6,b:2,name:"Nachtfeuer",icon:"♨",mode:"Impuls",price:132,desc:"Eine dunkelviolette Flamme ohne Hitze."},
+ {a:6,b:5,name:"Ewigmond",icon:"☾",mode:"Fluss",price:150,desc:"Das Licht eines immerwährenden Mondes."},
+ {a:7,b:1,name:"Sphärenstaub",icon:"✧",mode:"Impuls",price:195,desc:"Ein Funke aus dem oberen Firmament."},
+ {a:7,b:4,name:"Kosmoskern",icon:"✷",mode:"Ruhe",price:225,desc:"Ein Miniaturkosmos in einem Kristall."},
+ {a:7,b:6,name:"Sternenlotus",icon:"✺",mode:"Fluss",price:255,desc:"Ein Lotus, dessen Blätter den Nachthimmel tragen."}
+].map((r,i)=>({...r,id:23+i}));
+const EXTRA_SPECIAL=[
+ {a:23,b:24,name:"Silberphiole",icon:"◈",rep:30,price:310,desc:"Eine zerbrechliche Phiole aus purem Silberlicht."},
+ {a:25,b:7,name:"Mondspiegel",icon:"☾",rep:30,price:375,desc:"Er spiegelt den Mond auch unter Wolken."},
+ {a:26,b:27,name:"Nox Aeterna",icon:"✿",rep:40,price:490,desc:"Das dunkle Leuchten einer endlosen Nacht."},
+ {a:28,b:16,name:"Ewigblüte",icon:"✺",rep:40,price:610,desc:"Eine Blüte, die niemals ihre Form verliert."},
+ {a:29,b:30,name:"Himmelskrone",icon:"♛",rep:70,price:800,desc:"Ein Kranz von Sternen in einer goldenen Essenz."},
+ {a:31,b:26,name:"Traumkompass",icon:"✵",rep:70,price:970,desc:"Weist den Weg durch vergessene Träume."},
+ {a:32,b:34,name:"Stein der Ewigkeit",icon:"◆",rep:85,price:1450,desc:"Ein Stein mit der Erinnerung tausendjähriger Wälder."},
+ {a:36,b:38,name:"Prima Materia",icon:"✷",rep:100,price:2500,desc:"Das Geheimnis, aus dem alle Materie hervorgeht."}
+].map((r,i)=>({...r,id:32+i,idx:8+i}));
+SPECIAL.push(...EXTRA_SPECIAL);
+const BASE=[...recipes,...EXTRA_BASE,...Forest.recipes],ITEMS=[...BASE,...SPECIAL].sort((a,b)=>a.id-b.id),BASE_BY_ID=Object.fromEntries(BASE.map(r=>[r.id,r]));
+// Recipes are in dependency order; every ingredient of a master recipe already has a price.
+for(const r of SPECIAL){const nested=[r.a,r.b].some(id=>!BASE_BY_ID[id]);r.price=Math.round((ITEMS[r.a].price+ITEMS[r.b].price)*(nested?1.5:2))}
+const isBase=id=>!!BASE_BY_ID[id],baseRecipe=id=>BASE_BY_ID[id],specialIndex=id=>id<23?id-15:id-32+8;
+const DAY_LENGTH=240000;
+
+const STORE_UP=[
+ {id:"window",name:"Vergoldetes Schaufenster",icon:"✧",rep:3,price:300,rp:0,desc:"Etwas kürzere Zeit zwischen Kundenbesuchen."},
+ {id:"batch",name:"Doppelkessel",icon:"⚗",rep:6,price:540,rp:20,desc:"Braue bis zu fünf Chargen auf einmal."},
+ {id:"supplier",name:"Liefervertrag",icon:"❧",rep:4,price:360,rp:12,desc:"20 % Rabatt beim Dorfmarkt und 30 zusätzliche Einheiten je Rohstoff pro Tag."},
+ {id:"refinery",name:"Veredelungswerkstatt",icon:"✦",rep:5,price:700,rp:25,desc:"Schaltet die Veredelungswerkstatt mit dem ersten Meisterrezept Auroradestillat frei."},
+ {id:"storage",name:"Großes Warenlager",icon:"▧",rep:15,price:1400,rp:45,desc:"180 statt 60 Plätze in der Auslage und bis zu acht Chargen.",req:"batch"},
+ {id:"restocker",name:"Regalgehilfe",icon:"▧",rep:8,price:680,rp:25,desc:"Räumt alle 3 Sekunden die aktuelle Bestellware aus deinem Rucksack automatisch ein."},
+ {id:"bottler",name:"Abfüllapparatur",icon:"⚗",rep:18,price:1250,rp:40,desc:"Fertige Elixiere landen automatisch im Rucksack, auch wenn du gerade im Laden arbeitest."},
+ {id:"clerk",name:"Ladenhelfer",icon:"♟",rep:22,price:1500,rp:50,desc:"Dein angestellter Helfer steht hinter der Theke und bedient wartende Kunden automatisch aus der Auslage."},
+ {id:"apparatus",name:"Meisterapparatur",icon:"♜",rep:40,price:4200,rp:90,desc:"Bis zu zehn Chargen und +1 Elixier pro Charge.",req:"storage"},
+ {id:"ambassador",name:"Königliche Konzession",icon:"♛",rep:65,price:6000,rp:130,desc:"+25 % Kundenerlös (gemeinsame Bonusgrenze +100 %). Ruhiges Arbeitstempo bleibt erhalten.",req:"refinery"},
+ {id:"greenhouse",name:"Silbernes Gewächshaus",icon:"❧",rep:45,price:4000,rp:100,desc:"Je Stufe schnelleres Pflanzenwachstum und +5 Zutaten pro Ernte.",max:3,step:1.35,evening:true},
+ {id:"warehouse",name:"Gildenlager",icon:"▧",rep:75,price:5500,rp:120,desc:"Je Stufe +180 Plätze in der Auslage und +2 mögliche Kesselchargen.",req:"storage",max:3,step:1.35,evening:true},
+ {id:"refinebatch",name:"Kaskaden-Destille",icon:"⚗",rep:90,price:7800,rp:150,desc:"Je Stufe +2 parallele Veredelungschargen.",req:"refinery",max:4,step:1.35,evening:true},
+ {id:"crystal",name:"Kristallherd",icon:"✧",rep:115,price:10000,rp:190,desc:"Je Stufe 12 % kürzere Verarbeitung in beiden Geräten.",req:"apparatus",max:5,step:1.3,evening:true},
+ {id:"merchant",name:"Handelskontor",icon:"◈",rep:135,price:12500,rp:240,desc:"Je Stufe +12 % Verkaufserlös bei Kunden und Großhandel (gemeinsame Bonusgrenze +100 %).",req:"ambassador",max:5,step:1.3,evening:true},
+ {id:"masterstaff",name:"Gildenmeister als Helfer",icon:"♟",rep:150,price:14500,rp:270,desc:"Je Stufe schnellerer automatischer Verkauf und Einräumen.",req:"clerk",max:3,step:1.3,evening:true},
+ {id:"sanctuary",name:"Sphärenlabor",icon:"♜",rep:175,price:22000,rp:325,desc:"Je Stufe +1 Elixier pro Kesselcharge.",req:"crystal",max:4,step:1.3,evening:true},
+ {id:"academy",name:"Akademie der Alchemie",icon:"♛",rep:210,price:30000,rp:400,desc:"Je Stufe +25 % Forschungspunkte für erfolgreiche Produktion.",req:"sanctuary",max:3,step:1.3,evening:true}
+];
+const freshShop=()=>({version:2,supplyVersion:1,resourceVersion:2,enterprise:{...Enterprise.fresh(),traffic:NEW_TRAFFIC},village:Village.fresh(),story:Story.fresh(),forest:Forest.fresh(),night:Night.fresh(),gifts:Gifts.fresh(),rep:0,served:0,missed:0,milestones:[],revenue:0,stock:Array(ITEMS.length).fill(0),special:Array(SPECIAL.length).fill(0),discovered:[],up:{},devices:{brew:null,refine:null},queue:[],customerIndex:0,position:{...PLAYER_START},activeMs:0,day:1,daySales:0,dayRevenue:0,dayTarget:2,dayGoal:{kind:"customers"},dayProductSales:Array(ITEMS.length).fill(0),patienceVersion:2,dayRewarded:false,dayElapsed:0,evening:false,dayHistory:[],crates:{},lastRestock:0,lastAutoBrew:Date.now(),lastClerk:0,spawnTimer:0,first:true,resonanceVerified:[],resonanceHints:{},byproducts:{slag:0,odd:0},failedExperiments:0,failedMixes:{},dailyLimits:null,unpaidStaff:[],unpaidNext:[],wageStatement:[],ledger:{},dayLost:0});
+const initial=()=>({version:1,gold:100,rp:0,xp:0,materials:[5,5,0,0,0,0,0,0,0,0,0],potions:Array(ITEMS.length).fill(0),known:[],up:{},selection:[],mode:"Fluss",job:null,last:null,lastGather:0,lastAuto:Date.now(),lastAt:Date.now(),logs:[],contracts:0,autoRecipe:null,autoLimits:{},lastBrew:null,brewBatch:1,experiments:0,sold:0,shop:freshShop(),campaign:Campaign.initial({}),tutorial:TRAINING_MODE?{step:0}:null,onboarding:TRAINING_MODE?null:newOnboarding()});
+function padded(arr,len){return Array.from({length:len},(_,i)=>Math.max(0,Number(arr?.[i])||0))}
+function snapshot(state){return {legacy:!state.campaign,xp:state.xp,rep:state.shop?.rep||0,day:state.shop?.day||1,known:state.known||[],discovered:state.shop?.discovered||[],materials:state.materials||[],served:state.shop?.served||0,contracts:state.contracts||0}}
+function normalizeFailedMixes(raw){const result={};for(const [key,value] of Object.entries(raw&&typeof raw==="object"?raw:{})){const match=/^(\d+):(\d+):(Ruhe|Fluss|Impuls)$/.exec(key);if(!match||!M[Number(match[1])]||!M[Number(match[2])]||Number(match[1])>Number(match[2]))continue;const slag=Math.max(0,Math.floor(Number(value?.slag)||0)),odd=Math.max(0,Math.floor(Number(value?.odd)||0)),hint=Math.max(0,Math.floor(Number(value?.hint)||0));if(slag||odd||hint)result[key]={slag,odd,hint}}return result}
+function failureKey(mix,mode){return Array.isArray(mix)&&mix.length===2&&mix.every(i=>Number.isInteger(i)&&M[i])?[...mix].sort((a,b)=>a-b).join(":")+":"+mode:null}
+function patienceFor(day,profile){return day<=2?120000:({regular:75000,urgent:45000,stockup:90000,gift:80000,patient:120000}[profile]||75000)}
+let loadedSaveRaw=null;
+function load(){try{const raw=loadedSaveRaw=localStorage.getItem(KEY),d=raw&&JSON.parse(raw);if(d?.version===1&&Array.isArray(d.materials)&&d.materials.length>=5&&Array.isArray(d.potions)&&d.potions.length>=15){let base={...initial(),...d};base.shop={...freshShop(),...(d.shop||{})};base.shop.devices={brew:null,refine:null,...base.shop.devices};base.shop.story=Story.normalize(d.shop?.story);base.shop.forest=Forest.normalize(d.shop?.forest);base.shop.night=Night.normalize(d.shop?.night);base.shop.gifts=Gifts.normalize(d.shop?.gifts);base.shop.weeds=(d.shop?.weeds||[]).map(Number);base.shop.ownMixes=(d.shop?.ownMixes||[]).map(Number);base.shop.reserveDone=!!d.shop?.reserveDone;base.shop.find=d.shop?.find?{step:Number(d.shop.find.step)||0,tried:(d.shop.find.tried||[]).map(Number)}:null;const questJob=base.shop.devices.brew;if(questJob?.kind==="quest"&&(base.shop.story.active?.stage!=="brewing"||base.shop.story.active.id!==questJob.questId))base.shop.devices.brew=null;if(base.shop.story.active?.stage==="brewing"&&base.shop.devices.brew?.kind!=="quest")base.shop.story.active.stage="gather";base.shop.enterprise=Enterprise.normalize(d.shop?.enterprise,base.shop.up);base.shop.village=Village.normalize(d.shop?.village,base.shop.up);
+ if(!TRAINING_MODE&&d.shop?.enterprise?.version!==2){if(!base.shop.dayRewarded&&!base.shop.evening)base.shop.dayTarget=Math.min(base.shop.dayTarget||2,targetForDay(base.shop.rep));base.shop.spawnTimer=Math.max(15000,base.shop.spawnTimer||0);base.shop.queue=base.shop.queue.map(q=>({...q,patience:Math.max(q.patience||0,300000)}));}base.materials=padded(d.materials,M.length);base.potions=padded(d.potions,ITEMS.length);base.shop.stock=padded(d.shop?.stock,ITEMS.length);base.shop.special=padded(d.shop?.special,SPECIAL.length);if(!TRAINING_MODE&&d.shop?.resourceVersion!==2){let converted=0;for(let i=0;i<base.shop.enterprise.garden.plots.length;i++){const p=base.shop.enterprise.garden.plots[i];if(p&&!isPlant(p.material)){const q=Enterprise.cropYield(p.material,base.shop.up.greenhouse||0,p.watered);base.materials[p.material]+=q;converted+=q;base.shop.enterprise.garden.plots[i]=null}}base.shop.resourceVersion=2;if(converted)base.logs.unshift({text:"Gartenumstellung: "+converted+" Mineralien aus alten Beeten geerntet und sicher in den Rucksack gelegt.",time:Date.now()});}base.shop.dayElapsed=d.shop?.dayElapsed??((d.shop?.activeMs||0)%210000);base.campaign=Campaign.normalize(d.campaign,{...snapshot(d),legacy:!d.campaign&&!TRAINING_MODE,testMode:TEST_MODE});if(TEST_MODE&&base.campaign.testUnlockAll&&d.materials.length<11){for(const i of [8,9,10])base.materials[i]=Math.max(8,base.materials[i]||0);base.known=[...new Set([...(base.known||[]),...Forest.recipes.map(r=>r.id)])]}if(!TRAINING_MODE&&d.shop&&!d.shop.supplyVersion){for(let i=0;i<5;i++)if(base.xp>=M[i].xp)base.materials[i]+=12;base.logs.unshift({text:"Neue Versorgung: 12 zusätzliche Rohstoffe je freigeschaltetem Material zum Update.",time:Date.now()});base.shop.supplyVersion=1}if(!d.shop?.dayTarget)base.shop.dayTarget=targetForDay(base.shop.rep);if(!d.campaign&&!TRAINING_MODE)base.logs.unshift({text:"Neue Reise: Besuche den Hof. Dein Labor, Ruf und alle bisherigen Entdeckungen bleiben erhalten.",time:Date.now()});if(!TRAINING_MODE){base.onboarding=normalizeOnboarding(d);if(PRACTICE_MODE&&!d.onboarding&&d.tutorial)base.onboarding.step=Math.max(0,Math.min(INTRO_COUNT,Math.floor(Number(d.tutorial.step)||0)));if(base.shop.enterprise.garden.built&&!base.campaign.seeds.includes(5))base.campaign.seeds.push(5);if(base.shop.up.refinery&&!base.campaign.scrolls.includes(15))base.campaign.scrolls.push(15)}base.shop.resonanceVerified=Array.isArray(d.shop?.resonanceVerified)?[...new Set(d.shop.resonanceVerified.filter(isBase))]:[];if(d.last?.perfect&&isBase(d.last.id)&&!base.shop.resonanceVerified.includes(d.last.id))base.shop.resonanceVerified.push(d.last.id);base.shop.resonanceHints=d.shop?.resonanceHints&&typeof d.shop.resonanceHints==="object"?d.shop.resonanceHints:{};base.shop.byproducts={slag:Math.max(0,Math.floor(Number(d.shop?.byproducts?.slag)||0)),odd:Math.max(0,Math.floor(Number(d.shop?.byproducts?.odd)||0))};base.shop.failedExperiments=Math.max(0,Math.floor(Number(d.shop?.failedExperiments)||0));base.shop.failedMixes=normalizeFailedMixes(d.shop?.failedMixes);base.shop.dayProductSales=padded(d.shop?.dayProductSales,ITEMS.length);if(!d.shop?.dayGoal||!["customers","product","revenue","perfect"].includes(d.shop.dayGoal.kind)||(d.shop.dayGoal.kind==="product"&&!ITEMS[d.shop.dayGoal.item]))base.shop.dayGoal={kind:"customers"};if(!d.shop?.patienceVersion)base.shop.queue=base.shop.queue.map(q=>({...q,patience:Math.max(1,Math.min(Number(q.patience)||patienceFor(base.shop.day,q.profile),patienceFor(base.shop.day,q.profile)))}));if((d.shop?.patienceVersion||0)<2)base.shop.queue=base.shop.queue.map(q=>q.qty>=5?({...q,patience:Math.max(Number(q.patience)||0,180000)}):q);base.shop.patienceVersion=2;base.gold=Math.max(0,Number(base.gold)||0);
+ let memory=d.lastBrew,oldJob=base.shop.devices.brew,oldRecipe=oldJob&&baseRecipe(oldJob.id);
+ if(!memory&&oldRecipe&&["Ruhe","Fluss","Impuls"].includes(oldJob.mode))memory={mix:[oldRecipe.a,oldRecipe.b],mode:oldJob.mode,batch:oldJob.q};
+ base.lastBrew=memory&&Array.isArray(memory.mix)&&memory.mix.length===2&&memory.mix.every(i=>Number.isInteger(i)&&M[i])&&["Ruhe","Fluss","Impuls"].includes(memory.mode)?{mix:memory.mix.slice(),mode:memory.mode,batch:Math.max(1,Math.min(50,Math.floor(Number(memory.batch)||1)))}:null;
+ base.brewBatch=Math.max(1,Math.min(50,Math.floor(Number(d.brewBatch)||base.lastBrew?.batch||1)));
+ if(!d.lastBrew&&base.lastBrew&&!base.selection?.length){base.selection=base.lastBrew.mix.slice();base.mode=base.lastBrew.mode}
+base.autoLimits=base.autoLimits&&typeof base.autoLimits==="object"?base.autoLimits:{};base.shop.unpaidStaff=Array.isArray(base.shop.unpaidStaff)?base.shop.unpaidStaff:[];base.shop.unpaidNext=Array.isArray(base.shop.unpaidNext)?base.shop.unpaidNext:[];base.shop.wageStatement=Array.isArray(base.shop.wageStatement)?base.shop.wageStatement:[];base.shop.ledger=base.shop.ledger&&typeof base.shop.ledger==="object"?base.shop.ledger:{};return base}}catch(e){console.warn("Spielstand konnte nicht gelesen werden",e)}return initial()}
+
+let s=load(),shop=s.shop,drawer=null,world=null,storageOK=true,toastTimer,selectedBatch=s.brewBatch||1,stockQty=5,lastWall=Date.now(),lastHUD=0,lastSave=0,needsDrawer=false,previousArrivals="",selectedUid=null,selectedRefineBatch=1,focusedRefine=null,drawerHTMLCache=null,drawerKey=null,backgroundTick=false,drawerDirty=false,drawerInteractionUntil=0,recipeExpanded=false,recipeQuery="",recipeListKey=null;
+const modes=["Ruhe","Fluss","Impuls"],ranks=[[0,"Lehrling"],[35,"Adept"],[75,"Geselle"],[125,"Forscher"],[200,"Magister"],[350,"Meister"],[600,"Großalchemist"],[1000,"Hochmeister"],[1800,"Runengelehrter"],[3000,"Erzalchemist"],[5000,"Sphärenmeister"],[8000,"Großmagister"],[13000,"Hüter der Materie"]],shopRanks=[[0,"Kleiner Laden"],[5,"Bekannte Apotheke"],[12,"Beliebtes Atelier"],[25,"Gildenhaus"],[50,"Meisterapotheke"],[90,"Königlicher Alchemist"],[150,"Legendäre Manufaktur"],[200,"Sphärenkontor"],[260,"Akademie"],[350,"Großgilde"],[500,"Hof der Meister"]];
+// Derived ranks are initialized from the saved progress, so a reload does not replay old ranks.
+const rankName=(table,score,served=shop.served)=>table.filter((r,i)=>score>=r[0]&&(table!==ranks||served>=(i===0?0:i===1?1:5))).at(-1)[1];
+let announcedRank=rankName(ranks,s.xp),announcedShopRank=rankName(shopRanks,shop.rep);
+const celebrate=(type,title,detail)=>{if(!TRAINING_MODE)Celebration.enqueue(type,title,detail)};
+function checkRankCelebrations(){if(TRAINING_MODE)return;let a=rankName(ranks,s.xp),b=rankName(shopRanks,shop.rep);if(a!==announcedRank){const up=ranks.findIndex(r=>r[1]===a)>ranks.findIndex(r=>r[1]===announcedRank);announcedRank=a;if(up)celebrate("rank",a,n(s.xp)+" EP");}if(b!==announcedShopRank){const up=shopRanks.findIndex(r=>r[1]===b)>shopRanks.findIndex(r=>r[1]===announcedShopRank);announcedShopRank=b;if(up)celebrate("rank",b,n(shop.rep)+" Ladenruf");}}
+const n=x=>Math.floor(Number(x)||0).toLocaleString("de-DE");
+const level=id=>s.up[id]||0,sl=id=>shop.up[id]||0,unlocked=i=>!!M[i]&&(TRAINING_MODE?i<5&&s.xp>=M[i].xp:Forest.isMaterial(i)?(Forest.available(shop,Forest.nodeFor(i))||TEST_MODE&&s.campaign.testUnlockAll):Campaign.unlockedMaterial(s.campaign,i));
+const total=a=>a.reduce((x,y)=>x+y,0),stockCap=()=>(sl("storage")?180:60)+180*sl("warehouse");
+const bag=id=>Number(isBase(id)?s.potions[id]:shop.special[specialIndex(id)])||0,changeBag=(id,v)=>{if(isBase(id))s.potions[id]=bag(id)+v;else if(ITEMS[id])shop.special[specialIndex(id)]=bag(id)+v}
+const avail=id=>(shop.stock[id]||0)+bag(id);
+const template=id=>revealed(id)&&(id===1||!(shop.ownMixes||[]).includes(id)||Forest.recipeUnlocked(shop,id)||Campaign.events.some(e=>s.campaign.claimed.includes(e.id)&&e.recipes.includes(id)));;
+const BAG_CAP=60,bagCount=()=>ITEMS.reduce((sum,r)=>sum+bag(r.id),0);
+const pendingSpace=(except=null)=>Object.entries(shop.devices).reduce((sum,[key,d])=>sum+(d&&key!==except?Math.max(0,Number(d.reservedSpace??(d.kind==="experiment"?0:d.yield))||0):0),0);
+const bagRoom=(except=null)=>Math.max(0,BAG_CAP-bagCount()-pendingSpace(except));
+const bagFits=(q,except=null,freed=0)=>bagCount()+pendingSpace(except)+q-freed<=BAG_CAP;
+const brewSpace=(q,r=currentRecipe(),mode=s.mode)=>q*(knownMix(r)&&resonanceKnown(r.id)?yieldFor(r,mode):yieldFor({mode},mode));
+const refineSpace=q=>q*(sl("apparatus")?2:1);
+const capacityText=()=>n(bagCount())+"/"+BAG_CAP+" Elixiere · "+n(bagRoom())+" Plätze frei"+(pendingSpace()?" (inkl. reservierter Kesselplätze)":"");
+const capacityNote=(need,freed=0)=>!bagFits(need,null,freed)?'<p class="caption experiment-risk">Rucksack zu voll: '+n(Math.max(0,bagCount()+pendingSpace()+need-freed-BAG_CAP))+' Plätze freimachen oder weniger Chargen wählen. '+capacityText()+'.</p>':'<p class="caption">'+capacityText()+'.</p>';
+const guidedPractice=()=>TRAINING_MODE&&tutorialStage()<LESSONS.length;
+const maxBatch=()=>guidedPractice()?1:(sl("apparatus")?10:sl("storage")?8:sl("batch")?5:3)+2*sl("warehouse");
+const batchChoices=()=>[...new Set([1,2,3,5,8,10,maxBatch(),Math.min(selectedBatch,maxBatch())].filter(q=>q<=maxBatch()))].sort((a,b)=>a-b);
+const count=(a,i)=>a.filter(x=>x===i).length;
+const currentRecipe=()=>s.selection.length===2?BASE.find(r=>Math.min(r.a,r.b)===Math.min(...s.selection)&&Math.max(r.a,r.b)===Math.max(...s.selection)):null;
+const autoLimit=id=>Math.max(1,Math.min(999,Math.floor(Number(s.autoLimits[id])||20)));
+const autoInventory=id=>bag(id)+(shop.stock[id]||0)+(villageState().bins[id]||0)+Object.values(shop.crates).reduce((sum,c)=>sum+(c[id]||0),0);
+function autoProduce(r,stopped=false){if(!r||!canCraft(r)||!productionAllowed("brew",1,stopped))return false;let qty=yieldFor(r,r.mode);if(autoInventory(r.id)+qty>autoLimit(r.id)||!bagFits(qty))return false;recordProduction("brew",1,stopped);consume(r,1);changeBag(r.id,qty);return true}
+const currentMix=()=>s.selection.length===2&&s.selection.every(i=>Number.isInteger(i)&&M[i])?{a:s.selection[0],b:s.selection[1]}:null;
+const safePractice=()=>guidedPractice()||introActive();
+const BYPRODUCTS=Object.freeze({slag:{name:"Schlacke",icon:"◆",description:"2 Stück zu 1 Glutstein wiederverwerten."},odd:{name:"Seltsamer Trank",icon:"✺",description:"1 Trank untersuchen und 3 Forschung erhalten."}});
+function planExperiment(r,mode,roll=Math.random()){
+ // Correct resonance is required for a first discovery. Familiar formulas
+ // remain safe (imperfect output), but wrong resonance cannot earn research/XP.
+ if(r&&mode===r.mode)return "success";
+ if(r&&revealed(r.id))return "success";
+ if(guidedPractice())return null;
+ if(r)return "hint";
+ return roll<.60?"slag":"odd";
+}
+function failureResultText(record){return Object.keys(BYPRODUCTS).filter(k=>record[k]>0).map(k=>BYPRODUCTS[k].name+" ×"+record[k]).concat(record.hint?["Falsche Resonanz ×"+record.hint]:[]).join(" · ")}
+function previousMixHTML(){if(TRAINING_MODE||s.selection.length!==2)return "";const prefix=[...s.selection].sort((a,b)=>a-b).join(":")+":",matches=Object.entries(shop.failedMixes).filter(([k])=>k.startsWith(prefix));return matches.length?'<p class="caption failed-mix">'+matches.map(([k,v])=>'<b>Schon versucht: '+failureResultText(v)+'</b> · '+k.split(":")[2]).join("<br>")+'</p>':""}
+function failedCodexHTML(){const entries=Object.entries(shop.failedMixes);if(TRAINING_MODE)return "";return '<h3>Fehlversuche</h3>'+(entries.length?entries.map(([key,v])=>{const [a,b,mode]=key.split(":");return row("⚗",M[a].name+" + "+M[b].name,mode+" · "+failureResultText(v)+ (v.slag?" · "+BYPRODUCTS.slag.description:"")+(v.odd?" · "+BYPRODUCTS.odd.description:"")+(v.hint?" · Versuche eine andere Resonanz.":""))}).join(""):'<p class="caption">Noch keine aufgezeichneten Fehlversuche.</p>')}
+function missingIngredients(mix,q=1){if(!mix)return [];return [...new Set([mix.a,mix.b])].filter(unlocked).map(id=>({id,qty:Math.max(0,q*((mix.a===id?1:0)+(mix.b===id?1:0))-(s.materials[id]||0))})).filter(x=>x.qty>0)}
+const shortageDestination=list=>list.some(x=>!Forest.isMaterial(x.id))?"market":Forest.nodeFor(list[0]?.id)||"market";
+const shortageLabel=list=>shortageDestination(list)==="market"?"Zum Markt":"Zum Wald";
+const shortageText=list=>list.length===1?(list[0].qty===1?"Es fehlt ":"Es fehlen ")+list[0].qty+" "+M[list[0].id].name:"Es fehlen "+list.map(x=>x.qty+" "+M[x.id].name).join(", ");
+function supplyShortage(){return shop.devices.brew?[]:missingIngredients(currentMix(),clamp(selectedBatch,1,maxBatch()))}
+function brewBlockReason(q=clamp(selectedBatch,1,maxBatch())){
+ const mix=currentMix();if(!mix)return "Wähle zwei Zutaten";if(!unlocked(mix.a)||!unlocked(mix.b))return "Zutat noch gesperrt";
+ const missing=missingIngredients(mix,q);if(missing.length)return shortageText(missing);
+ if(guidedPractice()&&(tutorialStage()!==1||currentRecipe()?.id!==1||s.mode!=="Fluss"))return "Tutorial: Mondmoos + Sternensalz · Fluss";
+ if(!productionAllowed("brew",q))return "Heutiges Chargenlimit erreicht";if(!bagFits(brewSpace(q)))return "Rucksack zu voll";
+ return "";
+}
+function canStartMix(q=1){const mix=currentMix();return !!mix&&canCraft(mix,q)}
+const knownMix=r=>!!r&&template(r.id);
+function brewJobLabel(d){if(!d)return "";if(d.kind==="quest")return Story.byId(d.questId)?.recipe||"Sonderelixier";if(d.kind==="experiment"||d.kind==="base"&&!knownMix(baseRecipe(d.id)))return "Unbekanntes Gebräu";return ITEMS[d.id]?.name||"Gebräu"}
+function useByproduct(kind){
+ if(TRAINING_MODE||drawer!=="bag"||!Object.hasOwn(BYPRODUCTS,kind))return false;
+ if(kind==="slag"){if(shop.byproducts.slag<2)return false;shop.byproducts.slag-=2;s.materials[2]++;change("Schlacke verwertet: +1 Glutstein",null,null,true)}
+ else{if(shop.byproducts.odd<1)return false;shop.byproducts.odd--;s.rp+=3;change("Seltsamen Trank untersucht: +3 Forschung",null,null,true)}
+ return true;
+}
+const canCraft=(r,q=1)=>!!r&&unlocked(r.a)&&unlocked(r.b)&&s.materials[r.a]>=q*(r.a===r.b?2:1)&&s.materials[r.b]>=q;
+const dayPlan=()=>guidedPractice()?null:Campaign.activePlan(s.campaign,shop.day);
+const duration=()=>Math.round(4200*Math.pow(.75,level("crucible"))*Math.pow(.88,sl("crystal")));
+const tradeBonus=()=>.2*level("trade")+.12*sl("merchant");
+const cappedBonus=bonus=>Math.max(0,Math.min(1,bonus));
+const shopSaleBonus=()=>cappedBonus(.25+tradeBonus()+(sl("ambassador")?.25:0)+(dayPlan()?.trade||0));
+const value=r=>Math.round(r.price*(1+cappedBonus(tradeBonus())));
+function dailyLimits(){let d=shop.dailyLimits;if(!d||d.day!==shop.day)shop.dailyLimits=d={day:shop.day,wild:0,harvest:0,pausedBrew:0,pausedRefine:0,wholesale:{}};return d}
+const wholesaleSold=id=>Math.max(0,Number(dailyLimits().wholesale?.[id])||0);
+const wholesalePrice=(r,sold=wholesaleSold(r.id))=>Math.max(1,Math.floor(value(r)*.45*Math.pow(.78,sold)));
+function wholesaleQuote(id,q){let r=ITEMS[id],sold=wholesaleSold(id),gold=0;for(let i=0;i<q;i++){let price=wholesalePrice(r,sold+i);if(price===1)return gold+q-i;gold+=price}return gold}
+const clockStopped=()=>guidedPractice()||introActive()||shop.evening||customerBreak()||document.hidden;
+const pausedProductionLimit=key=>key==="brew"?30+3*Math.max(0,maxBatch()-3):12+3*Math.max(0,refineMax()-1);
+const productionLeft=key=>Math.max(0,pausedProductionLimit(key)-(dailyLimits()[key==="brew"?"pausedBrew":"pausedRefine"]||0));
+function productionAllowed(key,q,forceStopped=false){return !(forceStopped||clockStopped())||q<=productionLeft(key)}
+function recordProduction(key,q,forceStopped=false){if(forceStopped||clockStopped())dailyLimits()[key==="brew"?"pausedBrew":"pausedRefine"]+=q}
+const productionNote=key=>clockStopped()?'<p class="caption">Bei stehender Ladenuhr: '+productionLeft(key)+' / '+pausedProductionLimit(key)+' Chargen heute übrig. Im geöffneten Laden kannst du weiterarbeiten.</p>':"";
+const resonanceKnown=id=>TEST_MODE&&s.campaign.testUnlockAll||Forest.recipeUnlocked(shop,id)||!!level("lens")||shop.resonanceVerified?.includes(id)||id===1||Campaign.events.some(e=>s.campaign.claimed.includes(e.id)&&(e.id==="mira"&&Array.isArray(shop.miraScrolls)?shop.miraScrolls:e.recipes).includes(id));
+const resonanceLabel=r=>resonanceKnown(r.id)?r.mode:"Resonanz unbekannt";
+const resonanceHint=r=>!resonanceKnown(r.id)?(shop.resonanceHints[r.id]||""):"";
+// Teure Rezepte muss das Dorf erst kennenlernen; viel vom Gleichen am selben Tag wird billiger.
+const marketFactor=r=>!isBase(r.id)||r.price<60||guidedPractice()?1:(shop.day<=2?.55:shop.day<=4?.75:1)*Math.max(.6,1-.06*(shop.dayProductSales?.[r.id]||0));
+const customerValue=r=>Math.round(r.price*marketFactor(r)*(1+shopSaleBonus()));
+const yieldFor=(r,mode)=>1+(r.mode===mode?1:0)+level("atelier")+2*level("master")+sl("apparatus")+sl("sanctuary")+(dayPlan()?.yield||0);
+const manualYield=()=>4+2*level("satchel");
+function chooseDayGoal(day,rep){
+ const tier=Math.floor(rep/30),kind=["customers","product","revenue","perfect"][(day-1)%4],pool=BASE.filter(r=>r.id<40&&template(r.id)&&unlocked(r.a)&&unlocked(r.b));
+ const item=(pool.length?pool[(day+Math.floor(rep/15))%pool.length]:baseRecipe(1)).id;
+ const target=kind==="customers"?targetForDay(rep):kind==="product"?3+Math.min(9,tier):kind==="revenue"?Math.max(50+Math.floor(rep*4),Math.min(600,Math.round(((shop.dayHistory||[]).slice(-1)[0]?.revenue||0)*.6))):1+Math.min(4,Math.floor(rep/60));
+ shop.dayTarget=target;shop.dayGoal={kind,item,gold:24+6*tier,rp:3+tier};shop.dayProductSales=Array(ITEMS.length).fill(0);
+}
+function goalInfo(){
+ const g=shop.dayGoal||{kind:"customers"},target=Math.max(1,shop.dayTarget),perfect=g.kind==="perfect",failed=perfect&&shop.dayLost>0;
+ const label=g.kind==="product"?ITEMS[g.item].name+" verkaufen":g.kind==="revenue"?"Gold Ladenumsatz":perfect?"Keine Bestellung verlieren":"Kunden heute bedienen";
+ const progress=g.kind==="product"?(shop.dayProductSales[g.item]||0):g.kind==="revenue"?shop.dayRevenue:failed?0:shop.daySales;
+ const bonus={gold:g.gold??target*12,rp:g.rp??target+1};
+ return {label,progress,target,perfect,failed,bonus,met:!failed&&progress>=target};
+}
+function goalStatus(){const g=goalInfo();return shop.dayRewarded?"Tagesbonus kassiert ✓":g.failed?"Ziel verfehlt · "+quantityLabel(shop.dayLost,"Bestellung","Bestellungen")+" verloren":g.perfect?"Keine Verluste, mindestens "+g.target+" Kunden · Bonus bei Feierabend":"Tagesbonus: "+rewardText(g.bonus)}
+function dailyGoal(finalize=false){const g=goalInfo();if(guidedPractice()||shop.evening||shop.dayRewarded||!g.met||(g.perfect&&!finalize))return false;shop.dayRewarded=true;const {gold,rp}=g.bonus;s.gold+=gold;amountLedger("income",gold);s.rp+=rp;rewardNotice("Tagesziel geschafft: "+rewardText({gold,rp}));return true}
+
+// A stale tab must never continue mutating a save or overwrite it on pagehide.
+let lastSavedRaw=loadedSaveRaw,saveConflict=false,saveSequence=0;
+const saveSession=typeof crypto!=="undefined"&&crypto.randomUUID?crypto.randomUUID():REAL_NOW().toString(36)+"-"+Math.random().toString(36).slice(2);
+function lockStaleTab(){
+ if(saveConflict)return false;saveConflict=true;storageOK=false;
+ if(world){world.keys.clear();world.cancelRoute()}
+ if($("saveText"))$("saveText").textContent="Anderer Tab speichert · bitte neu laden";
+ if($("saveConflictPanel"))$("saveConflictPanel").hidden=false;
+ if($("modal")?.open)$("modal").close();
+ document.body.classList.add("save-conflict");
+ for(const el of document.body.children||[])if(el.id!=="saveConflictPanel")el.inert=true;
+ return false;
+}
+function checkSaveAuthority(){
+ if(saveConflict)return false;
+ try{if(localStorage.getItem(KEY)!==lastSavedRaw)return lockStaleTab()}catch(e){storageOK=false}
+ return true;
+}
+function save(){
+ if(!checkSaveAuthority())return false;
+ try{
+  s.brewBatch=selectedBatch;s.lastAt=Date.now();s.revision=saveSession+"-"+(++saveSequence);
+  const raw=JSON.stringify(s);localStorage.setItem(KEY,raw);lastSavedRaw=raw;storageOK=true;
+ }catch(e){storageOK=false}
+ if($("saveText"))$("saveText").textContent=storageOK?(TRAINING_MODE?"Übungsstand gespeichert":"Lokal gespeichert"):"Speichern nicht möglich";
+ return storageOK;
+}
+window.addEventListener("storage",e=>{if(e.key===KEY||e.key===null)checkSaveAuthority()});
+function log(text){s.logs.unshift({text,time:Date.now()});s.logs=s.logs.slice(0,30)}
+// Record notices immediately; never overwrite a reward before its display time.
+const rewardText=w=>[["gold","Gold"],["rp","Forschung"],["xp","EP"],["rep","Ruf"]].filter(([k])=>w[k]>0).map(([k,label])=>"+"+n(w[k])+" "+label).concat((w.materials||[]).map(m=>"+"+m.qty+" "+M[m.id].name)).join(" · ");
+const quantityLabel=(qty,singular,plural)=>qty+" "+(qty===1?singular:plural);
+const noticesPending=[],noticeHistory=[];let currentNotice=null;
+function showNotice(entry){
+ currentNotice=entry;$("toast").textContent=entry.text;$("toast").classList.add("show");
+ window.alchemistShowNotice?.(entry.text,entry.reward);clearTimeout(toastTimer);
+ toastTimer=setTimeout(()=>{currentNotice=null;const next=noticesPending.shift();if(next)showNotice(next);else{$("toast").classList.remove("show");window.alchemistShowNotice?.("")}},entry.reward?4200:2800);
+}
+function toast(text,{reward=false}={}){
+ text=String(text);noticeHistory.unshift(text);if(noticeHistory.length>40)noticeHistory.pop();window.alchemistNotice?.(text);const entry={text,reward};
+ if(!currentNotice){showNotice(entry);return}
+ // Rewards take priority; ordinary notices are queued separately, never erase a visible reward.
+ if(reward){const i=noticesPending.findIndex(e=>!e.reward);noticesPending.splice(i<0?noticesPending.length:i,0,entry)}
+ else if(currentNotice.text!==text&&!noticesPending.some(e=>e.text===text)){if(noticesPending.filter(e=>!e.reward).length>=12){const i=noticesPending.findIndex(e=>!e.reward);noticesPending.splice(i,1)}noticesPending.push(entry)}
+}
+function rewardNotice(text){log(text);toast(text,{reward:true})}
+function trainingAllows(step){if(!TRAINING_MODE||tutorialStage()>=LESSONS.length||tutorialStage()===step)return true;toast("Schließe zuerst den aktuellen Tutorialschritt ab.");return false}
+const MILESTONES=[
+ {id:"first-brew",title:"Erstes Elixier",desc:"Braue und hole dein erstes Elixier ab.",goal:1,value:()=>s.experiments,gold:10,rp:2},
+ {id:"first-sale",title:"Ein zufriedener Kunde",desc:"Bediene deinen ersten Kunden.",goal:1,value:()=>shop.served,gold:15,rp:3},
+ {id:"first-upgrade",title:"Investiere in dein Labor",desc:"Kaufe den verstärkten Sammelkorb.",goal:1,value:()=>level("satchel"),gold:10,rp:0,go:"research"},
+ {id:"known-shop",title:"Bekannt im Viertel",desc:"Erreiche 5 Ladenruf.",goal:5,value:()=>shop.rep,gold:40,rp:8},
+ {id:"refinery",title:"Veredelungswerkstatt",desc:"Erforsche die Veredelungswerkstatt.",goal:1,value:()=>sl("refinery"),gold:30,rp:8,go:"research"},
+ {id:"special",title:"Meister der Essenzen",desc:"Entdecke dein erstes Meisterelixier.",goal:1,value:()=>shop.discovered.length,gold:50,rp:10,go:"refine"},
+ {id:"helper",title:"Dein erster Mitarbeiter",desc:"Stelle einen beliebigen Helfer ein.",goal:1,value:()=>Enterprise.roster(shop).length,gold:70,rp:12,go:"research"},
+ {id:"codex",title:"Meister des alten Kodex",desc:"Entdecke alle 23 ursprünglichen Rezepturen.",goal:23,value:()=>s.known.filter(id=>id<15).length+shop.discovered.filter(id=>id<23).length,gold:200,rp:35},
+ {id:"royal",title:"Königliche Konzession",desc:"Erwerbe die königliche Konzession.",goal:1,value:()=>sl("ambassador"),gold:350,rp:50,go:"research"},
+ {id:"first-shipment",title:"Ein guter Ruf reist weit",desc:"Gib deinen ersten Fernauftrag am Briefkasten ab.",goal:1,value:()=>s.campaign.completed.length,gold:100,rp:15,go:"mailbox"},
+ {id:"master-rank",title:"Großmeister des Handels",desc:"Erreiche 150 Ladenruf.",goal:150,value:()=>shop.rep,gold:1400,rp:150},
+ {id:"rare-crops",title:"Kenner der Sphären",desc:"Schalte alle acht Rohstoffe bei Besuchern frei.",goal:8,value:()=>M.filter((_,i)=>unlocked(i)).length,gold:2000,rp:200,go:"visitor"},
+ {id:"all-codex",title:"Hüter des vollständigen Kodex",desc:"Stelle alle 40 ursprünglichen Rezepturen mindestens einmal her.",goal:40,value:()=>s.known.filter(id=>id<40).length+shop.discovered.length,gold:10000,rp:1000},
+ {id:"legacy-500",title:"Eine Legende der Gilde",desc:"Erreiche 500 Ruf.",goal:500,value:()=>shop.rep,gold:30000,rp:2000}
+];
+function campaignStats(){return snapshot(s)}
+function currentVisitor(){return TRAINING_MODE?null:Campaign.nextVisitor(s.campaign,campaignStats())}
+function refreshVisitor(){
+ if(!world||!world.setVisitorState)return;
+ const v=currentVisitor(),available=!!v&&!introActive();world.setVisitorState(!!v,v?.name||"");
+ const button=$("visitorAlert");if(button){button.hidden=!available||!!world?.inCourtyard;button.textContent=available?"✦ "+v.name+" wartet im Hof":""}
+ document.querySelectorAll("[data-visitor-shortcut]").forEach(b=>{b.hidden=!available;const label=b.querySelector("span");if(label)label.textContent=available?v.name+" · Zum Besucher":"Zum Besucher"});
+ const goal=$("earlyGoal"),g=nextMajorGoal();if(goal){goal.hidden=!g||shop.day>5||!button?.hidden||!!world?.inCourtyard;goal.textContent=g?"✦ "+g.title:"";if(g)goal.dataset.ui=g.action}
+ if(available&&shop.visitorNotice!==v.id){shop.visitorNotice=v.id;toast(v.name+" wartet im Hof · neue Nachricht oder Rezeptrolle.")}
+}
+function studyForDay(){
+ if(TRAINING_MODE||introActive()||shop.day<3||shop.day>13)return null;
+ if(shop.study?.day===shop.day&&(shop.study.kind==="garden"||baseRecipe(shop.study.id)))return shop.study;
+ const pool=BASE.filter(r=>!s.known.includes(r.id)&&unlocked(r.a)&&unlocked(r.b));
+ if(gardenState().built&&shop.day>=5&&([5,8,11].includes(shop.day)||!pool.length))return shop.study={day:shop.day,kind:"garden",done:false};
+ if(!pool.length)return null;
+ // Prefer an affordable combination, especially the free recovery recipe.
+ pool.sort((a,b)=>{const score=r=>missingIngredients(r,1).length?1:0;return score(a)-score(b)||a.id-b.id});
+ const first=pool.find(r=>r.id===0),r=first||pool[0];
+ return shop.study={day:shop.day,kind:"experiment",id:r.id,done:false};
+}
+function studyReward(id){
+ const st=shop.study;if(!st||st.day!==shop.day||st.done||(st.kind==="garden"?id!=="garden":st.id!==id))return false;
+ st.done=true;s.gold+=14;amountLedger("income",14);s.rp+=3;rewardNotice("Laboraufgabe abgeschlossen: +14 Gold · +3 Forschung");return true
+}
+function studyHTML(){
+ const st=studyForDay();if(!st)return "";
+ if(st.done)return '<div class="lab-task"><b>Laboraufgabe ✓</b><small>Heute erledigt. Morgen wartet eine neue Idee.</small></div>';
+ if(st.kind==="garden")return '<div class="lab-task"><div><b>Gartentag · Ernteprobe</b><small>Ernte heute einmal selbst ein reifes Beet. +14 Gold / +3 Forschung.</small></div>'+uiButton("go:greenhouse","Zum Gewächshaus",false,"small secondary")+'</div>';
+ const r=baseRecipe(st.id);return '<div class="lab-task"><div><b>Laboraufgabe · neue Mischung</b><small>'+M[r.a].name+' + '+M[r.b].name+' · Resonanz selbst erproben · +14 Gold / +3 Forschung</small></div>'+uiButton("study","Experiment vorbereiten",false,"small secondary")+'</div>'
+}
+// Renewable but bounded research-and-plant sink: no extra yield, gold or XP.
+const FOCUS_COST={rp:25,moos:12,uses:3,factor:.7};
+const focusCharges=()=>Math.max(0,Math.min(FOCUS_COST.uses,Math.floor(Number(shop.focus?.left)||0)));
+function activateFocus(){
+ if(TRAINING_MODE||introActive()||shop.day<5||drawer!=="brew"||!near("brew")||shop.focus?.day===shop.day||focusCharges()||s.rp<FOCUS_COST.rp||s.materials[0]<FOCUS_COST.moos)return false;
+ s.rp-=FOCUS_COST.rp;s.materials[0]-=FOCUS_COST.moos;shop.focus={day:shop.day,left:FOCUS_COST.uses};change("Katalysator angesetzt: drei manuelle Kesselvorgänge 30 % schneller.");return true
+}
+function focusHTML(){
+ if(TRAINING_MODE||introActive()||shop.day<5)return "";
+ const left=focusCharges(),claimed=shop.focus?.day===shop.day;
+ return '<div class="jobbox lab-focus"><h3>Katalysator</h3><p>12 Mondmoos + 25 Forschung · die nächsten drei manuellen Kesselvorgänge sind 30 % schneller. Höchstens einmal pro Tag; Restladungen bleiben erhalten.</p><p>'+ (left?left+' Ladungen übrig':claimed?'Heute bereits hergestellt.':'Noch kein Katalysator aktiv.')+'</p>'+uiButton("laborfocus","Katalysator herstellen",!!left||claimed||s.rp<25||s.materials[0]<12,"block secondary")+'</div>'
+}
+function recoveryHTML(){
+ if(introActive()||TRAINING_MODE||s.known.includes(0)||s.gold>=marketCost(1,1)||s.materials[1]>0)return "";
+ return '<div class="lab-task"><div><b>Kein Gold für Sternensalz?</b><small>Mit zwei Mondmoos lässt sich eine andere Rezeptur entdecken. Sammle täglich deinen kostenlosen Mondmoos-Vorrat und probiere die Resonanzen.</small></div>'+uiButton(s.materials[0]<2&&canGather()?"go:herbs":"prepare:0:1",s.materials[0]<2&&canGather()?"Mondmoos sammeln":"Mondmoos-Experiment",false,"small secondary")+'</div>'
+}
+function campaignHUDHTML(){let p=Campaign.progress(s.campaign,campaignStats()),o=p.openOrders[0];return `<h4>Chronik · ${p.chapter.name}</h4><div class="campaign-card"><strong>${p.complete?"Chronik abgeschlossen":p.visitor?"Ein Besucher wartet im Hof":o?o.title:"Setze deine Reise fort"}</strong><p>${p.deliveries}/${p.totalDeliveries} Fernaufträge · ${p.visitors}/${p.totalVisitors} Besucher</p>${uiButton(p.visitor?"go:visitor":o?"contracts":"letters",p.visitor?"Zum Besucher":o?"Fernauftrag ansehen":"Nächste Freischaltung",false,"block secondary")}</div>`}
+function requirementsHTML(p){if(!p.next)return `<p>Alle Reisenden haben dich besucht.</p>`;if(p.visitor)return `<p>Ein Reisender ist im Vorhof und möchte dich sprechen.</p>${uiButton("go:visitor","Zum Besucher gehen",false,"block")}`;let r=p.requirements;return `<p>Ein weiterer Reisender wird auf dich aufmerksam, sobald du diese Ziele erfüllst:</p><div class="requirement-list"><div>${shop.day>=r.day?"✓":"○"} Tag ${r.day} <span>${shop.day}/${r.day}</span></div><div>${shop.rep>=r.rep?"✓":"○"} Ladenruf ${r.rep} <span>${shop.rep}/${r.rep}</span></div>${r.after.map(o=>`<div>${o.done?"✓":"○"} ${o.title}</div>`).join("")}</div>${r.after.some(o=>!o.done)?uiButton("contracts","Fernaufträge prüfen",false,"block secondary"):shop.day<r.day?uiButton("daybook","Tagesbuch öffnen",false,"block secondary"):""}`}
+function lettersHTML(){let p=Campaign.progress(s.campaign,campaignStats());return `<div class="campaign-hero"><span class="eyebrow">KAPITEL ${p.chapterIndex+1} VON ${p.totalChapters}</span><h3>${p.chapter.name}</h3><p>${p.chapter.desc}</p><div class="list-progress"><i style="width:${100*p.visitors/p.totalVisitors}%"></i></div><p>${p.visitors}/${p.totalVisitors} Besucher · ${p.deliveries}/${p.totalDeliveries} Fernaufträge</p></div><div class="jobbox">${requirementsHTML(p)}</div><h3>Deine erhaltenen Rollen</h3>${Campaign.events.filter(e=>s.campaign.claimed.includes(e.id)).slice().reverse().map(e=>row("▤",e.title,e.name+" · "+(grantedVisitorRecipes(e).map(id=>ITEMS[id].name).join(", ")||"Keine neue Rezeptrolle")+(e.materials.length?" · Neue Rohstoffe: "+e.materials.map(i=>M[i].name).join(", "):""))).join("")||'<p class="caption">Noch keine Besucher gesprochen. Mira wartet schon draußen.</p>'}${uiButton("codex","Alle bekannten Rezepte im Kodex",false,"block secondary")}`}
+function alreadyDiscovered(id){return isBase(id)?s.known.includes(id)&&template(id):shop.discovered.includes(id)||id===SPECIAL[0].id&&!!shop.up.refinery}
+function visitorRepeatCount(e){return e.recipes.filter(alreadyDiscovered).length}
+function newVisitorRecipes(e){return e.id==="mira"?e.recipes.filter(id=>!(isBase(id)?template(id):revealed(id))):e.recipes.filter(id=>!alreadyDiscovered(id))}
+function grantedVisitorRecipes(e){return e.id==="mira"&&Array.isArray(shop.miraScrolls)?shop.miraScrolls:e.recipes}
+function visitorHTML(){let e=currentVisitor();if(!e)return '<div class="empty">Heute wartet niemand hier. Im Journal erfährst du, wann der nächste Besucher kommt.</div>'+uiButton("letters","Chronik ansehen",false,"block secondary");return `<div class="visitor-portrait"><img src="${Characters.src(e.id)}" alt=""><div><span class="eyebrow">BESUCH</span><h3>${e.name}</h3><strong>${e.title}</strong></div></div><div class="visitor-dialogue" data-speaker="${e.id}" data-name="${e.name}"><p aria-label="„${e.text.replace(/"/g,"&quot;")}“">„${e.text}“</p><div class="voice-actions"><button type="button" class="btn secondary voice-skip" data-voice-skip hidden>Text sofort anzeigen</button><button type="button" class="btn secondary voice-replay" data-voice-replay>Wiederholen</button></div></div><details class="visitor-gifts"><summary>Geschenke ansehen</summary>${rewardText(e.reward)?`<p class="caption">${rewardText(e.reward)}</p>`:""}${e.materials.map(i=>row(M[i].icon,M[i].name,isPlant(i)?"Saatgut · im Gewächshaus anbauen":"Mineral · ab jetzt am Dorfmarkt erhältlich")).join("")}${(e.id==="mira"?newVisitorRecipes(e):e.recipes).map(id=>row("▤",ITEMS[id].name, alreadyDiscovered(id)?"Bereits entdeckt · stattdessen +40 Forschung":isBase(id)?"Grundrezept auf einer Rolle":"Meisterrezept auf einer Rolle")).join("")+(e.id==="mira"&&visitorRepeatCount(e)?row("✧","Bereits entdeckte Rezepte","stattdessen +"+40*visitorRepeatCount(e)+" Forschung"):"")+(e.id==="mira"&&!newVisitorRecipes(e).length?'<p class="caption">Du kennst bereits alle ihre Formeln.</p>':"")}</details>${uiButton("claimvisitor:"+e.id,"Geschenke annehmen",false,"block")}`}
+function claimVisitor(id){if(!near("visitor")||TRAINING_MODE)return false;let r=Campaign.claim(s.campaign,id,campaignStats());if(!r)return false;let e=r.event,duplicates=visitorRepeatCount(e),granted=newVisitorRecipes(e);if(e.id==="mira"){shop.miraScrolls=granted.slice();r.state.scrolls=r.state.scrolls.filter(id=>!e.recipes.includes(id)||s.campaign.scrolls.includes(id)||granted.includes(id))}s.campaign=r.state;let reward={...e.reward,rp:e.reward.rp+40*duplicates};s.gold+=reward.gold;amountLedger("income",reward.gold);s.rp+=reward.rp;s.xp+=reward.xp;for(let m of reward.materials)s.materials[m.id]=(s.materials[m.id]||0)+m.qty;
+ change(e.name.split(" · ")[0]+": "+quantityLabel(granted.length,"Rezeptrolle","Rezeptrollen")+(duplicates?" · "+quantityLabel(duplicates,"bereits entdecktes Rezept","bereits entdeckte Rezepte")+" (+ "+(40*duplicates)+" Forschung enthalten)":"")+(e.materials.length?" · Freigeschaltet: "+e.materials.map(i=>M[i].name).join(", "):"")+(rewardText(reward)?" · "+rewardText(reward):""),null,null,true);openDrawer("letters");Talk.say(e.name.split(" · ")[0],Characters.src(e.id),"Im Geschenk war:",{list:[...granted.map(i=>"▤ Rezept: "+ITEMS[i].name),...reward.materials.map(m=>M[m.id].icon+" "+m.qty+" × "+M[m.id].name),...e.materials.map(i=>"❧ Freigeschaltet: "+M[i].name),rewardText(reward)].filter(Boolean),actions:[{id:"close",label:"Danke!"}]});return true}
+const crateFor=id=>shop.crates[id]||{};
+const storedForOrder=id=>villageState().bins[id]||0;
+const looseForOrder=id=>bag(id)+(shop.stock[id]||0)+storedForOrder(id);
+function availableForOrder(o,id){return (crateFor(o.id)[id]||0)+looseForOrder(id)}
+function activeOrder(id){return Campaign.orders(s.campaign).find(o=>o.id===id)}
+// Move the indicated amount exactly once. Crates are not saleable or stockable.
+function takeForOrder(id,needed){const fromBag=Math.min(needed,bag(id)),fromStock=Math.min(needed-fromBag,shop.stock[id]||0),fromWarehouse=Math.min(needed-fromBag-fromStock,storedForOrder(id));changeBag(id,-fromBag);shop.stock[id]-=fromStock;villageState().bins[id]-=fromWarehouse;return fromBag+fromStock+fromWarehouse}
+function packOrder(id,remote=false){let o=activeOrder(id);if(TRAINING_MODE||!o||!(remote?drawer==="contracts":near("mailbox")))return false;let c=shop.crates[id]||(shop.crates[id]={}),packed=0;for(let x of o.items){let need=Math.max(0,x.qty-(c[x.id]||0)),moved=takeForOrder(x.id,need);c[x.id]=(c[x.id]||0)+moved;packed+=moved}
+ if(packed){markTipUsed("deliveries");change(quantityLabel(packed,"Elixier","Elixiere")+" für den Fernauftrag reserviert. Helfer räumen diese Ware nicht ein.");}else toast("Keine weitere Ware zum Reservieren vorhanden.");return packed>0}
+function unpackOrder(id){let o=activeOrder(id),c=crateFor(id);if(!o||!near("mailbox"))return false;let count=0;for(let [k,q] of Object.entries(c)){if(ITEMS[k]&&q>0){let take=Math.min(q,bagRoom());changeBag(Number(k),take);c[k]-=take;count+=take;if(!c[k])delete c[k]}}if(!Object.values(c).some(q=>q>0))delete shop.crates[id];if(count)change(quantityLabel(count,"Elixier","Elixiere")+" zurück in den Rucksack gelegt."+(shop.crates[id]?" Rest bleibt reserviert.":""));else toast("Rucksack voll. Die Ware bleibt reserviert.");return count>0}
+function shipOrder(id){let o=activeOrder(id);if(!o||!near("mailbox")||TRAINING_MODE)return false;let r=Campaign.ship(s.campaign,id,k=>availableForOrder(o,k),campaignStats());if(!r){toast("Dieser Auftrag ist noch nicht vollständig.");return false}let c=crateFor(id),extras=Object.entries(c).reduce((sum,[k,q])=>sum+Math.max(0,q-(o.items.find(x=>x.id===Number(k))?.qty||0)),0),freed=o.items.reduce((sum,x)=>sum+Math.min(bag(x.id),Math.max(0,x.qty-(c[x.id]||0))),0);if(extras&&!bagFits(extras,null,freed)){toast("Für überschüssige reservierte Ware fehlt Platz im Rucksack.");return false}for(let x of o.items){let need=x.qty-Math.min(x.qty,c[x.id]||0);takeForOrder(x.id,need);}for(let [k,q] of Object.entries(c)){const extra=Math.max(0,q-(o.items.find(x=>x.id===Number(k))?.qty||0));if(extra&&ITEMS[k])changeBag(Number(k),extra)}delete shop.crates[id];s.campaign=r.state;let w=o.reward;s.gold+=w.gold;amountLedger("income",w.gold);s.rp+=w.rp;s.xp+=w.xp;shop.rep+=w.rep;s.sold+=o.items.reduce((z,x)=>z+x.qty,0);markTipUsed("deliveries");change("Fernauftrag: "+o.title+" · "+rewardText(w),null,null,true);return true}
+function contractsHTML(atBox=false){let p=Campaign.progress(s.campaign,campaignStats()),orders=p.openOrders;return `${!atBox?Find.card()+storyCard():""}${!atBox?uiButton("go:villageBoard","Dorfaufträge am Schwarzen Brett",false,"block secondary"):""}<div class="campaign-hero"><span class="eyebrow">GILDENCHRONIK</span><h3>${atBox?"Briefkasten":"Fernaufträge"}</h3><p>${atBox?"Reservierte Ware bleibt vor Verkäufen geschützt. Gib den vollständigen Auftrag hier ab.":"Reserviere vorhandene Ware aus Rucksack, Auslage und Lagerhaus. Versende den fertigen Fernauftrag am Briefkasten."}</p><div class="list-progress"><i style="width:${100*p.deliveries/p.totalDeliveries}%"></i></div><p>${p.deliveries} / ${p.totalDeliveries} Fernaufträge abgeschlossen</p></div>${orders.map(o=>{let c=crateFor(o.id),totalNeed=o.items.reduce((z,x)=>z+x.qty,0),ready=o.items.every(x=>availableForOrder(o,x.id)>=x.qty),packed=o.items.reduce((z,x)=>z+(c[x.id]||0),0);return `<article class="delivery-card"><span class="eyebrow">${o.client}</span><h3>${o.title}</h3><p>${o.desc}</p><div class="kv"><span>Belohnung</span><b>${rewardText(o.reward)}</b></div><div class="list-progress"><i style="width:${100*Math.min(totalNeed,o.items.reduce((z,x)=>z+Math.min(x.qty,availableForOrder(o,x.id)),0))/totalNeed}%"></i></div>${o.items.map(x=>{let r=ITEMS[x.id],v=availableForOrder(o,x.id),missing=Math.max(0,x.qty-v);return `<div class="delivery-item"><span class="symbol">${r.icon}</span><div><strong>${r.name}</strong><small>${Math.min(x.qty,v)}/${x.qty} verfügbar · ${c[x.id]||0} reserviert · ${storedForOrder(x.id)} im Lagerhaus</small></div>${missing?uiButton("prepare:"+x.id+":"+missing,"Herstellen",false,"small secondary"):'<span class="order-ready">✓</span>'}</div>`}).join("")}<div class="delivery-buttons">${atBox?uiButton("pack:"+o.id,"Für Fernauftrag reservieren",packed>=totalNeed||!o.items.some(x=>looseForOrder(x.id)>0&&(c[x.id]||0)<x.qty),"block secondary")+uiButton("ship:"+o.id,ready?"Kompletten Auftrag versenden":"Noch nicht vollständig",!ready,"block")+(packed?uiButton("unpack:"+o.id,"Paket auspacken",!bagRoom(),"small ghost"):""):uiButton("reserveorder:"+o.id,"Für Fernauftrag reservieren",packed>=totalNeed||!o.items.some(x=>looseForOrder(x.id)>0&&(c[x.id]||0)<x.qty),"block secondary")+uiButton("go:mailbox","Zum Briefkasten",false,"block")+(packed?'<p class="caption">Reservierung am Briefkasten auflösen.</p>':"")}</div></article>`}).join("")||`<div class="jobbox"><h3>${p.complete?"Chronik vollendet!":"Keine offenen Fernaufträge"}</h3>${requirementsHTML(p)}</div>`}${p.deliveries?`<h3>Versandhistorie</h3>${Campaign.allOrders.filter(o=>s.campaign.completed.includes(o.id)).slice().reverse().map(o=>row("✓",o.title,o.client+" · "+n(o.reward.gold)+" Gold")).join("")}`:""}`}
+function endDay(automatic=false){if(guidedPractice()||shop.evening)return false;if(!automatic&&shop.dayElapsed<60000&&!shop.dayRewarded){toast("Der Laden muss mindestens eine Minute geöffnet sein, oder du erfüllst dein Tagesziel.");return false}dailyGoal(true);shop.evening=true;settleWages();shop.dayHistory=[...(shop.dayHistory||[]),{day:shop.day,sales:shop.daySales,revenue:shop.dayRevenue,target:shop.dayTarget,goal:goalInfo().label,met:shop.dayRewarded,wages:shop.wageStatement.filter(p=>p.paid).reduce((a,p)=>a+p.wage,0),unpaid:shop.unpaidNext.slice()}].slice(-30);change("Feierabend! Plane deinen nächsten Tag im Tagesbuch.");return true}
+function startDay(planId){if(guidedPractice()||!shop.evening)return false;let next=shop.day+1,c=Campaign.choosePlan(s.campaign,next,planId);if(!c)return false;s.campaign=c;shop.day=next;shop.unpaidStaff=shop.unpaidNext.slice();shop.unpaidNext=[];shop.evening=false;shop.dayElapsed=0;shop.daySales=0;shop.dayRevenue=0;shop.dayLost=0;chooseDayGoal(next,shop.rep);estate().paused=false;shop.dayRewarded=false;shop.spawnTimer=12000;change("Tag "+next+" beginnt · "+Campaign.activePlan(c,next).name);return true}
+function refreshDayClock(){let remaining=Math.max(0,Math.ceil((DAY_LENGTH-shop.dayElapsed)/1000)),clock=`${Math.floor(remaining/60)}:${String(remaining%60).padStart(2,"0")}`;if($("dayClock"))$("dayClock").textContent=shop.evening?"Abend":introActive()||guidedPractice()?"Einführung":clock;if($("dayNumber"))$("dayNumber").textContent=shop.day;document.querySelectorAll("[data-day-clock]").forEach(el=>el.textContent=clock);let e=document.querySelector('[data-ui="endday"]');if(e)e.disabled=shop.dayElapsed<60000&&!shop.dayRewarded;}
+function amountLedger(kind,amount){if(!Number.isFinite(amount)||amount<=0)return;const d=shop.ledger[shop.day]||(shop.ledger[shop.day]={income:0,wages:0,purchases:0,served:0,lost:0});d[kind]=(d[kind]||0)+amount}
+function settleWages(){
+ if(TRAINING_MODE)return;
+ shop.unpaidNext=[];shop.wageStatement=[];
+ const staff=Enterprise.roster(shop).sort((a,b)=>a.wage-b.wage);
+ for(const p of staff){if(p.role==="idle"||shop.unpaidStaff.includes(p.id)){shop.wageStatement.push({id:p.id,name:p.name,wage:0,paid:true,paused:true});continue}const paid=s.gold>=p.wage;if(paid){s.gold-=p.wage;amountLedger("wages",p.wage)}else shop.unpaidNext.push(p.id);shop.wageStatement.push({id:p.id,name:p.name,wage:p.wage,paid})}
+ if(staff.length)rewardNotice("Tageslöhne: "+n(shop.wageStatement.filter(p=>p.paid).reduce((a,p)=>a+p.wage,0))+" Gold"+(shop.unpaidNext.length?" · "+staff.filter(p=>shop.unpaidNext.includes(p.id)).map(p=>p.name).join(", ")+" pausiert morgen.":""));
+}
+function wagesHTML(){let staff=Enterprise.roster(shop);if(!staff.length)return "";const due=p=>p.role==="idle"||shop.unpaidStaff.includes(p.id)?0:p.wage;const total=shop.evening?shop.wageStatement.filter(p=>p.paid).reduce((z,p)=>z+p.wage,0):staff.reduce((z,p)=>z+due(p),0);return '<h3>Tageslöhne</h3>'+staff.map(p=>{let entry=shop.evening?shop.wageStatement.find(x=>x.id===p.id):null;return row("♟",p.name,n(entry?.wage??due(p))+" Gold / Tag"+(entry?(entry.paused?" · Pause (kein Lohn)":entry.paid?" · Bezahlt":" · Morgen pausiert"):(p.role==="idle"?" · Pause (kein Lohn)":shop.unpaidStaff.includes(p.id)?" · Heute pausiert":"")))}).join("")+'<p class="caption">'+(shop.evening?"Heute bezahlt: ":"Abends fällig: ")+n(total)+' Gold. Helfer in Pause erhalten keinen Lohn. Bei zu wenig Gold pausieren sie am Folgetag.</p>'}
+function daybookHTML(){let goal=goalInfo(),plan=dayPlan(),prev=(shop.dayHistory||[]).slice(-5).reverse(),canEnd=shop.dayElapsed>=60000||shop.dayRewarded;return `<div class="campaign-hero"><span class="eyebrow">${shop.evening?"ABENDPLANUNG":"GESCHÄFTSTAG"}</span><h3>Tag ${shop.day}</h3>${shop.evening?"<p>Der Laden ist geschlossen. Kunden warten bis morgen. Du kannst mit den verbleibenden Tages-Chargen brauen, ernten und Fernaufträge versenden. Umbauten brauchen die nötigen Voraussetzungen.</p>":'<p>Bis Ladenschluss: <b data-day-clock></b> · Bei Ladenpause, im Wald und während Geschichten steht alles still. Im Hof und Gewächshaus läuft die Uhr weiter (Ruhig: steht), Kunden warten aber ohne Zeitdruck. Bei erfülltem Tagesziel oder nach einer Minute schließt du früher. Bei stehender Uhr gelten Tageslimits.</p>'}<div class="kv"><span>${shop.daySales===1?"Kunde bedient":"Kunden bedient"}</span><b>${shop.daySales}</b></div><div class="kv"><span>Tagesumsatz</span><b>${n(shop.dayRevenue)} ◈</b></div><div class="kv"><span>${goal.label}</span><b>${n(Math.min(goal.progress,goal.target))}/${n(goal.target)}</b></div><div class="list-progress"><i style="width:${Math.min(100,goal.progress/goal.target*100)}%"></i></div><p>${goalStatus()}${goal.perfect&&!goal.failed&&!shop.dayRewarded?" · "+rewardText(goal.bonus):""}${plan?.name?" · Schwerpunkt: "+plan.name:""}</p></div>${wagesHTML()}${shop.evening?`<h3>Abendliche Investitionen</h3><p>Umbauten sind abends möglich, wenn Ruf, Ausbau, Gold und Forschung ausreichen.</p>${uiButton("go:research","Zum Ausbau gehen",false,"block secondary")+uiButton("go:builder","Zum Baumeister im Dorf",false,"block secondary")}<h3>Schwerpunkt für Tag ${shop.day+1}</h3><p>Wähle, wie dein Betrieb morgen arbeitet. Der Bonus gilt für den ganzen kommenden Tag.</p>${Campaign.dayPlans.map(p=>row(p.icon,p.name,p.desc,uiButton("nextday:"+p.id,"Tag beginnen",false,"block"))).join("")}`:uiButton("endday","Feierabend machen",!canEnd,"block secondary")}${prev.length?`<h3>Letzte Geschäftstage</h3>${prev.map(d=>row(d.met?"✓":"☀","Tag "+d.day,quantityLabel(d.sales,"Verkauf","Verkäufe")+" · "+n(d.revenue)+" Gold · Löhne "+n(d.wages||0)+" Gold · "+(d.met?"Ziel erfüllt":"Tagesziel offen"))).join("")}`:""}`}
+function checkMilestones(){if(TRAINING_MODE)return false;let changed=false;for(let m of MILESTONES){if(!shop.milestones.includes(m.id)&&m.value()>=m.goal){shop.milestones.push(m.id);s.gold+=m.gold;amountLedger("income",m.gold);s.rp+=m.rp;rewardNotice("Meilenstein: "+m.title+" · "+rewardText(m));celebrate("milestone",m.title,rewardText(m));changed=true}}return changed}
+function change(message,place,particle,reward=false){if(message){toast(message,{reward});log(message)}if(world&&place&&particle){let exterior=world.inCourtyard,st=(exterior?world.currentStations():STATIONS).find(s=>s.id===place);if(st){world.particle(st.x,st.y,particle);if(place==="brew"||place==="refine")window.alchemistPlayEffect?.(particle.includes("Start")?"brew":"collect");else if(place==="herbs"||place.startsWith("plot"))window.alchemistPlayEffect?.("garden")}}if(tutorialAdvance()&&TRAINING_MODE&&tutorialStage()>=LESSONS.length)closeDrawer();checkMilestones();dailyGoal();checkRankCelebrations();save();updateHUD();renderDrawer()}
+function gather(amount){s.materials[0]+=Math.min(amount,plantRoom(0))}
+const gatherLeft=()=>Math.max(0,5-(dailyLimits().wild||0));
+const canGather=()=>gatherLeft()>0;
+const gatherAmount=()=>gatherLeft()*manualYield();
+const gatherLabel=()=>canGather()?"❧ Mondmoos sammeln · +"+gatherAmount():"Heute gesammelt · morgen wieder";
+function gatherAtStation(){if(!canGather()){toast("Das wilde Mondmoos wächst morgen nach.");openDrawer("herbs");return false}const amount=Math.min(gatherAmount(),plantRoom(0));if(!amount){toast("Lager voll: Mondmoos ("+PLANT_CAP+"). Verbrauche erst etwas.");return false}s.lastGather=Date.now();gather(amount);dailyLimits().wild=5;change("Tagesvorrat Mondmoos gesammelt: +"+amount+".","herbs","+"+amount+" ❧");return true}
+function consume(r,q){s.materials[r.a]-=q;s.materials[r.b]-=q}
+function creditBase(id,mode,q,{silent=false,yieldCount=null,strict=true}={}){let r=baseRecipe(id),fresh=!s.known.includes(id),qty=yieldCount??yieldFor(r,mode)*q,beforeXP=s.xp,beforeRP=s.rp;if(fresh&&id!==1&&!revealed(id))(shop.ownMixes||=[]).push(id);changeBag(id,qty);if(strict&&mode!==r.mode){const hint=modes.indexOf(mode)<modes.indexOf(r.mode)?"Der Sud blieb zu ruhig.":"Der Sud war zu heftig.";if(!resonanceKnown(id))shop.resonanceHints[id]=hint;s.last={id,fresh:false,perfect:false,q:qty};if(!silent)log("Unvollkommene Resonanz: "+hint+" Kein EP- oder Forschungsgewinn.");return {r,qty,fresh:false}}s.experiments+=q;s.xp+=(fresh?25:5)+5*(q-1);s.rp+=Math.round(((fresh?12:2)+2*(q-1))*(1+.25*sl("academy")));if(fresh)s.known.push(id);if(mode===r.mode){if(!shop.resonanceVerified.includes(id))shop.resonanceVerified.push(id);delete shop.resonanceHints[id]}else if(!resonanceKnown(id)){shop.resonanceHints[id]=modes.indexOf(mode)<modes.indexOf(r.mode)?"Der Sud blieb zu ruhig.":"Der Sud war zu heftig.";if(!silent)log(shop.resonanceHints[id])}s.last={id,fresh,perfect:mode===r.mode,q:qty};if(!silent)log((fresh?"Neue Entdeckung: ":"Hergestellt: ")+r.name+" ×"+qty);if(fresh)celebrate("recipe",r.name,qty+" × hergestellt · "+rewardText({xp:s.xp-beforeXP,rp:s.rp-beforeRP}));return {r,qty,fresh}}
+function startBase(){if(!trainingAllows(1))return false;let r=currentRecipe(),mix=currentMix(),q=clamp(selectedBatch,1,maxBatch());if(shop.devices.brew)return false;const blocked=brewBlockReason(q);if(blocked){toast(blocked);return false}
+ if(TRAINING_MODE&&tutorialStage()===1&&(r?.id!==1||s.mode!=="Fluss")){toast("Für das Tutorial: Mondmoos, Sternensalz und Fluss wählen.");return false}
+ if(!bagFits(brewSpace(q))){toast("Rucksack zu voll. Räume Elixiere ein oder wähle weniger Chargen.");return false}
+ if(!productionAllowed("brew",q)){toast("Für heute keine weiteren Pausen-Chargen. Öffne den Laden oder beginne einen neuen Tag.");return false}
+ const result=planExperiment(r,s.mode);if(!result)return false;
+ recordProduction("brew",q);consume(mix,q);let now=Date.now(),focus=focusCharges();if(focus)shop.focus.left=focus-1;
+ // One result per batch, rolled once at start and stored in the save.
+ shop.devices.brew={kind:result==="success"?"base":"experiment",id:r?.id??null,mode:s.mode,mix:[mix.a,mix.b],q,resonanceRule:16,reservedSpace:result==="hint"?0:brewSpace(q),yield:result==="success"?yieldFor(r,s.mode)*q:result==="hint"?0:q,outcome:result,start:now,end:now+duration()*Math.pow(q,.65)*(focus?FOCUS_COST.factor:1)};
+ s.lastBrew={mix:[mix.a,mix.b],mode:s.mode,batch:q};s.brewBatch=q;
+ // Leave the selected mixture in place. Picking a new material still replaces both slots.
+ change("Der Kessel arbeitet: "+(knownMix(r)?r.name:"Unbekannte Mischung"),"brew","⚗ Start");closeDrawer();return true
+}
+const revealed=id=>isBase(id)?TEST_MODE&&s.campaign.testUnlockAll||Forest.recipeUnlocked(shop,id)||s.known.includes(id)||Campaign.revealed(s.campaign,id):shop.discovered.includes(id)||Campaign.revealed(s.campaign,id);
+const refineAvailable=r=>!!r&&sl("refinery")&&shop.rep>=r.rep&&(TRAINING_MODE||revealed(r.id));
+const refineMax=()=>1+2*sl("refinebatch");
+function startRefine(idx){if(!trainingAllows(-1))return false;let r=SPECIAL[idx],q=clamp(selectedRefineBatch,1,refineMax());if(!refineAvailable(r)||shop.devices.refine||bag(r.a)<q||bag(r.b)<q)return false;if(!bagFits(refineSpace(q),null,2*q)){toast("Rucksack zu voll für die Veredelung. Räume Elixiere ein.");return false}if(!productionAllowed("refine",q)){toast("Für heute keine weiteren Pausen-Veredelungen. Öffne den Laden oder beginne einen neuen Tag.");return false}recordProduction("refine",q);changeBag(r.a,-q);changeBag(r.b,-q);let now=Date.now();shop.devices.refine={kind:"special",id:r.id,start:now,end:now+Math.max(1800,(6500-level("crucible")*500)*Math.pow(.88,sl("crystal")))*Math.pow(q,.65),q,yield:q*(sl("apparatus")?2:1)};change("Veredelung gestartet.","refine","✦ Start");closeDrawer();return true}
+function collectDevice(key){if(!trainingAllows(2))return false;let d=shop.devices[key];if(!d||Date.now()<d.end)return false;
+ if(d.kind==="quest"){if(key!=="brew"||!Story.finish(shop,d.questId))return false;shop.devices[key]=null;change("Sonderelixier abgeholt: "+Story.byId(d.questId).recipe+" · in der Auftragstasche",key,"✦",true);return true}
+ if(d.kind==="experiment"){
+  if(key==="brew"&&d.outcome==="hint"){
+   const r=baseRecipe(d.id);if(!r)return false;const hint=modes.indexOf(d.mode)<modes.indexOf(r.mode)?"Der Sud blieb zu ruhig.":"Der Sud war zu heftig.";
+   shop.devices[key]=null;shop.failedExperiments+=d.q;const k=failureKey(d.mix||[r.a,r.b],d.mode);if(k){const rec=shop.failedMixes[k]||(shop.failedMixes[k]={slag:0,odd:0,hint:0});rec.hint=(rec.hint||0)+d.q}
+   if(!resonanceKnown(r.id))shop.resonanceHints[r.id]=hint;
+   change("Falsche Resonanz: "+hint+" Kein Elixier, keine Entdeckung oder Forschung.",key,"⚗",true);return true
+  }
+  if(key!=="brew"||!Object.hasOwn(BYPRODUCTS,d.outcome))return false;
+  const product=BYPRODUCTS[d.outcome],q=d.q,r=baseRecipe(d.id);
+  shop.devices[key]=null;shop.byproducts[d.outcome]+=q;shop.failedExperiments+=q;
+  // Older running jobs recorded recipe IDs, or the most recent brew selection.
+  const mix=d.mix||(r?[r.a,r.b]:s.lastBrew?.mode===d.mode?s.lastBrew.mix:null),keyForMix=failureKey(mix,d.mode);
+  if(mix)setTimeout(()=>toast(BASE.some(x=>[x.a,x.b].sort().join()===[...mix].sort().join())?"Kurz hat es gefunkelt: Diese zwei passen zusammen. Versuch es noch einmal, vielleicht in anderer Resonanz.":"Die beiden Stoffe bleiben sich fremd. Hier hilft keine Resonanz, nimm eine andere Zutat."),900);
+  if(keyForMix){const seen=shop.failedMixes[keyForMix]||(shop.failedMixes[keyForMix]={slag:0,odd:0});seen[d.outcome]+=q}
+  let hint="Diese Mischung ergab kein reguläres Elixier.";
+  if(r&&!resonanceKnown(r.id)&&d.mode!==r.mode){hint=modes.indexOf(d.mode)<modes.indexOf(r.mode)?"Der Sud blieb zu ruhig.":"Der Sud war zu heftig.";shop.resonanceHints[r.id]=hint}
+  change("Experiment misslungen: "+product.name+" ×"+q+" · "+hint+" Im Rucksack nutzbar.",key,"+"+q+" "+product.icon,true);return true
+ }
+ if(!bagFits(d.yield,key)){if(!backgroundTick)toast("Rucksack voll. Dein fertiges Elixier bleibt im Gerät.");return false}
+ let r=ITEMS[d.id],q=d.yield,beforeXP=s.xp,beforeRP=s.rp,studyEligible=false;if(d.kind==="base"){let v=creditBase(d.id,d.mode,d.q,{yieldCount:q,strict:d.resonanceRule===16});q=v.qty;studyEligible=v.fresh&&d.mode===r.mode}else{changeBag(d.id,q);const fresh=!shop.discovered.includes(d.id);if(fresh)shop.discovered.push(d.id);s.xp+=(fresh?40:8)+8*((d.q||1)-1);s.rp+=Math.round(((fresh?22:3)+3*((d.q||1)-1))*(1+.25*sl("academy")));log((fresh?"Meisterrezept entdeckt: ":"Veredelt: ")+r.name);if(fresh)celebrate("recipe",r.name,q+" × hergestellt · "+rewardText({xp:s.xp-beforeXP,rp:s.rp-beforeRP}))}shop.devices[key]=null;const craftReward=rewardText({xp:s.xp-beforeXP,rp:s.rp-beforeRP});if(studyEligible)studyReward(d.id);change("Abgeholt: "+r.name+" ×"+q+(d.kind==="base"&&d.mode!==r.mode&&d.resonanceRule===16?" · Falsche Resonanz: kein EP/Forschung":d.kind==="base"&&resonanceHint(r)?" · "+resonanceHint(r):"")+" · "+craftReward,key,"+"+q+" "+r.icon,!backgroundTick);return true}
+function offline(){
+ let now=Date.now(),since=Math.max(0,Math.min(7200000,now-(s.lastAt||now)));
+ if(s.job){const j=s.job,qty=yieldFor(baseRecipe(j.id),j.mode);if(j.end<=now&&bagFits(qty)){creditBase(j.id,j.mode,1,{silent:true,strict:false});s.job=null}else if(!shop.devices.brew){shop.devices.brew={kind:"base",id:j.id,mode:j.mode,q:1,yield:qty,start:j.start,end:j.end};s.job=null}}
+ if(!guidedPractice()){
+  let attempts=level("automaton")&&s.autoRecipe!==null&&s.known.includes(s.autoRecipe)&&resonanceKnown(s.autoRecipe)?Math.min(800,Math.floor(since/duration())):0,produced=0;
+  while(attempts-->0){let r=baseRecipe(s.autoRecipe);if(!autoProduce(r,true))break;produced++}
+  if(produced)rewardNotice("Offline: "+produced+" automatische Chargen (ohne EP/Forschung).");
+  if(sl("bottler"))for(let key of ["brew","refine"]){if(shop.devices[key]?.end<=now)collectDevice(key)}
+ }
+ s.lastAuto=now;shop.lastAutoBrew=now;save()
+}
+function wholesale(id,all){if(!trainingAllows(-1))return;if(!ITEMS[id]||bag(id)<=0)return;let q=all?bag(id):1;let g=wholesaleQuote(id,q);dailyLimits().wholesale[id]=wholesaleSold(id)+q;changeBag(id,-q);s.gold+=g;amountLedger("income",g);s.sold+=q;change(ITEMS[id].name+" verkauft. +"+n(g)+" Gold","guild","+"+n(g)+" ◈")}
+function cost(u){return {gold:Math.ceil(.75*u.price*Math.pow(u.step,level(u.id))),rp:Math.ceil(u.rp*Math.pow(u.step,level(u.id)))}}
+function allowed(u){return shop.rep>=(u.rep||0)&&u.requires.every(id=>level(id)>0)&&(!u.all||recipes.every(r=>s.known.includes(r.id)))}
+const PURCHASE_TYPES=new Set(["buy","shopbuy","staffhire","stafftrain","gardenbuild","gardenextend","buildannex","marketbuy","showcase"]);
+let purchaseLockedUntil=0,purchaseDrawer=null,purchaseTimer=null;
+const purchaseLockActive=()=>REAL_NOW()<purchaseLockedUntil;
+function syncPurchaseLock(){
+ if(!purchaseLockActive())return;
+ document.querySelectorAll("[data-ui]").forEach(b=>{if(PURCHASE_TYPES.has(b.dataset.ui?.split(":")[0]))b.disabled=true});
+}
+function performPurchase(fn){
+ if(purchaseLockActive())return false;
+ purchaseDrawer=drawer;purchaseLockedUntil=REAL_NOW()+1000;
+ // Set before the transaction invokes change() so the pre-purchase list remains mounted.
+ let done;try{done=fn()}catch(err){purchaseLockedUntil=0;purchaseDrawer=null;throw err}
+ if(!done){purchaseLockedUntil=0;purchaseDrawer=null;drawerHTMLCache=null;renderDrawer(true);return false}
+ syncPurchaseLock();window.alchemistSyncDrawerPrimary?.();
+ clearTimeout(purchaseTimer);purchaseTimer=setTimeout(()=>{purchaseLockedUntil=0;purchaseDrawer=null;drawerHTMLCache=null;renderDrawer(true);updateHUD()},1000);
+ return true
+}
+function buyLegacy(id){if(!trainingAllows(5)||TRAINING_MODE&&tutorialStage()===5&&id!=="satchel")return;let u=upgrades.find(z=>z.id===id);if(!u||!allowed(u)||level(id)>=u.max)return;let c=cost(u);if(s.gold<c.gold||s.rp<c.rp)return;s.gold-=c.gold;amountLedger("purchases",c.gold);s.rp-=c.rp;s.up[id]=level(id)+1;change(u.name+" verbessert.","research","✧");return true}
+const shopCost=u=>({gold:Math.ceil(u.price*Math.pow(u.step||1,sl(u.id))),rp:Math.ceil(u.rp*Math.pow(u.step||1,sl(u.id)))});
+function shopUpgradeAllowed(u){return shop.rep>=u.rep&&(!u.req||sl(u.req))&&(!u.evening||shop.evening)}
+function buyShop(id){if(!trainingAllows(-1))return;let u=STORE_UP.find(z=>z.id===id);if(!u||sl(id)>=(u.max||1)||!shopUpgradeAllowed(u))return;let c=shopCost(u);if(s.gold<c.gold||s.rp<c.rp)return;s.gold-=c.gold;amountLedger("purchases",c.gold);s.rp-=c.rp;shop.up[id]=sl(id)+1;if(id==="refinery"&&!s.campaign.scrolls.includes(15))s.campaign.scrolls.push(15);if(id==="greenhouse"){if(!gardenState().built){gardenState().built=true;gardenState().beds=4}if(!s.campaign.seeds.includes(5))s.campaign.seeds.push(5)}if(id==="storage")villageState().annex=Math.max(1,villageState().annex);if(id==="warehouse")villageState().annex=Math.max(villageState().annex,Math.min(3,sl("warehouse")+1));change(u.name+(["restocker","clerk"].includes(id)?" eingestellt!":" verbessert!")+(id==="refinery"?" · Rezeptrolle: Auroradestillat.":""),"research","✦ Upgrade");return true}
+// A permanent, purely decorative project. It uses existing purchase/ledger/save
+// machinery, leaves the 27 normal upgrade types and all bonuses untouched.
+function showcaseStage(){return Workshop.stages[Workshop.showcaseLevel(shop)]||null}
+function buyShowcase(requested){
+ if(!trainingAllows(-1)||!near("research"))return false;
+ const st=showcaseStage();if(!st||st.level!==requested||shop.rep<st.rep||!sl(st.req)||!shop.evening||s.gold<st.gold)return false;
+ s.gold-=st.gold;amountLedger("purchases",st.gold);shop.up.showcase=st.level;
+ change(st.name+" fertig! Die Theke wurde umgestaltet.","research","✦");
+ return true;
+}
+function showcaseHTML(){
+ if(shop.rep<45&&!Workshop.showcaseLevel(shop))return "";
+ const st=showcaseStage(),l=Workshop.showcaseLevel(shop);
+ if(!st)return '<div class="showcase-card"><h3>Gildenausstattung · 3/3</h3><p>Deine Meistertheke ist vollständig ausgestattet.</p>'+Workshop.preview("showcase")+'</div>';
+ const req=STORE_UP.find(u=>u.id===st.req),needs=[];
+ if(shop.rep<st.rep)needs.push("Ruf "+shop.rep+"/"+st.rep);
+ if(!sl(st.req))needs.push(req.name);
+ if(!shop.evening)needs.push("Feierabend");
+ if(s.gold<st.gold)needs.push(n(st.gold-s.gold)+" Gold fehlen");
+ return '<div class="showcase-card"><h3>Gildenausstattung · '+l+'/3</h3><p class="caption">Freiwillige Verschönerung deiner Theke, ohne Verkaufs- oder Forschungsbonus.</p>'+row("✦",st.name,st.desc+(needs.length?" · Benötigt: "+needs.join(" · "):""),uiButton("showcase:"+st.level,n(st.gold)+" ◈ · Ausstatten",needs.length>0,"block secondary"))+(st.level===1?Workshop.preview("showcase"):"")+'</div>';
+}
+function stock(id,requested){if(!trainingAllows(3))return;if(!ITEMS[id])return;let q=Math.min(requested,bag(id),stockCap()-total(shop.stock));if(q<=0){toast("Kein Platz oder keine Ware.");return}changeBag(id,-q);shop.stock[id]+=q;change(q+" × "+ITEMS[id].name+" eingeräumt.","shelf","+"+q+" ▧")}
+function unstock(id){if(!trainingAllows(-1))return;let q=Math.min(shop.stock[id]||0,bagRoom());if(!q){toast("Rucksack voll oder keine Ware.");return}shop.stock[id]-=q;changeBag(id,q);change(q+" × "+ITEMS[id].name+" eingepackt.","shelf","−"+q+" ▧")}
+function pendingDemand(){let demand=Array(ITEMS.length).fill(0);for(let q of shop.queue)demand[q.item]+=q.qty;return demand}
+function orderStockNeed(){let demand=pendingDemand();return demand.reduce((sum,want,id)=>sum+Math.min(bag(id),Math.max(0,want-shop.stock[id])),0)}
+function stockOrders(silent=false){if(!trainingAllows(3))return 0;let demand=pendingDemand(),q=0,required=Math.max(0,orderStockNeed()-(stockCap()-total(shop.stock)));
+ if(required){for(let i=0;i<ITEMS.length&&required>0;i++){let move=Math.min(required,Math.max(0,shop.stock[i]-demand[i]));shop.stock[i]-=move;changeBag(i,move);required-=move}}
+ for(let customer of shop.queue){let id=customer.item,amount=Math.min(bag(id),Math.max(0,demand[id]-shop.stock[id]),stockCap()-total(shop.stock));if(amount>0){changeBag(id,-amount);shop.stock[id]+=amount;q+=amount}}
+ if(q&&!silent)change(quantityLabel(q,"Elixier","Elixiere")+" für Bestellungen eingeräumt.","shelf","+"+q+" ▧");else if(!q&&!silent)toast("Keine offene Bestellung mit vorhandener Ware.");return q;
+}
+function stockAll(){if(!trainingAllows(3))return;let q=0;function add(i,requested){let size=Math.min(requested,bag(i),stockCap()-total(shop.stock));if(size>0){changeBag(i,-size);shop.stock[i]+=size;q+=size;}}let demand=Array(ITEMS.length).fill(0);for(let customer of shop.queue)demand[customer.item]+=customer.qty;for(let i=0;i<ITEMS.length;i++)add(i,Math.max(0,demand[i]-shop.stock[i]));let prev=-1;while(total(shop.stock)<stockCap()&&q!==prev){prev=q;for(let i=0;i<ITEMS.length;i++)add(i,5);}if(q)change(quantityLabel(q,"Elixier","Elixiere")+" in die Auslage gestellt.","shelf","+"+q+" ▧");else toast("Keine Ware oder Auslage voll.")}
+const customerNames=["Lina","Marek","Yara","Dorian","Elara","Tarek","Iris","Niam","Rhea","Finn","Amara","Silas","Mira","Leif","Sven","Noor","Ari","Celia"];
+const colors=["#9a695d","#697f9f","#82708e","#9b8a52","#567f6c","#b18b67","#6f947d","#886e4c"];
+const CUSTOMER_PROFILES=Object.freeze({
+ regular:{label:"",patience:90000,tipWindow:65000,tipRate:.10},
+ urgent:{label:"Eilbestellung",patience:60000,tipWindow:45000,tipRate:.20},
+ stockup:{label:"Vorratswunsch",patience:120000,tipWindow:90000,tipRate:.15},
+ gift:{label:"Geschenkwunsch",patience:100000,tipWindow:60000,tipRate:.12},
+ patient:{label:"Geduldiger Kunde",patience:180000,tipWindow:100000,tipRate:.08}
+});
+const profileFor=seq=>["regular","urgent","stockup","gift","patient"][Math.abs(seq)%5];
+const quietTraffic=()=>!TRAINING_MODE&&estate().traffic==="quiet";
+const patienceWarning=q=>!!q&&!quietTraffic()&&!shop.evening&&!introActive()&&!guidedPractice()&&q.patience>0&&q.patience<=30000;
+const patienceText=q=>shop.evening?"Morgen":quietTraffic()?"∞":(patienceWarning(q)?"⚠ ":"")+Math.max(0,Math.ceil(q.patience/1000))+" s";
+const customerPenalty=q=>shop.day<=2?0:Math.min(shop.rep,q?.traffic==="busy"?2:1);
+function lostCustomerMessage(q,penalty){return q.name+(avail(q.item)>=q.qty?" wurde nicht rechtzeitig bedient · Bestellung: ":" geht ohne ")+q.qty+" × "+ITEMS[q.item].name+(shop.day<=2?" · kein Rufverlust (Schonfrist Tag 1–2)":" · −"+penalty+" Ruf"+(penalty===0?" (bereits 0)":""))+"."}
+const customerProfile=q=>CUSTOMER_PROFILES[q.profile]||CUSTOMER_PROFILES.regular;
+const tipTime=q=>Math.max(0,(Number(q.tipWindow)||0)-(Number(q.waited)||0));
+const tipAmount=q=>{if(tipTime(q)<=0)return 0;const r=ITEMS[q.item];return Math.max(0,Math.min(Math.round(r.price*q.qty*customerProfile(q).tipRate),2*r.price*q.qty-customerValue(r)*q.qty))};
+const WORRIES=["Guten Tag! Die letzten Nächte waren lang.","Guten Tag! Bei mir zu Hause zieht es durch jede Ritze.","Guten Tag! Morgen habe ich einen schweren Weg vor mir.","Guten Tag! Meine Nachbarin schwört auf deine Fläschchen.","Guten Tag! Seit dem Regen will nichts mehr gelingen."];
+function customerRequest(q){const name=ITEMS[q.item].name,qty=q.qty;
+ if(q.forestRegular)return "Schön, dich wiederzusehen! Für den Wald brauche ich "+qty+" × "+name+".";
+ if(q.profile==="urgent")return "Ich bin auf dem Sprung! "+qty+" × "+name+" wären wunderbar.";
+ if(q.profile==="stockup")return "Ich fülle meine Vorräte auf. Bitte "+qty+" × "+name+".";
+ if(q.profile==="gift")return "Ein Geschenk für einen Freund – bitte "+qty+" × "+name+".";
+ if(q.profile==="patient")return "Ich habe Zeit. "+qty+" × "+name+" genügen mir.";
+ const done=shop.story?.done||[],h=[...String(q.uid)].reduce((n,c)=>n+c.charCodeAt(0),0);
+ if(h%3===0&&done.includes("lantern"))return "Seit die Waldlaterne wieder brennt, gehe ich den kurzen Weg. Ich hätte gerne "+qty+" × "+name+".";
+ if(h%4===0&&done.includes("roots"))return "Die alte Esche treibt wieder aus, hast du gesehen? Bitte "+qty+" × "+name+".";
+ return WORRIES[h%WORRIES.length]+" Hast du "+qty+" × "+name+"?";
+}
+const customerLabel=q=>[q.forestRegular?"Stammkunde · Waldrezept":"",q.qty>=5?"Großbestellung · mehr Zeit":"",q.profile?customerProfile(q).label:""].filter(Boolean).join(" · ");
+function tipMarkup(q){return q.tipWindow&&tipText(q)?`<span class="customer-tip" data-tip="${q.uid}">${tipText(q)}</span>`:""}
+function tipText(q){if(quietTraffic())return tipAmount(q)?"Trinkgeld bei schneller Bedienung":"";if(shop.evening)return "Trinkgeldfrist pausiert";const amount=tipAmount(q);return amount?"Trinkgeld +"+amount+" ◈ · "+Math.ceil(tipTime(q)/1000)+" s":tipTime(q)>0?"Verkaufsbonus ausgeschöpft":"Trinkgeldfrist vorbei"}
+
+function spawnCustomer(){
+ if((shop.evening||customerBreak())&&!guidedPractice())return false;
+ if(TRAINING_MODE&&tutorialStage()<LESSONS.length){
+  if(shop.queue.length||shop.served>0)return false;
+  shop.queue.push({uid:"c0",name:"Lina",color:colors[0],item:1,qty:2,patience:180000});shop.customerIndex=1;return true;
+ }
+ if(shop.queue.length>=customerCapacity()||shop.day<3&&estate().traffic!=="busy"&&shop.queue.length>0)return false;
+ let seq=shop.customerIndex++,id,qty;
+ let demand=pendingDemand(),supply=r=>Math.max(0,shop.stock[r.id]+bag(r.id)-demand[r.id]);
+ let stocked=ITEMS.filter(r=>supply(r)>0).sort((a,b)=>supply(b)-supply(a));
+ if(!seq&&!s.known.length){id=1;qty=2}
+ else{
+  // Prefer existing stock, especially well-stocked products. Avoid overselling
+  // a product already promised to other customers.
+  let pool=[...new Set([...s.known,...shop.discovered])].filter(i=>ITEMS[i]&&(isBase(i)?template(i)||supply(ITEMS[i])>0:i<40?supply(ITEMS[i])>0||sl("refinery")>0:supply(ITEMS[i])>0));
+  if(!pool.length)pool=[1];
+  if(stocked.length&&Math.random()<.82){let choices=stocked.slice(0,Math.max(1,Math.min(4,stocked.length)));id=choices[Math.floor(Math.random()*choices.length)].id}
+  else{let unreserved=pool.filter(i=>demand[i]===0);if(unreserved.length)pool=unreserved;id=pool[Math.floor(Math.random()*pool.length)]}
+  if(shop.dayGoal.kind==="product"&&!shop.dayRewarded&&!(shop.dayProductSales[shop.dayGoal.item]>=shop.dayTarget)&&!demand[shop.dayGoal.item])id=shop.dayGoal.item;
+  qty=Enterprise.orderQty(shop,maxBatch(),!isBase(id),refineMax(),supply(ITEMS[id]));
+ }
+ let regular=null;
+ if(!TRAINING_MODE&&!safePractice()&&Story.state(shop).done.length&&Forest.state(shop).regularDay!==shop.day){
+  const pool=Forest.recipes.filter(r=>Forest.recipeUnlocked(shop,r.id)&&!shop.queue.some(q=>q.name===r.person)&&!demand[r.id]&&(supply(r)>0||[r.a,r.b].every(i=>(s.materials[i]||0)>0||Forest.isMaterial(i)&&Forest.left(shop,Forest.nodeFor(i))>0)));
+  if(pool.length){regular=pool[shop.day%pool.length];id=regular.id;qty=1;Forest.state(shop).regularDay=shop.day;}
+ }
+ const profile=regular?"patient":safePractice()?null:profileFor(seq),trait=profile?CUSTOMER_PROFILES[profile]:null;
+ if(trait&&profile==="stockup"){const ceiling=Enterprise.orderLimit(shop,maxBatch(),!isBase(id),refineMax());qty=Math.min(qty+1,ceiling,Math.max(qty,supply(ITEMS[id])||qty+1))}
+ if(trait&&profile==="gift")qty=1;
+ // Large orders must be orderable from existing stock; without stock a
+ // regular customer can request only a manageable first production run.
+ const readyStock=supply(ITEMS[id]),r=ITEMS[id];if(id>=40&&!regular)qty=Math.max(1,Math.min(qty,readyStock||1));
+ if(readyStock<5)qty=Math.min(qty,Math.max(readyStock,isBase(id)?Math.min(4,Math.max(2,yieldFor(r,r.mode))):2));
+ const traffic=estate().traffic,patience=regular?180000:qty>=5?180000:Math.round(patienceFor(shop.day,profile)*(traffic==="busy"&&shop.day>=3?.75:1));
+ shop.queue.push({uid:"c"+seq,name:regular?.person||customerNames[seq%customerNames.length],forestRegular:!!regular,color:colors[seq%colors.length],item:id,qty,patience,traffic,...(trait?{profile,tipWindow:trait.tipWindow,waited:0}:{})});return true;
+}
+function arrived(uid){if(!world)return true;let p=world.npc.get(uid);return !!p&&!p.moving&&!!p.goal&&dist(p,p.goal)<12}
+function serve(uid,byClerk=false){if(shop.evening&&!guidedPractice()){toast("Der Laden ist für heute geschlossen.");return false}if(!trainingAllows(4))return false;let q=shop.queue.find(x=>x.uid===uid);if(!q||(byClerk?shop.stock[q.item]:avail(q.item))<q.qty||!arrived(uid))return false;let r=ITEMS[q.item],baseGold=customerValue(r)*q.qty,tip=byClerk?0:tipAmount(q),gold=baseGold+tip,xp=4+Math.floor((q.qty-1)/3),rp=2+Math.floor((q.qty-1)/4),rep=(isBase(q.item)?(shop.served%2?0:1):1)+Math.min(2,Math.floor((q.qty-1)/5));const fromBag=byClerk?0:Math.min(bag(q.item),q.qty);if(fromBag)changeBag(q.item,-fromBag);shop.stock[q.item]-=q.qty-fromBag;shop.queue=shop.queue.filter(x=>x.uid!==uid);s.gold+=gold;amountLedger("income",gold);s.xp+=xp;s.rp+=rp;s.sold+=q.qty;shop.served++;amountLedger("served",1);shop.rep+=rep;shop.revenue+=gold;shop.daySales++;shop.dayRevenue+=gold;shop.dayProductSales[q.item]=(shop.dayProductSales[q.item]||0)+q.qty;if(uid===selectedUid){if(world?.clearCustomer)world.clearCustomer();else selectedUid=null;if(drawer==="customer")closeDrawer()}if(world&&!world.inCourtyard){const p=world.npc?.get(uid);world.particle(p?.x??590,p?.y??412,"+"+gold+" ◈");window.alchemistPlayEffect?.("sale")}change((byClerk?"Helfer: ":"")+q.name+" kauft "+r.name+" · "+rewardText({gold:baseGold,xp,rp,rep})+(tip?" · Trinkgeld: +"+tip+" Gold":""),null,null,!byClerk);if(!byClerk&&!TRAINING_MODE){if(Gifts.sale(q))Gifts.offer();else Talk.thank(q);save()}return true}
+function selectedOrder(){return shop.queue.find(q=>q.uid===selectedUid)||null}
+function nearOrder(uid){if(world?.inCourtyard)return false;const p=world?.npc?.get(uid);return !!p&&dist(world.player,p)<=105&&(typeof directClear!=="function"||directClear(world.player,p))}
+function selectOrder(uid){if(drawer==="customer"&&selectedUid!==uid)resetDrawerScroll();selectedUid=uid;if(drawer==="customer"&&!selectedOrder())closeDrawer();updateHUD();if(drawer==="customer")renderDrawer()}
+function interactCustomer(uid,quick=false){if(!checkSaveAuthority()||!shop.queue.some(q=>q.uid===uid))return;selectedUid=uid;let q=selectedOrder();if(quick&&nearOrder(uid)&&arrived(uid)&&avail(q.item)>=q.qty){serve(uid);return}openDrawer("customer");updateHUD();if(!TRAINING_MODE){Talk.seen(uid);Talk.greet(q)}}
+function declineCustomer(uid){if(!trainingAllows(-1))return;let q=shop.queue.find(x=>x.uid===uid);if(!q)return;shop.queue=shop.queue.filter(x=>x.uid!==uid);shop.missed++;shop.dayLost++;const lostRep=customerPenalty(q);shop.rep-=lostRep;amountLedger("lost",1);if(uid===selectedUid){if(world?.clearCustomer)world.clearCustomer();else selectedUid=null;if(drawer==="customer")closeDrawer()}change(lostCustomerMessage(q,lostRep),null,null,true)}
+function resetDrawerScroll(){for(const id of ["drawer","drawerScroll","drawerBody","recipeList"]){let el=$(id);if(el)el.scrollTop=0}}
+function openDrawer(id){window.alchemistCloseDesktopLayers?.();const changed=drawer!==id||$("drawer").hidden;if(changed){window.alchemistStopVoice?.();recipeExpanded=false;recipeQuery="";if($("recipeSearch"))$("recipeSearch").value="";recipeListKey=null;drawerHTMLCache=null;drawerKey=null;resetDrawerScroll()}drawer=id;$("drawer").classList.toggle("visitor-sheet",id==="visitor");$("drawer").hidden=false;document.body.classList.add("drawer-open");renderDrawer(true);if(changed){resetDrawerScroll();if(id==="visitor")world?.camera()}}
+
+function closeDrawer(){const wasVisitor=drawer==="visitor";if(drawer==="forestKeeper"&&lastStoryEnding){lastStoryEnding=null;refreshStory()}window.alchemistStopVoice?.();$("drawer").classList.remove("visitor-sheet");drawer=null;drawerKey=null;drawerHTMLCache=null;recipeExpanded=false;recipeQuery="";recipeListKey=null;drawerDirty=false;$("drawer").hidden=true;document.body.classList.remove("drawer-open");resetDrawerScroll();window.alchemistSyncDrawerPrimary?.();renderTutorial();if(wasVisitor)world?.camera()}
+function near(id){if(world?.inCourtyard)return !!world.nearExterior(id);let st=STATIONS.find(x=>x.id===id);return st&&world&&dist(world.player,st)<=110}
+function interact(id,quick=false){if(!checkSaveAuthority()||!near(id))return;
+ if(id==="gate"){closeDrawer();world.enterCourtyard();refreshVisitor();return}
+ if(id==="village"){closeDrawer();world.enterVillage();return}
+ if(id==="forest"){closeDrawer();world.enterForest();return}
+ if(id==="forestKeeper"){if(world.inForest){lastStoryEnding=null;openDrawer(id)}return}
+ if(Expedition.nodes[id]||Expedition.consoles[id]){if(world.inForest)openDrawer(id);return}
+ if(Object.hasOwn(Story.nodes,id)||id==="forestLantern"){if(world.inForest)openDrawer(id);return}
+ if(id==="market"){if(world.inVillage)openDrawer("market");return}
+ if(id==="villageBoard"){if(world.inVillage)openVillageBoard();return}
+ if(id==="builder"){if(world.inVillage)openDrawer("builder");return}
+ if(id==="annex"){if(TRAINING_MODE)return;if(villageState().annex){closeDrawer();world.enterAnnex()}else openDrawer("annex");return}
+ if(id==="reserve"){if(world.inAnnex)openDrawer("reserve");return}
+ if(id==="greenhouse"){if(TRAINING_MODE)return;if(gardenState().built){closeDrawer();world.enterGarden();return}openDrawer("greenhouse");return}
+ if(id.startsWith("plot")){if(world.inGarden)openDrawer(id);return}
+ if(id==="mailbox"){openDrawer("mailbox");return}
+ if(id==="visitor"){openDrawer("visitor");return}
+ if(quick){
+  if(id==="shelf"&&quick==="orders"){if(orderStockNeed()>0)stockOrders();else openDrawer("shelf");return}
+  if(id==="herbs"){if(canGather())gatherAtStation();else openDrawer("herbs");return}
+  if((id==="brew"||id==="refine")&&shop.devices[id]&&Date.now()>=shop.devices[id].end){collectDevice(id);return}
+  if(id==="shelf"&&orderStockNeed()>0&&!guidedPractice()){stockOrders();return}
+  if(id==="shelf"&&total(shop.stock)<stockCap()&&ITEMS.some(r=>bag(r.id)>0)){stockAll();return}
+  if(id==="counter"){let q=shop.queue.find(q=>arrived(q.uid)&&avail(q.item)>=q.qty);if(q){serve(q.uid);return}}
+  if(id==="brew"&&!shop.devices.brew&&!(Story.active(shop)&&Story.gathered(shop)&&Story.state(shop).active.stage==="gather")&&canStartMix(selectedBatch)){startBase();return}
+ }
+ openDrawer(id)
+}
+function uiButton(a,txt,disabled=false,style=""){return `<button data-ui="${a}" class="btn ${style}" ${disabled?"disabled":""}>${txt}</button>`}
+const row=(symbol,head,text,actions="",extra="")=>`<div class="rowcard ${actions?"vertical":""} ${extra}"><span class="symbol">${symbol}</span><div class="grow"><strong>${head}</strong><small>${text}</small></div>${actions?'<div class="row-actions">'+actions+'</div>':""}</div>`;
+const jobBox=(key)=>{let d=shop.devices[key];if(!d)return "";let ready=Date.now()>=d.end,label=key==="brew"?brewJobLabel(d):ITEMS[d.id]?.name;return `<div class="jobbox ${ready?"ready":""}"><h3>${ready?"Fertig!": "Apparatur arbeitet"}</h3><p>${label}${d.kind==="quest"?" · 1 Sonderelixier · Auftragstasche":key==="brew"&&label==="Unbekanntes Gebräu"?" · Ergebnis beim Abholen":" · "+quantityLabel(d.yield,"Elixier","Elixiere")}</p>${ready?uiButton("collect:"+key,!["experiment","quest"].includes(d.kind)&&!bagFits(d.yield,key)?"Rucksack voll · Platz schaffen":"✦ Ergebnis abholen",!["experiment","quest"].includes(d.kind)&&!bagFits(d.yield,key),"block"):`<div class="list-progress"><i data-progress="${key}"></i></div><p data-job-time="${key}"></p><p>Du kannst dich inzwischen um deinen Laden kümmern.</p>${uiButton("close","Weiterarbeiten",false,"block secondary")}`}</div>`};
+function herbsHTML(){return `<div class="jobbox"><h3>Deine Zutaten</h3><div class="materials">${M.map((m,i)=>unlocked(i)?`<div class="material"><span class="symbol" style="color:${m.glow}">${m.icon}</span><strong>${m.name}</strong><small>${n(s.materials[i])} verfügbar</small><small>${materialSource(i)}</small></div>`:"").join("")}</div></div>${uiButton("harvest",gatherLabel(),!canGather(),"block")}${`<h3>Nachschub besorgen</h3>${!TRAINING_MODE?uiButton("go:greenhouse",gardenState().built?"🌱 Pflanzen anbauen und ernten":"🌱 Gewächshaus eröffnen",false,"block secondary"):""}${uiButton("go:market","◈ Mineralien & Pflanzen kaufen",false,"block secondary")}${TRAINING_MODE&&!guidedPractice()?uiButton("daybook","Tagesbuch",false,"block secondary"):""}<p class="caption">Wildes Mondmoos: einmal täglich den gesamten Vorrat sammeln. Im Gewächshaus wachsen Pflanzen; der Dorfmarkt liefert Mineralien und weitere Zutaten.</p>`}`}
+
+function lastBrewReady(){const b=s.lastBrew;if(!b||shop.devices.brew||b.batch>maxBatch()||!productionAllowed("brew",b.batch)||!bagFits(brewSpace(b.batch,BASE.find(r=>[r.a,r.b].sort().join()===b.mix.slice().sort().join()),b.mode)))return false;const [a,c]=b.mix;return unlocked(a)&&unlocked(c)&&s.materials[a]>=b.batch*(a===c?2:1)&&s.materials[c]>=b.batch}
+function repeatBrew(){if(!near("brew")||drawer!=="brew"||!s.lastBrew||shop.devices.brew)return false;const b=s.lastBrew;
+ s.selection=b.mix.slice();s.mode=b.mode;selectedBatch=Math.min(maxBatch(),b.batch);save();
+ if(!lastBrewReady()){const missing=supplyShortage();toast(missing.length?shortageText(missing)+". "+shortageLabel(missing)+".":brewBlockReason()||"Die letzte Mischung ist noch nicht verfügbar.");if(missing.length)world.goto(shortageDestination(missing));else renderDrawer(true);return false}
+ return startBase()
+}
+function lastBrewHTML(){if(!s.lastBrew||guidedPractice())return "";const b=s.lastBrew,secret=BASE.find(r=>[r.a,r.b].sort().join()===[...b.mix].sort().join());if(secret&&s.known.includes(secret.id)&&!template(secret.id))return "";const mix=b.mix.map(i=>M[i].name).join(" + ");return '<div class="jobbox repeat-brew"><p class="caption">Letzte Mischung: '+mix+' · '+b.mode+' · '+b.batch+'×</p>'+uiButton("repeatbrew","Noch einmal brauen",!!shop.devices.brew,"block secondary")+'</div>'}
+function autoHTML(){if(!level("automaton"))return "";const chosen=s.autoRecipe;return '<div class="jobbox"><h3>Aether-Automat</h3><p class="caption">Kein EP- oder Forschungsgewinn · stoppt am Bestandslimit (Rucksack, Auslage, Lager und Fernauftrag) oder bei vollem Rucksack.</p><select id="autoSelect" aria-label="Automatische Rezeptur"><option value="">Pausiert</option>'+s.known.filter(isBase).map(id=>'<option value="'+id+'" '+(chosen===id?"selected":"")+' '+(!resonanceKnown(id)?"disabled":"")+'>'+baseRecipe(id).name+(!resonanceKnown(id)?" · Resonanz unbekannt":"")+'</option>').join("")+'</select>'+(chosen!==null&&isBase(chosen)?'<label class="field-label" for="autoLimit">Bestandslimit · '+autoInventory(chosen)+' vorhanden</label><select id="autoLimit">'+[10,20,30,40,60,100,200,999,...[autoLimit(chosen)]].filter((x,i,arr)=>arr.indexOf(x)===i).sort((a,b)=>a-b).map(q=>'<option value="'+q+'" '+(q===autoLimit(chosen)?"selected":"")+'>'+q+'</option>').join("")+'</select>':"")+'</div>'}
+function brewHTML(){if(shop.devices.brew)return jobBox("brew")+autoHTML();let r=currentRecipe(),mix=currentMix(),qty=clamp(selectedBatch,1,maxBatch()),known=knownMix(r),risk=!!mix&&!known&&!guidedPractice(),blocked=brewBlockReason(qty),hint=known&&resonanceKnown(r.id)?"Optimale Resonanz: "+r.mode:mix?"Resonanz unbekannt. "+(r?resonanceHint(r):""):"Wähle zwei Stoffe, auch zweimal denselben.";
+ return `<p>Wähle die Stoffe, die du im Kessel verbinden willst.</p><div class="materials">${M.map((m,i)=>unlocked(i)?`<button class="material ${count(s.selection,i)?"selected":""}" data-ui="pick:${i}" ${!unlocked(i)?"disabled":""}><span class="amount">${unlocked(i)?n(s.materials[i]):"🔒"}</span><span class="symbol" style="color:${m.glow}">${unlocked(i)?m.icon:"?"}</span><strong>${unlocked(i)?m.name:"Unbekannter Stoff"}</strong><small>${count(s.selection,i)?count(s.selection,i)+"× ausgewählt":unlocked(i)?m.type:"Noch nicht freigeschaltet"}</small></button>`:"").join("")}</div>${!TRAINING_MODE&&M.some((_,i)=>!unlocked(i))?`<button class="locked-seeds" data-ui="letters">🔒 ${M.filter((_,i)=>!unlocked(i)).length} weitere Rohstoffe · durch Besucher</button>`:""}<div class="slots">${[0,1].map(i=>{let m=M[s.selection[i]];return `<button class="slot ${m?"filled":""}" data-ui="remove:${i}" ${!m?"disabled":""}>${m?m.icon+" "+m.name:"+ Stoff wählen"}</button>`}).join('<span class="plus">+</span>')}</div>${s.selection.length?uiButton("clearSelection","Auswahl leeren",false,"small ghost"):""}<span class="field-label">Resonanz</span><div class="segmented">${modes.map(m=>`<button class="${s.mode===m?"selected":""}" data-ui="mode:${m}">${m}</button>`).join("")}</div><p class="caption">${hint}</p>${previousMixHTML()}${known&&resonanceKnown(r.id)&&s.mode!==r.mode?'<p class="caption experiment-risk">Falsche Resonanz: weniger Elixiere, keine EP oder Forschung.</p>':""}<label class="field-label">Chargen</label><div class="segmented">${batchChoices().map(q=>`<button data-ui="batch:${q}" class="${qty===q?"selected":""}">${q}×</button>`).join("")}</div>${mix?`<p class="caption">${known?r.name:"???"} · ${canStartMix(qty)?"Material vorhanden":"Nicht genügend Rohstoffe"} · ca. ${Math.ceil(duration()*Math.pow(qty,.65)/1000)} s</p><div class="jobbox brew-estimate"><div class="kv"><span>Verbrauch</span><b>${mix.a===mix.b?2*qty+" × "+M[mix.a].name:qty+" × "+M[mix.a].name+" + "+qty+" × "+M[mix.b].name}</b></div><div class="kv"><span>Ergebnis</span><b>${known?(resonanceKnown(r.id)||safePractice()?quantityLabel(yieldFor(r,s.mode)*qty,"Elixier","Elixiere"):(yieldFor(r,r.mode)-1)*qty+"–"+yieldFor(r,r.mode)*qty+" Elixiere"):"???"}</b></div>${risk?`<p class="experiment-risk">Unbekannte Mischungen können misslingen. Bei falscher Resonanz erhältst du nur einen Hinweis; andere Mischungen können Schlacke oder einen seltsamen Trank ergeben. Bekannte Rezepte sind sicher, aber falsche Resonanz bringt keine EP oder Forschung.</p>`:""}${missingIngredients(mix,qty).length?uiButton("go:"+shortageDestination(missingIngredients(mix,qty)),shortageLabel(missingIngredients(mix,qty))+" · "+shortageText(missingIngredients(mix,qty)),false,"block secondary"):""}</div>`:""}${mix?capacityNote(brewSpace(qty)):""}${productionNote("brew")}${lastBrewHTML()}${uiButton("start",blocked|| (risk?"⚗ Experiment starten":"⚗ Kessel bedienen"),!!blocked,"block")}<div style="margin-top:8px">${uiButton("close","Zurück in den Laden",false,"block secondary")}</div>${autoHTML()}`}
+function refineHTML(){
+ if(shop.devices.refine)return jobBox("refine");
+ if(!sl("refinery"))return `<div class="jobbox"><h3>Veredelungswerkstatt</h3><p>Hier entstehen Meisterelixiere aus fertig gebrauten Stoffen. Erforsche die Werkstatt ab 5 Ladenruf. Reisende Meister bringen neue Rezeptrollen.</p><div class="kv"><span>Ladenruf</span><b>${shop.rep}/5</b></div></div>${uiButton("go:research","Werkstatt freischalten",false,"block")}`;
+ let qty=clamp(selectedRefineBatch,1,refineMax());
+ const can=r=>refineAvailable(r)&&bag(r.a)>=qty&&bag(r.b)>=qty&&productionAllowed("refine",qty)&&bagFits(refineSpace(qty),null,2*qty);
+ const visible=SPECIAL.filter(r=>revealed(r.id)||TRAINING_MODE).sort((a,b)=>(b.id===focusedRefine)-(a.id===focusedRefine)||Number(can(b))-Number(can(a)));
+ return `<p>Veredle zwei fertige Elixiere aus deinem Rucksack. Goldene Rezeptkarten sind sofort herstellbar.</p>${capacityNote(refineSpace(qty),2*qty)}${productionNote("refine")}${refineMax()>1?`<label class="field-label">Veredelungs-Chargen</label><div class="segmented">${[...new Set([1,3,5,7,9,refineMax(),qty])].filter(q=>q<=refineMax()).map(q=>`<button data-ui="refinebatch:${q}" class="${q===qty?"selected":""}">${q}×</button>`).join("")}</div>`:""}${visible.map(r=>{
+  let ready=can(r),eligible=refineAvailable(r),missing=[r.a,r.b].filter(i=>bag(i)<qty),selected=r.id===focusedRefine;
+  return `<article class="refine-card ${ready?"craftable":""} ${selected?"refine-focus":""} ${!eligible?"locked":""}"><header><span class="symbol">${r.icon}</span><div><h3>${r.name}</h3><small class="refine-status">${ready?"✓ Bereit zum Veredeln":!eligible?"🔒 Ruf "+r.rep+" benötigt":!productionAllowed("refine",qty)?"Pausen-Chargen ausgeschöpft":!bagFits(refineSpace(qty),null,2*qty)?"Rucksack zu voll":"Zutaten fehlen"}</small></div></header><div class="refine-ingredients">${[r.a,r.b].map(i=>`<div class="${bag(i)>=qty?"have":"missing"}"><span>${ITEMS[i].icon} ${ITEMS[i].name}</span><b>${bag(i)}/${qty}</b></div>`).join("")}</div>${uiButton("refine:"+r.idx,ready?"✦ Jetzt veredeln · "+qty+"×":!eligible?"Ab "+r.rep+" Ruf":!productionAllowed("refine",qty)?"Morgen oder bei geöffnetem Laden":!bagFits(refineSpace(qty),null,2*qty)?"Rucksack zu voll":"Nicht genügend Elixiere",!ready,"block refine-start")}${eligible&&missing.length?`<div class="refine-missing">${[...new Set(missing)].map(i=>shop.stock[i]>0?uiButton("go:shelf",ITEMS[i].name+" aus Auslage holen",false,"block secondary"):uiButton("prepare:"+i+":"+Math.max(1,qty-bag(i)),ITEMS[i].name+" herstellen",false,"block secondary")).join("")}</div>`:""}</article>`;
+ }).join("")||'<div class="empty">Dein erster Meister muss dir eine Rezeptrolle überreichen.</div>'}<div class="jobbox"><b>${SPECIAL.length-visible.length} weitere Meisterrezepte noch geheim</b><p>Neue Besucher erscheinen mit höheren Rängen und erledigten Lieferungen.</p>${uiButton("letters","Besucher & Rezeptrollen",false,"block secondary")}</div>`
+}
+
+
+function shelfHTML(){let list=ITEMS.filter(r=>bag(r.id)>0||shop.stock[r.id]>0);return `${!guidedPractice()?'<div class="stock-actions">'+uiButton("bag","Zum Rucksack",false,"small secondary")+(villageState().annex?uiButton("go:annex","Zum Lagerhaus",false,"small secondary"):"")+"</div>":""}<p>Stelle Waren aus dem Rucksack in die Auslage, damit Kunden sie kaufen können.</p><div class="jobbox"><strong>${n(total(shop.stock))} / ${stockCap()} Auslageplätze belegt</strong><div class="list-progress"><i style="width:${total(shop.stock)/stockCap()*100}%"></i></div><div class="stock-actions">${guidedPractice()?"":uiButton("stockorders","Bestellungen einräumen",orderStockNeed()<=0,"block")}${uiButton("stockall","Alles einräumen",!list.some(r=>bag(r.id)>0)||total(shop.stock)>=stockCap(),"small secondary")}</div>${!guidedPractice()&&orderStockNeed()>0&&total(shop.stock)>=stockCap()?`<p class="caption">Beim Einräumen der Bestellungen wird freier Platz automatisch geschaffen.</p>`:""}</div><div class="segmented">${[1,5,10].map(q=>`<button class="${stockQty===q?"selected":""}" data-ui="stockqty:${q}">${q}×</button>`).join("")}</div>${list.length?list.map(r=>row(r.icon,r.name,`Rucksack: ${n(bag(r.id))} · Auslage: ${shop.stock[r.id]} · ${customerValue(r)} ◈`,uiButton("stock:"+r.id,"+"+Math.min(stockQty,bag(r.id),stockCap()-total(shop.stock))+" einräumen",bag(r.id)<=0||total(shop.stock)>=stockCap(),"small")+uiButton("unstock:"+r.id,"Einpacken",shop.stock[r.id]<=0||!bagRoom(),"small ghost"))).join(""):`<div class="empty">Noch keine Elixiere. Benutze den Kessel.</div>${uiButton("go:brew","Zum Kessel",false,"block secondary")}`}`}
+function orderAction(q){
+ if(shop.evening&&!guidedPractice())return uiButton("daybook","Nächsten Tag planen",false,"small secondary");
+ const r=ITEMS[q.item],need=q.qty-shop.stock[q.item],job=shop.devices.brew,ref=shop.devices.refine;
+ if(need<=0&&safePractice())return uiButton("go:counter","An der Theke bedienen",false,"small secondary");
+ if(need<=0)return uiButton("servego:"+q.uid,arrived(q.uid)?"Kunden direkt bedienen":"Zum Kunden gehen",false,"small secondary");
+ if(bag(q.item)>=need&&safePractice())return uiButton("go:shelf","Ware einräumen",false,"small secondary");
+ if(bag(q.item)>=need)return uiButton("stockgo",total(shop.stock)>=stockCap()?"Auslage: Platz schaffen":"Bestellungen direkt einräumen",false,"small secondary");
+ if(!isBase(q.item)){
+  if(ref)return uiButton((Date.now()>=ref.end?"pickup:":"go:")+"refine",Date.now()>=ref.end?"Veredelung abholen":"Zur Veredelung",false,"small secondary");
+  if(!sl("refinery"))return uiButton("go:research","Werkstatt erforschen",false,"small secondary");
+  let missing=[r.a,r.b].find(i=>bag(i)<1);if(missing!==undefined)return shop.stock[missing]>0?uiButton("go:shelf",ITEMS[missing].name+" einpacken",false,"small secondary"):uiButton(("prepare:"+missing),ITEMS[missing].name+" herstellen",false,"small secondary");
+  return uiButton("prepare:"+q.item+":"+Math.max(1,need-bag(q.item)),"Elixier veredeln",false,"small secondary")
+ }
+ if(job)return uiButton((Date.now()>=job.end?"pickup:":"go:")+"brew",Date.now()>=job.end?"Ergebnis abholen":"Zum arbeitenden Kessel",false,"small secondary");
+ const perBatch=Math.max(1,resonanceKnown(r.id)?yieldFor(r,r.mode):yieldFor(r,r.mode)-1),batches=Math.max(1,Math.min(maxBatch(),Math.ceil(Math.max(1,need-bag(q.item))/perBatch))),missing=missingIngredients(r,batches);if(missing.length)return uiButton("prepare:"+q.item,shortageLabel(missing)+" · "+shortageText(missing),false,"small secondary");
+ return uiButton("prepare:"+q.item,"Bestellung brauen",false,"small secondary");
+}
+const portrait=q=>Characters.src(q.name);
+function customerHTML(){let q=selectedOrder();if(!q)return '<div class="empty">Dieser Kunde hat den Laden verlassen.</div>';let r=ITEMS[q.item],ready=arrived(q.uid),enough=avail(q.item)>=q.qty,close=nearOrder(q.uid);
+ return `<div class="selected-order"><img class="customer-avatar" src="${portrait(q)}" alt=""><div><h3>${q.name}</h3><span class="customer-status">${ready?"Wartet auf Bedienung":"Kommt herein"} · <span data-patience="${q.uid}">${patienceText(q)}</span></span><p>„${customerRequest(q)}“</p>${customerLabel(q)?`<small class="customer-trait">${customerLabel(q)}</small>`:""}</div></div><div class="order-detail"><div class="kv"><span>Bestellung</span><b>${r.icon} ${r.name} ×${q.qty}</b></div><div class="kv"><span>In der Auslage</span><b>${shop.stock[q.item]} / ${q.qty}</b></div><div class="kv"><span>Im Rucksack</span><b>${bag(q.item)}</b></div><div class="kv"><span>Erlös</span> <b>${n(customerValue(r)*q.qty)} ◈</b></div>${tipMarkup(q)}</div><div class="order-actions">${uiButton("serve:"+q.uid,!close?"Geh näher zum Kunden":!ready?"Kunde läuft zur Theke":!enough?"Bestellung noch nicht bereit":"Bedienen · +"+customerValue(r)*q.qty+" ◈",!close||!ready||!enough,"block")}${!close?uiButton("customer:"+q.uid,"Zum Kunden gehen",false,"block secondary"):!enough?orderAction(q):""}${(!TRAINING_MODE||tutorialStage()>=LESSONS.length)&&close?uiButton("decline:"+q.uid,"Bestellung ablehnen",false,"small ghost"):""}</div>`;
+}
+function customersHTML(){return '<h4>Kunden im Laden</h4>'+(shop.queue.length?'<div class="customer-list">'+shop.queue.map(q=>{let r=ITEMS[q.item],ready=arrived(q.uid),enough=avail(q.item)>=q.qty;return `<button class="customer-chip ${selectedUid===q.uid?"selected":""}" data-ui="customer:${q.uid}" aria-pressed="${selectedUid===q.uid}"><img class="customer-avatar" src="${portrait(q)}" alt=""><span class="customer-info"><b>${q.name}</b><small>${r.icon} ${r.name} ×${q.qty}</small>${customerLabel(q)?`<small class="customer-trait">${customerLabel(q)}</small>`:""}${tipMarkup(q)}<span class="customer-status ${enough?"ready":""}">${ready?(enough?"Bereit zum Verkauf":"Wartet auf Ware"):"Kommt herein"}</span></span><span class="customer-time" data-patience="${q.uid}">${patienceText(q)}</span></button>`}).join("")+"</div>":'<div class="empty">Noch keine Kunden.</div>')}
+function nextMajorGoal(){
+ if(TRAINING_MODE||introActive())return null;
+ const order=Campaign.orders(s.campaign)[0],visitor=currentVisitor(),u=STORE_UP.find(x=>x.id==="refinery");
+ if(shop.day===1&&!s.campaign.claimed.includes("mira")&&!visitor)return {title:"Morgen: erster Besuch",detail:"Mira kommt frühestens an Tag 2. Heute hast du Zeit für deinen Laden.",action:"letters",button:"Chronik ansehen"};
+ if(!s.campaign.completed.length&&order)return {title:"Erster Fernauftrag",detail:order.title,action:"go:mailbox",button:"Zum Briefkasten"};
+ if(!s.campaign.completed.length&&visitor)return {title:"Erster Fernauftrag",detail:visitor.name+" wartet im Hof.",action:"go:visitor",button:"Zum Besucher"};
+ if(!sl("refinery"))return {title:"Veredelungswerkstatt",detail:n(Math.min(s.gold,u.price))+"/"+u.price+" Gold · "+n(Math.min(s.rp,u.rp))+"/"+u.rp+" Forschung · "+Math.min(shop.rep,u.rep)+"/"+u.rep+" Ruf",action:"go:research",button:"Zum Ausbau"};
+ if(order)return {title:"Nächster Fernauftrag",detail:order.title,action:"go:mailbox",button:"Zum Briefkasten"};
+ return null;
+}
+function progressionHTML(){let m=MILESTONES.find(m=>!shop.milestones.includes(m.id));return '<h4>Dein nächstes Ziel</h4>'+(!m?'<div class="milestone-card"><strong>Meister des Ladens</strong><p>Alle Meilensteine abgeschlossen!</p></div>':`<div class="milestone-card"><strong>${m.title}</strong><p>${m.desc}</p><div class="list-progress milestone-progress"><i style="width:${Math.min(100,m.value()/m.goal*100)}%"></i></div><div class="kv"><span>${Math.min(m.goal,m.value())}/${m.goal}</span><b>+${m.gold} ◈${m.rp?" · +"+m.rp+" ✧":""}</b></div>${m.go?uiButton("go:"+m.go,"Zur Station",false,"small secondary"):""}</div><p class="caption">${shop.milestones.length}/${MILESTONES.length} Meilensteine erreicht</p>`)}
+function counterHTML(){let list=shop.queue;return `${TRAINING_MODE?"":uiButton("staff","♟ Personal & Kundenverkehr",false,"block secondary")}<p>Bediene die eintreffenden Kunden. Du verkaufst direkt aus dem Rucksack oder aus der Auslage; dein Personal braucht die Auslage. Jeder zufriedene Kunde steigert deinen Ladenruf.</p><p class="caption">Teure Rezepte bringen erst ab Tag 5 den vollen Preis. Viel vom selben an einem Tag wird billiger.</p><div class="jobbox"><strong>${quantityLabel(shop.served,"Kunde","Kunden")} bedient · ${n(shop.revenue)} ◈ Ladenumsatz</strong><p>Tag ${shop.day}: ${quantityLabel(shop.daySales,"Verkauf","Verkäufe")} · ${n(shop.dayRevenue)} ◈</p></div>${list.length?list.map(q=>{let r=ITEMS[q.item],ready=arrived(q.uid),enough=avail(q.item)>=q.qty;return row(r.icon,q.name+" · "+r.name+" ×"+q.qty,`Auslage: ${shop.stock[q.item]}/${q.qty} · +${customerValue(r)*q.qty} ◈ · ${ready?"Wartet":"Kommt herein"} · <span data-patience="${q.uid}">${patienceText(q)}</span>${customerLabel(q)?" · "+customerLabel(q):""}${tipMarkup(q)}`,uiButton("serve:"+q.uid,!ready?"Kunde läuft zur Theke":enough?"Bedienen · +"+customerValue(r)*q.qty+" ◈":"Nicht genug in der Auslage",!ready||!enough,"block")+(!enough?orderAction(q):"")+uiButton("customer:"+q.uid,"Kunden ansehen",false,"small ghost"))}).join(""):'<div class="empty">Gerade wartet niemand. Neue Kunden kommen von selbst.</div>'}`}
+function guildHTML(){let list=ITEMS.filter(r=>bag(r.id)>0);return `<h3>Elixiere an die Gilde verkaufen</h3><p>Verkaufe überschüssige Elixiere aus dem Rucksack. Der Stückpreis fällt nach jedem Verkauf derselben Sorte und erholt sich am nächsten Tag. Ladenkunden zahlen deutlich mehr.</p>`+ (list.length?list.map(r=>row(r.icon,r.name,`${n(bag(r.id))} verfügbar · ${wholesalePrice(r)} ◈ nächstes Stück · Ladenkunde: ${customerValue(r)} ◈`,uiButton("sell:"+r.id,"1 verkaufen",false,"small secondary")+uiButton("sellall:"+r.id,"Alle verkaufen · "+n(wholesaleQuote(r.id,bag(r.id)))+" ◈",false,"small ghost"))).join(""):'<div class="empty">Dein Rucksack enthält keine verkäuflichen Elixiere. Ware in der Auslage und im Lagerhaus bleibt geschützt.</div>')+(!TRAINING_MODE?uiButton("contracts","Fernaufträge ansehen",false,"block secondary"):"")}
+
+function researchEntries(){
+ const items=[...upgrades.map(u=>({u,kind:"labor",action:"buy:"+u.id,l:level(u.id),full:level(u.id)>=u.max,eligible:allowed(u),c:cost(u),miss:u.requires.filter(id=>!level(id)).map(id=>upgrades.find(z=>z.id===id).name),repGap:Math.max(0,(u.rep||0)-shop.rep),evening:false})),...STORE_UP.map(u=>({u,kind:"laden",action:"shopbuy:"+u.id,l:sl(u.id),full:sl(u.id)>=(u.max||1),eligible:shopUpgradeAllowed(u),c:shopCost(u),miss:u.req&&!sl(u.req)?[STORE_UP.find(z=>z.id===u.req).name]:[],repGap:Math.max(0,u.rep-shop.rep),evening:!!u.evening&&!shop.evening}))];
+ for(const x of items){if(x.u.all&&!recipes.every(r=>s.known.includes(r.id)))x.miss.push("ursprüngliche Grundrezepte "+recipes.filter(r=>s.known.includes(r.id)).length+"/"+recipes.length);x.affordable=s.gold>=x.c.gold&&s.rp>=x.c.rp;x.ready=!x.full&&x.eligible&&x.affordable}
+ // Available purchases first; then attainable goals before distant prerequisites.
+ const compare=(a,b)=>Number(b.eligible)-Number(a.eligible)||a.miss.length-b.miss.length||a.repGap-b.repGap||Number(a.evening)-Number(b.evening)||a.c.gold-b.c.gold||a.c.rp-b.c.rp;
+ return {ready:items.filter(x=>x.ready).sort(compare),next:items.filter(x=>!x.ready&&!x.full).sort(compare).slice(0,3),later:items.filter(x=>!x.ready&&!x.full).sort(compare).slice(3),owned:items.filter(x=>x.full)}
+}
+function researchCard(x){
+ const {u,kind,l,full,eligible,c,ready,miss,repGap,evening}=x,maximum=kind==="labor"?u.max:u.max||1;
+ const price=n(c.gold)+" ◈ + "+n(c.rp)+" ✧";
+ let needs=[];
+ if(repGap)needs.push("Ruf "+shop.rep+"/"+u.rep);
+ if(miss.length)needs.push("Benötigt: "+miss.join(", "));
+ if(evening)needs.push("Feierabend abwarten");
+ if(!full&&!x.affordable){if(s.gold<c.gold)needs.push(n(c.gold-s.gold)+" Gold fehlen");if(s.rp<c.rp)needs.push(n(c.rp-s.rp)+" Forschung fehlen")}
+ const label=full?"Erworben":price+(ready?"":!eligible?" · Gesperrt":" · Noch nicht bezahlbar");
+ return '<div class="research-item" data-research-id="'+u.id+'" data-research-state="'+(full?"owned":ready?"ready":"locked")+'">'+row(u.icon,u.name+(maximum>1?" · "+l+"/"+maximum:""),u.desc+" · "+(kind==="labor"?"Labor-Technologie":"Ladenausbau")+(u.rep?" · ab "+u.rep+" Ruf":"")+(needs.length&&!full?" · "+needs.join(" · "):""),uiButton(x.action,label,!ready,ready?"block":"block secondary"),ready?"research-ready":full?"research-owned":"research-locked")+Workshop.preview(u.id)+'</div>';
+}
+function researchHTML(){
+ if(TRAINING_MODE&&tutorialStage()===5){let u=upgrades.find(z=>z.id==="satchel"),c=cost(u);return '<p>Forschung und Ausbau verbessern die Produktion und erschließen später neue Stoffe.</p><h3>Deine erste Investition</h3>'+row(u.icon,u.name,u.desc,uiButton("buy:satchel",c.gold+" ◈ · Sammelkorb kaufen",s.gold<c.gold||s.rp<c.rp,"block"))+'<p class="caption">Im normalen Spiel findest du hier auch Kessel, Automatisierung, Veredelungswerkstatt und Ladenhelfer.</p>'}
+ let g=researchEntries();
+ return `<div class="research-heading"><h3>Jetzt verfügbar <span>${g.ready.length}</span></h3>${g.ready.map(researchCard).join("")||'<p class="empty">Aktuell ist kein Ausbau bezahlbar und freigeschaltet.</p>'}</div>${g.next.length?'<h3>Deine nächsten Ziele</h3>'+g.next.map(researchCard).join(""):""}${g.later.length||g.owned.length?'<details id="researchMore" class="research-more"><summary>Weitere Ausbauten ('+g.later.length+') · Erworben ('+g.owned.length+')</summary>'+g.later.map(researchCard).join("")+(g.owned.length?'<h3>Erworben</h3>'+g.owned.map(researchCard).join(""):"")+'</details>':""}${TRAINING_MODE?"":showcaseHTML()+'<div class="research-links">'+uiButton("staff","♟ Personal verwalten",false,"block secondary")+uiButton("daybook","Tagesbuch & Planung",false,"block secondary")+'</div>'}`;
+}
+
+function bagHTML(){return `${!guidedPractice()?'<div class="stock-actions">'+uiButton("go:shelf","Zur Auslage",false,"small secondary")+(villageState().annex?uiButton("go:annex","Zum Lagerhaus",false,"small secondary"):"")+"</div>":""}<p><b>${capacityText()}</b>. ${bagCount()>BAG_CAP?"Dein alter Bestand bleibt vollständig erhalten. Räume zuerst Platz frei.":"Rohstoffe und Nebenprodukte zählen nicht zum Elixierlimit."}</p><h3>Rohstoffe</h3>${M.map((m,i)=>row(unlocked(i)?m.icon:"?",unlocked(i)?m.name:"Unbekannter Stoff",unlocked(i)?n(s.materials[i])+" im Rucksack":"Noch nicht freigeschaltet")).join("")}<h3>Elixiere</h3>${ITEMS.filter(r=>bag(r.id)>0).map(r=>row(r.icon,r.name,n(bag(r.id))+" im Rucksack")).join("")||'<div class="empty">Noch keine Elixiere.</div>'}${!TRAINING_MODE&&(shop.byproducts.slag||shop.byproducts.odd)?`<h3>Nebenprodukte</h3>${Object.entries(BYPRODUCTS).filter(([id])=>shop.byproducts[id]>0).map(([id,b])=>row(b.icon,b.name+" ×"+n(shop.byproducts[id]),b.description,uiButton("byproduct:"+id,id==="slag"?"2 Schlacke verwerten":"Trank untersuchen · +3 Forschung",id==="slag"&&shop.byproducts.slag<2,"block secondary"))).join("")}`:""}`}
+function codexHTML(){let shownBase=BASE.filter(r=>template(r.id)),shownSpecial=SPECIAL.filter(r=>revealed(r.id));return `<div class="jobbox"><h3>${s.known.length+shop.discovered.length} / ${ITEMS.length} hergestellt</h3><p>${quantityLabel(shownBase.length+shownSpecial.length,"Rezeptur","Rezepturen")} durch Experimente oder Rollen bekannt. Weitere gibt es von Reisenden und durch Waldgeschichten.</p>${uiButton("letters","Besucher & Rezeptrollen",false,"block secondary")}</div><h3>Grundrezepturen · ${s.known.length}/${BASE.length}</h3>${shownBase.map(r=>row(r.icon,r.name,M[r.a].name+" + "+M[r.b].name+" · "+resonanceLabel(r)+(resonanceHint(r)?" · "+resonanceHint(r):"")+(s.known.includes(r.id)?" · hergestellt":" · Rezeptrolle"),uiButton("prepare:"+r.id,"Zum Kessel",false,"small secondary"))).join("")}<p class="caption">${BASE.length-shownBase.length} Grundrezepturen noch unentdeckt.</p><h3>Meisterrezepturen · ${shop.discovered.length}/${SPECIAL.length}</h3>${shownSpecial.map(r=>row(r.icon,r.name,ITEMS[r.a].name+" + "+ITEMS[r.b].name+(shop.discovered.includes(r.id)?" · hergestellt":" · Rezeptrolle")+" · ab "+r.rep+" Ruf",uiButton("go:refine","Zur Veredelung",false,"small secondary"))).join("")}<p class="caption">${SPECIAL.length-shownSpecial.length} Meisterrezepturen noch geheim.</p>${failedCodexHTML()}`}
+
+function renderRecipeControl(force=false){let box=$("recipeControl");if(!box)return;let list=$("recipeList"),toggle=$("recipeToggle"),search=$("recipeSearch"),visible=drawer==="brew"&&!shop.devices.brew&&!guidedPractice();box.hidden=!visible;if(!visible)return;
+ let r=currentRecipe(),known=BASE.filter(x=>template(x.id));toggle.textContent=recipeExpanded?"Rezeptliste schließen":r&&template(r.id)?r.icon+" "+r.name+" · Rezept wechseln":"Rezeptbuch öffnen · "+known.length;toggle.setAttribute("aria-expanded",String(recipeExpanded));list.hidden=!recipeExpanded;search.hidden=!recipeExpanded;if(!recipeExpanded)return;
+ // While a pointer is selecting a recipe or a search input is focused, leave the same DOM in place.
+ let key=known.map(x=>x.id+":"+resonanceLabel(x)+":"+resonanceHint(x)).join(",")+"|"+recipeQuery+"|"+(r?.id??"");if(key===recipeListKey)return;if(backgroundTick&&!force&&recipeListKey!==null)return;
+ let q=recipeQuery.toLocaleLowerCase("de-DE").trim();list.innerHTML=known.filter(x=>!q||x.name.toLocaleLowerCase("de-DE").includes(q)).map(x=>`<button type="button" class="recipe-option ${r?.id===x.id?"selected":""}" data-ui="recipe:${x.id}"><span class="recipe-icon">${x.icon}</span><span><b>${x.name}</b><small>${M[x.a].name} + ${M[x.b].name} · ${resonanceLabel(x)}${resonanceHint(x)?" · "+resonanceHint(x):""}${s.known.includes(x.id)?"":" · Rolle"}</small></span></button>`).join("")||'<div class="empty">Keine passende Rezeptur.</div>';recipeListKey=key;
+}
+function compactStationHelp(body){
+ const p=body.querySelector?.(":scope > p:first-of-type:not(.caption)");
+ if(!p||!["bag","brew","shelf","guild","counter","refine","research"].includes(drawer))return;
+ const wrap=document.createElement("div"),button=document.createElement("button");
+ wrap.className="station-help";button.type="button";button.className="mobile-only icon-button station-help-info";button.dataset.ui="stationinfo";button.setAttribute("aria-label","Vollständigen Stationshinweis lesen");button.textContent="i";
+ p.parentNode.insertBefore(wrap,p);wrap.appendChild(p);wrap.appendChild(button)
+}
+function openGameModal(){
+ const modal=$("modal"),body=$("modalBody"),heading=body.querySelector?.("h2");
+ if(heading){heading.tabIndex=-1;heading.setAttribute("autofocus","")}
+ if(!modal.open)modal.showModal();
+ heading?.focus({preventScroll:true});body.scrollTop=0;modal.scrollTop=0
+}
+function showStationInfo(){const p=$("drawerBody").querySelector?.(".station-help p");if(!p)return;const m=$("modal"),b=$("modalBody");b.innerHTML="<h2>Stationshinweis</h2>";let copy=document.createElement("p");copy.textContent=p.textContent;b.appendChild(copy);openGameModal()}
+function renderDrawer(force=false){if(!drawer)return;
+ if(purchaseLockActive()&&purchaseDrawer===drawer&&drawerKey===drawer){syncPurchaseLock();updateDynamic();renderTutorial();return}
+let st=STATIONS.find(z=>z.id===drawer)||Object.values(FOREST_AREAS).flat().find(z=>z.id===drawer),titles={forestJournal:"Fundjournal",story:"Waldgeschichten",forestLantern:"Waldlaterne",forestKeeper:"Sonderauftrag",forestBloom:"Mondlichtpilze",forestSpring:"Alte Quelle",forestResin:"Bernsteinharz",test:"TESTMODUS",bag:"Rucksack",codex:"Kodex",daybook:"Tagesbuch",contracts:"Fernaufträge",mailbox:"Briefkasten",visitor:"Reisender Besucher",staff:"Personal",market:"Dorfmarkt",villageBoard:"Dorfaufträge",builder:"Baumeister",annex:"Lagerhaus",reserve:"Vorratslager",greenhouse:"Gewächshaus",plot0:"Beet 1",plot1:"Beet 2",plot2:"Beet 3",plot3:"Beet 4",letters:"Besucher & Rollen",customer:"Bestellung · "+(selectedOrder()?.name||"Kunde")};let body=$("drawerBody");
+ if(!force&&backgroundTick&&(Date.now()<drawerInteractionUntil||body.contains?.(document.activeElement)&&document.activeElement?.matches?.("select,input,textarea"))){drawerDirty=true;updateDynamic();return}
+ $("drawerSub").textContent=st?"STATION · "+st.icon:"DEIN LABOR";$("drawerTitle").textContent=st?st.name:titles[drawer]||"Labor";
+ let funcs={forestJournal:()=>nightHTML()+expeditionHTML(false),nightLamp:()=>nightNodeHTML("nightLamp"),nightHandle:()=>nightNodeHTML("nightHandle"),nightDoor:()=>nightNodeHTML("nightDoor"),nightDiary:()=>nightNodeHTML("nightDiary"),nightMarks:()=>nightNodeHTML("nightMarks"),nightSteps:()=>nightNodeHTML("nightSteps"),nightBox:()=>nightNodeHTML("nightBox"),nightHandle:()=>nightNodeHTML("nightHandle"),nightDoor:()=>nightNodeHTML("nightDoor"),nightCircle:()=>nightNodeHTML("nightCircle"),story:storyHTML,forestKeeper:storyHTML,forestLantern:()=>storyNodeHTML("forestLantern"),forestBloom:()=>storyNodeHTML("forestBloom"),forestSpring:()=>storyNodeHTML("forestSpring"),forestResin:()=>storyNodeHTML("forestResin"),test:testDashboard,market:marketHTML,villageBoard:villageBoardHTML,builder:builderHTML,annex:annexHTML,reserve:reserveHTML,staff:staffHTML,greenhouse:greenhouseHTML,plot0:()=>plotHTML(0),plot1:()=>plotHTML(1),plot2:()=>plotHTML(2),plot3:()=>plotHTML(3),herbs:herbsHTML,brew:()=>storyBrewHTML()+brewHTML()+focusHTML(),shelf:shelfHTML,guild:guildHTML,research:researchHTML,refine:refineHTML,counter:counterHTML,bag:bagHTML,codex:()=>codexHTML()+storyCodexHTML(),customer:customerHTML,daybook:daybookHTML,contracts:()=>contractsHTML(false),mailbox:()=>contractsHTML(true),visitor:visitorHTML,letters:lettersHTML};let html=(Expedition.nodes[drawer]||Expedition.consoles[drawer]?expeditionNodeHTML(drawer):funcs[drawer]?.())||"",scroll=$("drawerScroll").scrollTop,bodyScroll=body.scrollTop,previousKey=drawerKey,detailsOpen=previousKey===drawer&&!!$("researchMore")?.open;
+ if(drawerKey!==drawer||drawerHTMLCache!==html){body.innerHTML=html;compactStationHelp(body);if(["visitor","story","forestKeeper"].includes(drawer))window.alchemistAnimateDialogue?.();if(detailsOpen&&$("researchMore"))$("researchMore").open=true;$("drawerScroll").scrollTop=previousKey===drawer?scroll:0;body.scrollTop=previousKey===drawer?bodyScroll:0;drawerHTMLCache=html;drawerKey=drawer}drawerDirty=false;renderRecipeControl(force);syncPurchaseLock();updateDynamic();renderTutorial();window.alchemistSyncDrawerPrimary?.();window.alchemistUpdateContext?.()}
+
+function updateDynamic(){Talk.watch();if(typeof Find!=="undefined"&&typeof document.createElement==="function"&&document.body?.appendChild)Find.watch();document.querySelectorAll("[data-progress]").forEach(el=>{let d=shop.devices[el.dataset.progress];if(d)el.style.width=clamp((Date.now()-d.start)/(d.end-d.start)*100,0,100)+"%"});document.querySelectorAll("[data-job-time]").forEach(el=>{let d=shop.devices[el.dataset.jobTime];if(d)el.textContent=Math.max(0,Math.ceil((d.end-Date.now())/1000))+" s verbleibend"});document.querySelectorAll("[data-patience]").forEach(el=>{let q=shop.queue.find(q=>q.uid===el.dataset.patience);if(q)el.textContent=patienceText(q)});document.querySelectorAll("[data-tip]").forEach(el=>{let q=shop.queue.find(q=>q.uid===el.dataset.tip);if(q)el.textContent=tipText(q)});let h=document.querySelector('[data-ui="harvest"]');if(h){h.disabled=!canGather();h.textContent=gatherLabel()}window.alchemistSyncDrawerPrimary?.();window.alchemistUpdateContext?.()}
+const hudCache=new Map();const setHTML=(id,html)=>{if($(id)&&hudCache.get(id)!==html){$(id).innerHTML=html;hudCache.set(id,html)}};
+function onboardingFocusStage(){return s.campaign.testUnlockAll||shop.day>=3||shop.rep>=12||shop.served>=10?3:shop.day===2?2:1}
+function updateHUD(){
+ $("gold").textContent=n(s.gold);$("rp").textContent=n(s.rp);$("renown").textContent=n(shop.rep);$("rank").textContent=rankName(ranks,s.xp)+" · "+n(s.xp)+" EP";$("rank").title=shop.served<1?"Adept: 35 EP und 1 bedienter Kunde":shop.served<5?"Geselle: 75 EP und 5 bediente Kunden ("+shop.served+"/5)":"Rangfortschritt nach Erfahrungspunkten";$("mapDay").textContent=(shop.evening?"☾ Abend ":"☀ Tag ")+shop.day;$("customerCount").textContent=world?.inForest?"❧ Wald":world?.inGarden?"🌱 Gewächshaus":shop.queue.length+"/"+customerCapacity()+" Kunden im Laden";
+ if($("openStatus")){$("openStatus").textContent=shop.evening?"☾ Abendplanung":"● Laden geöffnet";$("openStatus").classList.toggle("evening",shop.evening)}
+ let idx=shopRanks.findLastIndex(r=>shop.rep>=r[0]),cur=shopRanks[idx],next=shopRanks[idx+1];$("shopRank").textContent=cur[1];$("reputation").textContent=next?shop.rep+" / "+next[0]+" Ruf":shop.rep+" Ruf · Meisterrang";$("repBar").style.width=(next?(shop.rep-cur[0])/(next[0]-cur[0])*100:100)+"%";
+ let t=selectedOrder()||shop.queue.find(q=>arrived(q.uid)&&avail(q.item)>=q.qty)||shop.queue[0],job=shop.devices.brew,ref=shop.devices.refine;let task="";
+ if(t){let item=ITEMS[t.item];task=`<h4>${selectedUid===t.uid?"Ausgewählte Bestellung":"Nächste Bestellung"}</h4><strong class="task-strong">${item.icon} ${item.name} ×${t.qty}</strong><p>${t.name} · +${customerValue(item)*t.qty} Gold ${customerLabel(t)?"· "+customerLabel(t):""}</p>${tipMarkup(t)}<div class="order-meter"><i style="width:${Math.min(100,shop.stock[t.item]/t.qty*100)}%"></i></div><p class="order-count">${Math.min(t.qty,shop.stock[t.item])}/${t.qty} in Auslage · ${bag(t.item)} Rucksack</p>${orderAction(t)}`}
+ else task='<h4>Aufgabe</h4><strong class="task-strong">Bereite den Laden vor</strong><p>Neue Kunden betreten den Laden automatisch.</p>';
+ if($("nextGoal")){const g=nextMajorGoal();$("nextGoal").hidden=!g;setHTML("nextGoal",g?'<h4>Nächstes großes Ziel</h4><strong>'+g.title+'</strong><p class="caption">'+g.detail+'</p>'+uiButton(g.action,g.button,false,"small secondary"):"")}
+ setHTML("task",task+studyHTML()+recoveryHTML()+(storyEnabled()&&(Story.active(shop)||storyOffer())?uiButton("story","❧ Sonderauftrag · Wald",false,"block secondary"):""));setHTML("customers",customersHTML());
+ const urgent=shop.queue.slice().sort((a,b)=>a.patience-b.patience)[0];
+ if($("desktopOrder")){const show=urgent&&!world?.inCourtyard;$("desktopOrder").hidden=!show;if(show){const item=ITEMS[urgent.item];setHTML("desktopOrder",`<span class="urgent-icon">${item.icon}</span><span class="urgent-copy"><strong>${item.name} ×${urgent.qty}</strong><small>${urgent.name} · <span data-patience="${urgent.uid}">${patienceText(urgent)}</span></small></span><span class="urgent-expand" aria-hidden="true">▾</span>`)}}
+ if($("desktopRank"))$("desktopRank").textContent=rankName(ranks,s.xp)+" · "+n(s.xp)+" EP";
+ if(!guidedPractice()){
+  setHTML("quickTask",t?`<div><strong>${ITEMS[t.item].icon} ${ITEMS[t.item].name} ×${t.qty}</strong><small>${t.name} · ${Math.min(t.qty,shop.stock[t.item])}/${t.qty} in Auslage${customerLabel(t)?" · "+customerLabel(t):""}</small></div>${orderAction(t)}`:recoveryHTML()||studyHTML()||'<div><strong>Bereit für neue Kunden</strong><small>Produziere auf Vorrat.</small></div>'+uiButton("go:brew","Zum Kessel",false,"small secondary"));
+  setHTML("resourceStrip",`<div class="raw-counters">${M.filter((_,i)=>unlocked(i)).map(m=>{let i=M.indexOf(m);return `<button class="raw-counter ${s.materials[i]<3?"low":""}" data-ui="go:${Forest.nodeFor(i)||(s.materials[i]<3?"market":"herbs")}" title="${m.name}: ${n(s.materials[i])}" aria-label="${m.name}: ${n(s.materials[i])}"><span style="color:${m.glow}">${m.icon}</span><span class="raw-name">${m.name}</span><b>${n(s.materials[i])}</b></button>`}).join("")}</div>`);
+  const goal=goalInfo();setHTML("daily",`<h4>${shop.evening?"Abendplanung":"Tagesziel"} · Tag ${shop.day}</h4><div class="kv"><span>${shop.dayRewarded?"Abgeschlossen ✓":goal.label}</span><b>${n(Math.min(goal.progress,goal.target))}/${n(goal.target)}</b></div><div class="list-progress"><i style="width:${Math.min(100,goal.progress/goal.target*100)}%"></i></div><p class="caption">${goalStatus()}${goal.perfect&&!goal.failed&&!shop.dayRewarded?" · "+rewardText(goal.bonus):""}</p>${uiButton("daybook",shop.evening?"Abend planen":"Tagesbuch",false,"block secondary")}`);
+ }
+ if($("quickTask"))$("quickTask").hidden=guidedPractice();
+ if($("resourceStrip"))$("resourceStrip").hidden=guidedPractice();
+ const stage=onboardingFocusStage();if($("daily"))$("daily").hidden=guidedPractice()||stage<3&&!shop.evening;
+ if(!TRAINING_MODE&&stage>=3){setHTML("progression",progressionHTML());$("progression").hidden=false}else if($("progression"))$("progression").hidden=true;
+ if($("summary"))$("summary").hidden=stage===1;
+ if($("journal"))$("journal").hidden=stage===1;
+ if($("customers"))$("customers").hidden=stage===1&&shop.queue.length<=1;
+ if($("campaignHUD"))$("campaignHUD").hidden=stage<3;
+ if($("jobStatus"))$("jobStatus").hidden=false;
+ if($("goalDetails"))$("goalDetails").hidden=stage<3;
+ setHTML("jobStatus","<h4>Geräte</h4>"+[["brew",job,"Kessel"],["refine",ref,"Veredelung"]].map(([key,d,label])=>`<div class="kv"><span>${label}</span><b>${key==="refine"&&!sl("refinery")?"Gesperrt":d?Date.now()>=d.end?"Fertig ✓":"Arbeitet…":"Frei"}</b></div>${d&&Date.now()>=d.end?uiButton("pickup:"+key,"Abholen",false,"small secondary"):""}`).join(""));
+ setHTML("summary",`<h4>Inventar & Betrieb</h4>${rolePower("sales")>0&&!shop.evening&&shop.queue.length&&!shop.queue.some(q=>avail(q.item)>=q.qty)?'<p class="caption">Verkaufshelfer wartet auf passende Ware.</p>':""}<div class="kv"><span>Elixiere im Rucksack</span><b>${n(bagCount())}/${BAG_CAP}</b></div><div class="kv"><span>Auslage</span><b>${total(shop.stock)}/${stockCap()}</b></div><div class="kv"><span>${shop.served===1?"Kunde bedient":"Kunden bedient"}</span><b>${shop.served}</b></div><div class="kv"><span>Entgangene Bestellungen</span><b>${shop.missed}</b></div><div class="kv"><span>Rezepte entdeckt</span><b>${s.known.length+shop.discovered.length}/${ITEMS.length}</b></div>${rolePower("sales")||rolePower("stock")||rolePower("garden")||rolePower("supply")||sl("bottler")?`<p class="caption">Automatisiert: ${[rolePower("sales")?"Verkauf":"",rolePower("stock")?"Einräumen":"",rolePower("garden")?"Garten":"",rolePower("supply")?"Nachschub":"",sl("bottler")?"Abfüllen":""].filter(Boolean).join(" · ")}</p>`:""}`);
+ if(!TRAINING_MODE){setHTML("campaignHUD",storyCard()+campaignHUDHTML());refreshVisitor();refreshStory()}
+ setHTML("journal","<h4>Laborjournal</h4>"+(s.logs.slice(0,5).map(e=>"<p>"+String(e.text).replace(/(?:Große )?Lieferaufträge|Großaufträge/g,"Fernaufträge").replace(/Lieferauftrag|Großauftrag/g,"Fernauftrag").replace(/Paketbriefkasten|Abgabebox/g,"Briefkasten").replace(/Dein Laden läuft jetzt selbstst[äa]ndig/g,"Einführung abgeschlossen")+"</p>").join("")||"<p>Dein Laden ist bereit. Geh zum Kessel.</p>"));
+ if(world){refreshVillageStations();if(world.inCourtyard&&!world.inGarden)world.setStationState("greenhouse",gardenState().built?"active":shop.rep>=1?"ready":"",gardenState().built?"Gewächshaus":shop.rep<1?"Gewächshaus · 🔒":"Gewächshaus · Bauen");for(let key of ["brew","refine"]){let d=shop.devices[key],ready=d&&Date.now()>=d.end;world.setStationState(key,ready?"ready":d?"busy":"",d?(ready?"Fertig!":"Arbeitet…"):key==="brew"?"Kessel":"Veredelung")}world.setStationState("counter",shop.queue.some(q=>arrived(q.uid)&&avail(q.item)>=q.qty)?"ready":"",shop.queue.length?"Theke · "+shop.queue.length:"Theke");world.setStationState("shelf",total(shop.stock)>0?"active":"","Auslage · "+total(shop.stock));
+ if(!world.inCourtyard){const available=!!sl("refinery"),craftable=available&&SPECIAL.some(r=>refineAvailable(r)&&bag(r.a)>0&&bag(r.b)>0);
+  const el=world.validLabels.get("refine"),quick=document.querySelector('[data-go="refine"]');
+  for(const node of [el,quick])if(node){node.classList.toggle("refine-unlocked",available);node.classList.toggle("refine-ready",craftable&&!shop.devices.refine);node.classList.toggle("refine-locked",!available)}
+  if(!shop.devices.refine)world.setStationState("refine",craftable?"active":"",available?(craftable?"Veredelung · Bereit":"Veredelung"):"Veredelung · 🔒");
+ }}
+ refreshGarden();refreshCustomerBreak();renderTutorial();
+}
+function prepare(id,desired=0){
+ desired=Math.max(0,Math.floor(Number(desired)||0));
+ if(!isBase(id)){let r=ITEMS[id];if(r){focusedRefine=id;selectedRefineBatch=Math.max(1,Math.min(refineMax(),Math.ceil(desired/(sl("apparatus")?2:1))||1));world.goto("refine")}return}
+ let r=baseRecipe(id);if(!r)return;
+ if(!unlocked(r.a)||!unlocked(r.b)){toast("Dir fehlt noch eine Zutatenfreischaltung für diese Rezeptur.");openDrawer("letters");return}
+ if(shop.devices.brew){toast("Der Kessel ist belegt. Hole zuerst das Ergebnis ab.");world.goto("brew");return}
+ if(template(id)){s.selection=[r.a,r.b];if(resonanceKnown(id))s.mode=r.mode}else s.selection=[];
+ let demand=Math.max(0,pendingDemand()[id]-shop.stock[id]-bag(id)),perBatch=Math.max(1,resonanceKnown(id)?yieldFor(r,r.mode):yieldFor(r,r.mode)-1),target=Math.max(1,Math.ceil((desired||demand)/perBatch));
+ selectedBatch=guidedPractice()?1:Math.min(target,maxBatch());
+ // For explicit quantities keep requested setting even when ingredients are short.
+ save();const missing=missingIngredients(r,selectedBatch);world.goto(missing.length?shortageDestination(missing):"brew")
+}
+function testDashboard(){
+ const led=Object.keys(shop.ledger).map(Number).concat(shop.day).filter((x,i,a)=>a.indexOf(x)===i).sort((a,b)=>b-a);
+ return '<div class="jobbox"><h3>TESTMODUS · separater Spielstand</h3><p>Wähle einen Starttag. Testwerkzeuge und Tempo kannst du jederzeit über TESTMODUS oben erneut öffnen. Der normale Spielstand bleibt unverändert.</p>'+uiButton("testunlockall","Alles freischalten · Unlock All",false,"block")+(s.campaign.testUnlockAll?'<p class="caption">✓ Unlock All aktiv: alle Rezepte, Ausbauten, Helfer, Räume, Waldaufträge und offenen Fernaufträge verfügbar.</p>':'<p class="caption">Schaltet alle Inhalte sofort frei und füllt Testvorräte auf. Wähle einen Starttag, um regulären Fortschritt zu testen.</p>')+[1,10,20,30].map(day=>uiButton("teststart:"+day,day===1?"Tag 1 · neu":"Tag "+day+" · "+({10:60,20:150,30:250}[day])+" Ruf",false,"block secondary")).join("")+'</div>'+uiButton("close","Zum Spiel · Testmodus bleibt aktiv",false,"block")+'<h3>Testwerkzeuge</h3>'+(storyEnabled()?uiButton("story","Waldgeschichten testen",false,"block secondary"):"")+''+uiButton("testgold","+1.000 Gold",false,"block")+uiButton("testrp","+100 Forschung",false,"block")+uiButton("testrep","+10 Ruf",false,"block")+uiButton("testend",shop.evening?"Nächsten Tag starten":"Tag beenden",false,"block secondary")+'<div class="segmented">'+[1,4,10].map(x=>uiButton("testspeed:"+x,x+"×"+(testSpeed===x?" ✓":""),false,"small secondary")).join("")+'</div><h3>Klänge</h3><p id="testPlaying">'+testPlayingText()+'</p><p id="testSoundLog">'+testSoundHistory.map(e=>e.time+" · "+e.text).join("<br>")+'</p><h3>Tagesübersicht</h3>'+led.slice(0,30).map(day=>{let l=shop.ledger[day]||{};return row("☀","Tag "+day,"Einnahmen "+n(l.income||0)+" · Löhne "+n(l.wages||0)+" · Einkäufe "+n(l.purchases||0)+" Gold · Bedient "+(l.served||0)+" · Verloren "+(l.lost||0))}).join("")+uiButton("testdelete","Test-Spielstand löschen",false,"block ghost")+'<p class="caption"><a href="index.html?menu=1&v=0.36.0">Hauptmenü / Spielstände</a> · <a href="game.html?tutorial=1&v=0.36.0">Separaten Übungsladen testen</a></p>';
+}
+const testSoundHistory=[],testPlaying=new Set();
+const testPlayingText=()=>testPlaying.size?"Gerade aktiv: "+[...testPlaying].join(" · "):"Gerade aktiv: kein Dauerton (Ton startet nach Interaktion).";
+window.alchemistTestSound=(text)=>{if(!TEST_MODE)return;let split=text.lastIndexOf(" · "),label=split<0?text:text.slice(0,split),status=split<0?"":text.slice(split+3);if(status==="spielt")testPlaying.add(label);if(status==="pausiert"||status==="beendet")testPlaying.delete(label);let active=$("testPlaying");if(active)active.textContent=testPlayingText();testSoundHistory.unshift({time:new Date(REAL_NOW()).toLocaleTimeString("de-DE"),text});if(testSoundHistory.length>24)testSoundHistory.pop();let el=$("testSoundLog");if(el)el.textContent=testSoundHistory.map(e=>e.time+" · "+e.text).join("\n")};
+function testStart(day){
+ if(!TEST_MODE||![1,10,20,30].includes(day)||saveConflict)return false;
+ ForestScene.skip();setTestSpeed(1);clearTimeout(purchaseTimer);purchaseLockedUntil=0;purchaseDrawer=null;if(world?.inCourtyard)world.exitCourtyard();s=initial();shop=s.shop;Celebration.clear();selectedBatch=1;selectedRefineBatch=1;selectedUid=null;previousArrivals="";world.cancelRoute();world.npc.clear();world.departures=[];Object.assign(world.player,PLAYER_START);
+ if(day>1){
+  const rep={10:60,20:150,30:250}[day];shop.day=day;shop.rep=rep;s.gold={10:6000,20:18000,30:40000}[day];s.rp={10:250,20:750,30:1600}[day];s.xp={10:700,20:2500,30:8000}[day];s.onboarding.step=INTRO_COUNT;shop.served=rep;let events=Campaign.events.filter(x=>x.day<=day&&x.rep<=rep);s.campaign.claimed=events.map(x=>x.id);s.campaign.completed=Campaign.allOrders.filter(o=>events.some(e=>e.id===o.event)).slice(0,Math.max(0,events.length-2)).map(o=>o.id);
+  s.campaign.seeds=[...new Set([0,1,2,5,...events.flatMap(x=>x.materials)])];s.campaign.scrolls=[...new Set([1,15,...events.flatMap(x=>x.recipes)])];s.known=BASE.filter(r=>s.campaign.seeds.includes(r.a)&&s.campaign.seeds.includes(r.b)).map(r=>r.id);shop.resonanceVerified=s.known.slice();shop.discovered=SPECIAL.filter(r=>s.campaign.scrolls.includes(r.id)&&r.rep<=rep).map(r=>r.id);s.materials=M.map((_,i)=>s.campaign.seeds.includes(i)?50:0);
+  for(const u of upgrades.filter(u=>u.rep<=rep&&(!u.all||recipes.every(r=>s.known.includes(r.id)))))s.up[u.id]=1;for(const u of STORE_UP.filter(u=>u.rep<=rep&&(day===30||u.id!=="academy")))shop.up[u.id]=1;shop.up.refinery=1;shop.enterprise.garden.built=true;shop.enterprise.garden.beds=day>=20?4:2;shop.enterprise.staff.elin={hired:true,role:"garden",level:1,tasks:0};shop.enterprise.staff.varek={hired:true,role:"supply",level:1,tasks:0};shop.village.annex=day>=30?3:day>=20?2:1;
+  shop.milestones=MILESTONES.filter(m=>m.value()>=m.goal).map(m=>m.id);s.onboarding.seen=tipCatalog().map(t=>t.id);chooseDayGoal(day,rep);
+ }
+ announcedRank=rankName(ranks,s.xp);announcedShopRank=rankName(shopRanks,shop.rep);shop.position={...PLAYER_START};$("modal").close();if(drawer!=="test")openDrawer("test");spawnCustomer();lastWall=Date.now();save();updateHUD();renderDrawer(true);world.camera();return true
+}
+// A sandbox-only action. Never writes to the normal save, never erases a test
+// player's existing inventory, jobs, orders or visitors. Normal gameplay limits
+// remain in force, making even the fully unlocked shop useful for QA.
+function testUnlockAll(){
+ if(!TEST_MODE||saveConflict)return false;
+ s.campaign.testUnlockAll=true;
+ s.campaign.seeds=M.slice(0,8).map((_,i)=>i);
+ s.campaign.scrolls=ITEMS.filter(r=>r.id<40).map(r=>r.id);
+ s.known=BASE.map(r=>r.id);shop.resonanceVerified=s.known.slice();
+ shop.discovered=SPECIAL.map(r=>r.id);
+ // Unlock every level and retain any legacy state greater than the current max.
+ for(const u of upgrades)s.up[u.id]=Math.max(level(u.id),u.max);
+ for(const u of STORE_UP)shop.up[u.id]=Math.max(sl(u.id),u.max||1);
+ shop.up.showcase=Math.max(Workshop.showcaseLevel(shop),Workshop.stages.length);
+ s.gold=Math.max(s.gold,100000);s.rp=Math.max(s.rp,10000);
+ s.xp=Math.max(s.xp,ranks.at(-1)[0]);shop.rep=Math.max(shop.rep,shopRanks.at(-1)[0]);shop.served=Math.max(shop.served,5);
+ s.materials=s.materials.map((v,i)=>Math.max(v,Forest.isMaterial(i)?8:100));
+ const e=estate();e.garden.built=true;e.garden.beds=4;
+ // Unlock All sets the two requested shop roles; garden and supply retain assignments.
+ for(const p of Enterprise.PEOPLE){const old=e.staff[p.id];e.staff[p.id]={hired:true,role:p.id==="eda"?"stock":p.id==="jorin"?"sales":old?.role||"idle",level:5,tasks:old?.tasks||0}}
+ shop.unpaidStaff=[];shop.unpaidNext=[];
+ const v=villageState();v.annex=Village.ANNEX.length;
+ // Keep the 60-elixir backpack limit. Test samples go to the warehouse,
+ // which remains subject to its real capacity, and existing goods stay put.
+ let room=Math.max(0,Village.capacity(shop)-total(v.bins));
+ for(let pass=0;pass<10&&room>0;pass++)for(const r of ITEMS){if(room<=0)break;if(v.bins[r.id]<10){v.bins[r.id]++;room--}}
+ s.onboarding.step=INTRO_COUNT;s.onboarding.paused=false;
+ s.onboarding.seen=[...new Set([...s.onboarding.seen,...tipCatalog().map(t=>t.id)])];s.onboarding.tipSection=null;
+ // Unlocking isn't a normal earned milestone. Don't trigger reward cascades.
+ shop.milestones=[...new Set([...shop.milestones,...MILESTONES.filter(m=>m.value()>=m.goal).map(m=>m.id)])];
+ announcedRank=rankName(ranks,s.xp);announcedShopRank=rankName(shopRanks,shop.rep);
+ if(!shop.dayRewarded)chooseDayGoal(shop.day,shop.rep);
+ refreshVisitor();save();updateHUD();renderDrawer(true);
+ toast("TESTMODUS: Alles freigeschaltet. Lagerhaus: "+total(v.bins)+"/"+Village.capacity(shop)+" Elixiere. Rucksack: "+bagCount()+"/"+BAG_CAP+".");
+ return true;
+}
+function returnToShop(){closeDrawer();if(world?.inCourtyard)return world.goto("return");return true}
+function processAction(a){if(a==="reloadSave"){location.reload?.();return}if(!checkSaveAuthority())return;const [type,v,extra]=a.split(":"),id=Number(v);if(PURCHASE_TYPES.has(type)&&purchaseLockActive())return;
+ if(type.startsWith("night")){processNightAction(type,v);return}
+ if(type.startsWith("story")){processStoryAction(type,v,extra);return}
+ if(type.startsWith("test")){
+  if(!TEST_MODE)return;
+  if(type==="testopen"){openDrawer("test");return}
+  if(type==="teststart"){testStart(id);return}
+  if(type==="testunlockall"){testUnlockAll();return}
+  if(type==="testdelete"){$("modalBody").innerHTML='<h2>Test-Spielstand löschen?</h2><p>Nur der Testmodus wird auf Tag 1 zurückgesetzt. Dein normales Spiel und der Übungsladen bleiben unverändert.</p>'+uiButton("testdeleteconfirm","Test-Spielstand löschen",false,"secondary");openGameModal();return}
+  if(type==="testdeleteconfirm"){$("modal").close();if(testStart(1))toast("Nur Test-Spielstand neu gestartet.");return}
+  if(type==="testspeed"){setTestSpeed(id);lastWall=Date.now()}
+  if(type==="testgold")s.gold+=1000;
+  if(type==="testrp")s.rp+=100;
+  if(type==="testrep")shop.rep+=10;
+  if(type==="testend"){if(shop.evening)startDay("garden");else endDay(true)}
+  save();updateHUD();renderDrawer(true);return;
+ }
+ if(type==="pickup"){if(["brew","refine"].includes(v)&&shop.devices[v]?.end<=Date.now())world.gotoPickup(v,shop.devices[v]);return}
+ if(type==="byproduct"){useByproduct(v);return}
+ if(type==="coachgo"){guideGo();return}
+ if(type==="coachdismiss"){dismissGuide();return}
+ if(type==="coachresume"){resumeIntro();return}
+ if(type==="staff"){if(!TRAINING_MODE)openDrawer("staff");return}
+ if(type==="pauseCustomers"){if(toggleCustomerBreak()!==false)markTipUsed("calm-shop");save();return}
+ if(type==="gardenwater"){waterGarden(id);return}
+ if(type==="marketbuy"){if(marketBuy(id,Number(extra))){markTipUsed("village","resource-v2","seed-"+id);save();renderDrawer()}return}
+ if(type==="villagedeliver"){deliverVillage(v);return}
+ if(type==="showcase"&&drawer==="research"){performPurchase(()=>buyShowcase(id));return}
+ if(type==="buildannex"){performPurchase(()=>buildAnnex());return}
+ if(type==="reserve"){if(reserveMove(id,extra,Number(a.split(":")[3]))){markTipUsed("annex-built");save();renderDrawer()}return}
+ if(type==="traffic"){if(setTraffic(v)){markTipUsed("calm-shop","staff-management");save();renderDrawer()}return}
+ if(type==="staffhire"){performPurchase(()=>hireStaff(v));return}
+ if(type==="staffassign"){if(assignStaff(v,extra)){markTipUsed("staff-management");save();renderDrawer()}return}
+ if(type==="stafftrain"){performPurchase(()=>trainStaff(v));return}
+ if(type==="gardenbuild"){performPurchase(()=>buildGarden());return}
+ if(type==="gardenextend"){performPurchase(()=>extendGarden());return}
+ if(type==="gardenplant"){if(plantGarden(id,Number(extra))){markTipUsed("garden-built","resource-v2","seed-"+extra);save();renderDrawer()}return}
+ if(type==="gardenharvest"){if(harvestGarden(id)){markTipUsed("garden-built","resource-v2");save();renderDrawer()}return}
+ if(type==="close"){closeDrawer();return}
+ if(type==="go"){world.goto(v);return}
+ if(type==="study"){const st=studyForDay();if(st&&!st.done&&st.kind!=="garden")prepare(st.id,1);return}
+ if(type==="laborfocus"){activateFocus();return}
+ if(type==="prepare"){prepare(id,Number(extra)||0);return}
+ if(type==="servego"){world?.gotoCustomer(v,true);return}
+ if(type==="stockgo"){world?.gotoQuickStation("shelf");return}
+ if(type==="customer"){if(world?.gotoCustomer)world.gotoCustomer(v);else world.goto("counter");return}
+ if(["bag","codex","daybook","contracts","letters"].includes(type)){if(!guidedPractice()||type==="bag"||type==="codex")openDrawer(type);return}
+ if(type==="endday"&&drawer==="daybook"){endDay();return}
+ if(type==="nextday"&&drawer==="daybook"){startDay(v);return}
+ if(type==="claimvisitor"&&drawer==="visitor"&&near("visitor")){claimVisitor(v);return}
+ if(type==="reserveorder"&&drawer==="contracts"){packOrder(v,true);return}
+ if(type==="pack"&&drawer==="mailbox"&&near("mailbox")){packOrder(v);return}
+ if(type==="unpack"&&drawer==="mailbox"&&near("mailbox")){unpackOrder(v);return}
+ if(type==="ship"&&drawer==="mailbox"&&near("mailbox")){shipOrder(v);return}
+ if(type==="recipe"&&drawer==="brew"&&near("brew")&&!shop.devices.brew&&isBase(id)&&template(id)){let r=baseRecipe(id);markTipUsed("scrolls");s.selection=[r.a,r.b];if(resonanceKnown(id))s.mode=r.mode;recipeExpanded=false;recipeQuery="";if($("recipeSearch"))$("recipeSearch").value="";recipeListKey=null;save();renderDrawer(true);return}
+ if(type==="recipeToggle"&&drawer==="brew"){markTipUsed("scrolls");recipeExpanded=!recipeExpanded;recipeListKey=null;renderRecipeControl(true);save();renderTutorial();return}
+ if(type==="guideinfo"){showDrawerGuideInfo();return}
+ if(type==="stationinfo"){showStationInfo();return}
+ if(type==="help"){help();return}
+ if(type==="reset"){reset();return}
+ if(type==="confirmReset"){clearTimeout(purchaseTimer);purchaseLockedUntil=0;purchaseDrawer=null;if(saveConflict){toast("Ein anderer Tab hat gespeichert. Bitte Seite neu laden.");$("modal").close();return}if(world?.inCourtyard)world.exitCourtyard();s=initial();shop=s.shop;Celebration.clear();announcedRank=rankName(ranks,s.xp);announcedShopRank=rankName(shopRanks,shop.rep);selectedUid=null;selectedRefineBatch=1;selectedBatch=1;stockQty=5;previousArrivals="";closeDrawer();$("modal").close();if(world){Object.assign(world.player,PLAYER_START);world.clerkActor=null;if(world.clearCustomer)world.clearCustomer();if(world.cancelRoute)world.cancelRoute();world.path=[];world.destination=null;world.npc.clear();world.departures=[];world.camera()}spawnCustomer();change("Neuer Laden eröffnet.");return}
+ // Station operations are never available remotely.
+ if(type==="harvest"&&drawer==="herbs"&&near("herbs")){gatherAtStation();return}
+ if(drawer==="brew"&&near("brew")){if(type==="pick"&&!shop.devices.brew&&unlocked(id)){if(s.selection.length===2)s.selection=[];s.selection.push(id);const r=currentRecipe();if(r&&template(r.id)&&resonanceKnown(r.id))s.mode=r.mode}else if(type==="remove"&&!shop.devices.brew)s.selection.splice(id,1);else if(type==="clearSelection"&&!shop.devices.brew)s.selection=[];else if(type==="batch"&&!shop.devices.brew&&Number.isInteger(id)&&id>=1&&id<=maxBatch())selectedBatch=id;else if(type==="mode"&&!shop.devices.brew&&modes.includes(v))s.mode=v;else if(type==="repeatbrew"){repeatBrew();return}else if(type==="start"){startBase();return}else if(type==="collect"&&v==="brew"){collectDevice("brew");return}}
+ if(drawer==="refine"&&near("refine")){if(type==="refinebatch"&&Number.isInteger(id)&&id>=1&&id<=refineMax())selectedRefineBatch=id;if(type==="refine"){startRefine(id);return}if(type==="collect"&&v==="refine"){collectDevice("refine");return}}
+ if(drawer==="shelf"&&near("shelf")){if(type==="stock"){stock(id,stockQty);return}if(type==="unstock"){unstock(id);return}if(type==="stockorders"){stockOrders();return}if(type==="stockall"){stockAll();return}if(type==="stockqty"&&[1,5,10].includes(id))stockQty=id}
+ if(type==="serve"&&((drawer==="counter"&&near("counter"))||(drawer==="customer"&&v===selectedUid&&nearOrder(v)))){serve(v);return}
+ if(type==="decline"&&drawer==="customer"&&v===selectedUid&&nearOrder(v)){declineCustomer(v);return}
+ if(drawer==="guild"&&near("guild")){if(type==="sell"||type==="sellall"){wholesale(id,type==="sellall");return}}
+ if(drawer==="research"&&near("research")){if(type==="buy"){performPurchase(()=>buyLegacy(v));return}if(type==="shopbuy"){performPurchase(()=>buyShop(v));return}}
+ save();renderDrawer(true);updateHUD()
+}
+function showDrawerGuideInfo(){const guide=$("drawerGuide");if(guide.hidden)return;let copy=guide.querySelector?.(".guide-copy")||guide.querySelector?.("p");if(!copy)return;const modal=$("modal"),body=$("modalBody");body.innerHTML="<h2>Tutorialhinweis</h2>";let p=document.createElement("p");p.textContent=copy.textContent;body.appendChild(p);openGameModal()}
+function help(){$("modalBody").innerHTML=`<h2>Dein Laden ist geöffnet</h2><ol><li><b>Laufen:</b> WASD oder Pfeiltasten. Am Smartphone tippe auf den Boden oder eine Station. Dein Alchemist läuft automatisch dorthin. Unter „Karte“ findest du alle Stationen und Orte. Im Spielmenü unter „Ansicht & Steuerung“ kannst du den ganzen Raum anzeigen oder der Figur folgen und den Zoom wählen.</li><li><b>Bedienen:</b> Drücke E oder tippe auf Interagieren. Stationen und Kunden öffnen sich automatisch, sobald du sie per Klick erreichst. E führt schnelle Aktionen direkt aus: ernten, fertigen Kessel leeren, Auslage füllen oder Kunden bedienen.</li><li><b>Produktion:</b> Ernte Rohstoffe, starte den Kessel, arbeite währenddessen weiter und hole die fertigen Elixiere ab. Unbekannte Mischungen können misslingen; Nebenprodukte kannst du im Rucksack nutzen. Bekannte Rezepte bleiben sicher; falsche Resonanz verringert den Ertrag. Ab Tag 3 helfen freiwillige Laboraufgaben beim Entdecken.</li><li><b>Verkauf:</b> Räume Elixiere in die Auslage. Warte, bis Kunden die Theke erreichen, und bediene sie am Tresen oder direkt, indem du den Kunden anklickst. Nach der Einführung haben Kunden wechselnde Geduld und Sonderwünsche. Schnelle Bedienung kann Trinkgeld bringen.</li><li><b>Ausbau:</b> Sammle Ruf. Erforsche ab 5 Ruf die Veredelungswerkstatt. Besucher im Hof bringen Saatgut, Mineralien und Rezeptrollen. Am Briefkasten verschickst du Fernaufträge. Im Tagesbuch planst du den nächsten Tag und kannst abends Umbauten kaufen, wenn die Voraussetzungen erfüllt sind.</li></ol><p>Pflanzen wachsen in deinem Gewächshaus auch offline; Mineralien kaufst du auf dem Dorfmarkt. Automatische Produktion verbraucht vorhandene Zutaten. Es gibt keinen passiven Gratis-Nachschub mehr.</p>${TRAINING_MODE?'<p>Dieser Übungsstand ist vom normalen Spiel getrennt.</p><button class="btn ghost" data-ui="reset">Tutorial neu beginnen</button>':guideHelpHTML()+'<a class="tutorial-link main-menu-link" href="index.html?menu=1&v=0.36.0">Hauptmenü / Spielstände</a><button class="btn ghost" data-ui="reset">Diesen Spielstand neu beginnen</button>'}`;openGameModal()}
+function reset(){$("modalBody").innerHTML=TRAINING_MODE?'<h2>Tutorial neu beginnen?</h2><p>Nur der Übungsstand wird zurückgesetzt. Dein normales Spiel bleibt unverändert.</p>'+uiButton("confirmReset","Übung neu starten",false,"secondary"):'<h2>Neuen Laden beginnen?</h2><p>Nur dieser Spielstand wird zurückgesetzt. Andere Spielplätze, Übung und Testmodus bleiben unverändert.</p>'+uiButton("confirmReset","Spielstand zurücksetzen",false,"secondary");openGameModal()}
+function tick(){
+ if(!checkSaveAuthority())return;
+ backgroundTick=true;try{
+ let now=Date.now(),delta=Math.max(0,Math.min(1000*testSpeed,now-lastWall));lastWall=now;let changed=false,drawerChanged=false;
+ if(level("automaton")&&s.autoRecipe!==null&&s.known.includes(s.autoRecipe)&&resonanceKnown(s.autoRecipe)&&productionAllowed("brew",1)&&now-shop.lastAutoBrew>=duration()){let r=baseRecipe(s.autoRecipe);shop.lastAutoBrew=now;if(autoProduce(r)){changed=true;drawerChanged=drawer==="brew"||drawer==="herbs"||drawer==="bag"||drawer==="shelf"||drawer==="refine"}}
+ for(let key of ["brew","refine"]){let d=shop.devices[key];if(d&&now>=d.end&&sl("bottler")&&!guidedPractice()){if(collectDevice(key)){markTipUsed("bottler");changed=true;drawerChanged=true;continue}}if(d&&now>=d.end&&!d.announced){d.announced=true;toast(key==="brew"?"Der Kessel ist fertig. Hole das Ergebnis ab!":"Die Veredelung ist fertig.");log((key==="brew"?brewJobLabel(d):ITEMS[d.id]?.name)+" kann abgeholt werden.");changed=true;drawerChanged=true}}
+ if(!document.hidden){if((!TRAINING_MODE||tutorialStage()>=LESSONS.length)&&!shop.evening){if(!introActive()&&!storyPause()&&!(estate().traffic==="quiet"?customerBreak():estate().paused)){shop.activeMs+=delta;shop.dayElapsed+=delta;}if(!customerBreak())shop.spawnTimer-=delta;if(shop.dayElapsed>=DAY_LENGTH){endDay(true);changed=true;drawerChanged=true;}
+ if(!shop.evening&&!customerBreak()&&shop.spawnTimer<=0){if(spawnCustomer()){changed=true;drawerChanged=drawer==="counter"||drawer==="customer"||drawer==="staff"}shop.spawnTimer=Enterprise.spawnInterval(shop)}
+ if(!shop.evening&&!introActive()&&!customerBreak()){
+  for(const q of shop.queue){if(!quietTraffic())q.patience-=delta;if(q.tipWindow&&arrived(q.uid))q.waited=Math.min(q.tipWindow,(Number(q.waited)||0)+delta)}
+  if(!quietTraffic()){const leaving=shop.queue.filter(q=>q.patience<=0);if(leaving.length){
+   shop.queue=shop.queue.filter(q=>q.patience>0);for(const q of leaving){const penalty=customerPenalty(q);shop.rep-=penalty;shop.missed++;shop.dayLost++;amountLedger("lost",1);rewardNotice(lostCustomerMessage(q,penalty))}
+   changed=true;drawerChanged=drawer==="counter"||drawer==="customer"||drawer==="staff";
+  }}
+ }
+}
+ let arrivals=shop.queue.map(q=>q.uid+":"+arrived(q.uid)).join(",");if(arrivals!==previousArrivals){previousArrivals=arrivals;changed=true;drawerChanged=drawer==="counter"||drawer==="customer"||drawer==="staff"}
+ if(!guidedPractice()&&rolePower("stock")>0&&now-shop.lastRestock>=Math.max(700,(3000-700*sl("masterstaff"))/rolePower("stock"))){shop.lastRestock=now;let placed=stockOrders(true);if(placed){Enterprise.record(shop,"stock");log("Regalgehilfe: "+quantityLabel(placed,"Elixier","Elixiere")+" für Bestellungen eingeräumt.");changed=true;drawerChanged=true}}
+ if((!TRAINING_MODE||tutorialStage()>=LESSONS.length)&&!shop.evening&&!storyPause()&&rolePower("sales")>0&&now-shop.lastClerk>Math.max(1200,(7500-1700*sl("masterstaff"))/rolePower("sales"))){let q=shop.queue.find(q=>arrived(q.uid)&&shop.stock[q.item]>=q.qty);if(q){shop.lastClerk=now;Enterprise.record(shop,"sales");serve(q.uid,true);changed=true}}
+ let cultivated=gardenAutomation(now),supplied=supplyAutomation(now);if(cultivated||supplied){changed=true;drawerChanged=true}
+ if(!TRAINING_MODE&&gardenState().built)for(const p of gardenState().plots){if(p&&p.end<=now&&!p.notified){p.notified=true;changed=true;drawerChanged=true;toast(M[p.material].name+" im Gewächshaus ist erntereif!")}}
+
+ }
+ if(tutorialAdvance()){changed=true;drawerChanged=true}
+ if(checkMilestones())changed=true;if(dailyGoal())changed=true;checkRankCelebrations();
+ if(changed){updateHUD();if(TEST_MODE&&drawer==="test")drawerChanged=true;lastHUD=now}
+ if(drawerChanged||drawerDirty)renderDrawer();else updateDynamic();refreshDayClock();refreshGarden(now);refreshCustomerBreak();
+ if(changed||now-lastSave>6000){save();lastSave=now}
+ }finally{backgroundTick=false}
+}
+document.addEventListener("pointerdown",e=>{if(e.target.closest?.("#drawer"))drawerInteractionUntil=Date.now()+900},true);
+document.addEventListener("focusin",e=>{if(e.target.closest?.("#drawer"))drawerInteractionUntil=Date.now()+500});
+$("recipeSearch")?.addEventListener("input",e=>{recipeQuery=e.target.value;renderRecipeControl(true)});
+document.addEventListener("click",e=>{let b=e.target.closest("[data-ui]");if(b&&!b.disabled)processAction(b.dataset.ui)});
+document.addEventListener("change",e=>{if(!checkSaveAuthority())return;if(e.target.id==="recipeSelect"&&drawer==="brew"&&near("brew")&&!shop.devices.brew){let id=Number(e.target.value);if(e.target.value!==""&&s.known.includes(id)){let r=baseRecipe(id);s.selection=[r.a,r.b];if(resonanceKnown(id))s.mode=r.mode;save();renderDrawer()}return}if(e.target.id==="autoSelect"&&drawer==="brew"&&near("brew")&&level("automaton")){let val=e.target.value;s.autoRecipe=val!==""&&s.known.includes(Number(val))&&resonanceKnown(Number(val))?Number(val):null;if(s.autoRecipe!==null)markTipUsed("automaton");shop.lastAutoBrew=Date.now();save();toast(s.autoRecipe===null?"Automat pausiert":"Automat aktiviert.");renderDrawer(true)}if(e.target.id==="autoLimit"&&drawer==="brew"&&near("brew")&&level("automaton")&&isBase(s.autoRecipe)){s.autoLimits[s.autoRecipe]=Math.max(1,Math.min(999,Math.floor(Number(e.target.value)||20)));save();renderDrawer(true)}});
+$("close").onclick=closeDrawer;$("help").onclick=help;$("modalClose").onclick=()=>$("modal").close();
+window.addEventListener("keydown",e=>{if(e.key==="Escape")closeDrawer()});window.addEventListener("pagehide",save);
+offline();
+if(!shop.queue.length&&!shop.evening&&!customerBreak()){spawnCustomer();shop.spawnTimer=Enterprise.spawnInterval(shop)}
+let lastSceneForHUD="shop";world=new ShopWorld({position:shop.position,onStation:interact,onNear:t=>{$("nearHint").textContent=t;const scene=world?.world.dataset.scene;if(scene&&scene!==lastSceneForHUD){lastSceneForHUD=scene;updateHUD()}else{refreshCustomerBreak();refreshVillageStations();renderTutorial()}},onCustomerSelect:selectOrder,onCustomerInteract:interactCustomer,onPosition:p=>shop.position=p,onMove:()=>{closeDrawer();window.alchemistCloseDesktopLayers?.()},getCustomers:()=>shop.queue,getShop:()=>shop,getLabor:()=>s.up});
+shop.position={x:world.player.x,y:world.player.y};if(TEST_MODE){document.body.classList.add("test-mode");$("testModeButton").hidden=false;document.title="ALCHEMIST – TESTMODUS · 0.36.0";}checkMilestones();checkRankCelebrations();tutorialAdvance();if(TEST_MODE)openDrawer("test");else tutorialWelcome();updateHUD();refreshDayClock();setInterval(tick,250);save();
+
+
+// ----- mobile.js -----
+"use strict";
+// A small responsive shell over the same world and game state. No second save or
+// duplicated inventory: the desktop HUD is reused as the touch overview.
+(function mobileShell(){
+ if(typeof window.matchMedia!=="function"||typeof document.body?.insertAdjacentHTML!=="function")return;
+ const hud=document.querySelector(".hud"),panel=document.getElementById("drawer");
+ if(!hud||!panel)return;
+ const match=window.matchMedia("(max-width: 760px), (max-width: 1000px) and (max-height: 540px) and (orientation: landscape), (pointer: coarse) and (hover: none) and (max-width: 1000px)");
+ const body=document.body;
+ const practice=typeof TRAINING_MODE!=="undefined"&&TRAINING_MODE;
+ body.insertAdjacentHTML("beforeend",`<button id="mobileDimmer" class="mobile-only" type="button" aria-label="Fenster schließen" tabindex="-1" hidden></button>
+ <nav id="mobileNav" class="mobile-only mobile-nav" aria-label="Spielbereiche" hidden>
+  <button type="button" data-mobile-page="shop" aria-current="page"><i aria-hidden="true">⌂</i><span>Laden</span></button>
+  <button type="button" data-mobile-page="orders"><i aria-hidden="true">▤</i><span>Aufträge</span></button>
+  <button type="button" data-mobile-page="bag" data-ui="bag"><i aria-hidden="true">▧</i><span>Rucksack</span></button>
+  <button type="button" data-mobile-page="codex" data-ui="codex"><i aria-hidden="true">✦</i><span>Kodex</span></button>
+  <button type="button" data-mobile-page="places"><i aria-hidden="true">◫</i><span>Karte</span></button>
+ </nav>
+ <section id="mobilePlaces" class="mobile-only places-sheet" aria-label="Karte und Stationen" hidden><div class="places-head"><div><span class="eyebrow">KARTE</span><h2 id="mobilePlaceTitle">Dein Laden</h2></div><button id="mobilePlacesClose" type="button" class="icon-button" aria-label="Karte schließen">×</button></div><div class="places-scroll"><h3>Stationen hier</h3><div id="mobileStationMount"></div><h3>Andere Orte</h3><div class="places-routes"><button class="flat" data-ui="go:return">⌂ Laden</button><button class="flat" data-ui="go:greenhouse">🌱 Gewächshaus</button><button class="flat" data-ui="go:village">⌂ Dorf</button><button class="flat" data-ui="go:annex">▧ Lagerhaus</button><button class="flat" data-ui="go:forest" data-story-forest hidden>❧ Wald</button><button class="flat" data-ui="staff">♟ Personal</button><button class="flat remote-research" data-ui="go:research">⚙ Ausbau im Laden</button></div></div></section>`);
+ hud.insertAdjacentHTML("afterbegin",`<div id="mobileOverviewHead" class="mobile-only mobile-overview-head">
+  <div><span class="eyebrow">ALCHEMIST</span><h2>Ladenübersicht</h2></div><div class="sheet-actions"><button id="mobileOverviewSize" class="icon-button sheet-size" type="button" aria-expanded="false" aria-label="Ladenübersicht vergrößern" title="Ladenübersicht vergrößern">▴</button><button id="mobileOverviewClose" type="button" class="icon-button" aria-label="Ladenübersicht schließen">×</button></div>
+ </div><div id="mobileOverviewTabs" class="mobile-only mobile-overview-tabs" aria-label="Ladenübersicht filtern">
+  <button type="button" data-mobile-group="orders" aria-pressed="true">Aufträge</button><button type="button" data-mobile-group="operations" aria-pressed="false">Betrieb</button>
+ </div><div id="mobileOverviewActions" class="mobile-only mobile-overview-actions">
+  <button class="btn secondary visitor-shortcut" type="button" data-ui="go:visitor" data-visitor-shortcut hidden><b aria-hidden="true">✦</b><span>Zum Besucher</span></button><button class="btn secondary" type="button" data-ui="contracts"><b aria-hidden="true">▤</b><span>Fernaufträge</span></button><button class="btn secondary" type="button" data-ui="letters"><b aria-hidden="true">✦</b><span>Briefe & Rezepte</span></button><button class="btn secondary" type="button" data-ui="staff"><b aria-hidden="true">♟</b><span>Personal</span></button><span class="mobile-travel-label" aria-hidden="true">Hingehen</span><button class="btn secondary" type="button" data-ui="go:greenhouse"><b aria-hidden="true">🌱</b><span>Gewächshaus</span></button><button class="btn secondary" type="button" data-ui="go:village"><b aria-hidden="true">⌂</b><span>Dorf</span></button><button class="btn secondary" type="button" data-ui="go:annex"><b aria-hidden="true">▧</b><span>Lagerhaus</span></button>
+ </div>`);
+ const nav=document.getElementById("mobileNav"),dimmer=document.getElementById("mobileDimmer");
+ const navButtons=[...nav.querySelectorAll("[data-mobile-page]")];
+ const tabButtons=[...hud.querySelectorAll("[data-mobile-group]")];
+ let overview=false,places=false,enabled=false,layerKey=null,expanded=false;
+ const top=document.querySelector(".top"),viewport=document.getElementById("viewport"),placesPanel=document.getElementById("mobilePlaces");
+ top.insertAdjacentHTML("beforeend",`<button id="mobileMenuToggle" class="mobile-only icon-button" type="button" aria-label="Spielmenü öffnen" aria-expanded="false">☰</button><div id="mobileInfo" class="mobile-only"></div><div id="mobileMenu" class="mobile-only hud-popover" hidden><a class="flat" href="index.html?menu=1">Hauptmenü / Spielstände</a><button type="button" class="flat" id="mobileSounds">♫ Klangeinstellungen</button><button type="button" class="flat" id="mobileHelp">Spielhilfe</button><button type="button" class="flat" data-ui="staff">♟ Personal</button><details id="mobileViewSettings"><summary>Ansicht &amp; Steuerung</summary><div class="mobile-view-options"><div class="view-label">Kamera</div><div class="view-choices" role="group" aria-label="Kameraansicht"><button type="button" data-camera-mode="overview" aria-pressed="false">Ganzer Raum</button><button type="button" data-camera-mode="follow" aria-pressed="true">Figur folgen</button></div><div class="view-label">Zoom · Figur folgen</div><div class="view-choices" role="group" aria-label="Kamerazoom"><button type="button" data-camera-zoom="1" aria-pressed="true">100 %</button><button type="button" data-camera-zoom="1.3" aria-pressed="false">130 %</button></div><button type="button" class="flat" id="mobileStickToggle" aria-pressed="false">Steuerstick im Hochformat</button><button type="button" class="flat" id="mobileEdgeToggle" aria-pressed="false">Randhinweise in Nahansicht</button><button type="button" class="flat" id="mobileCelebrationToggle" aria-pressed="false">Große Erfolgskarten</button></div></details></div>`);
+ const info=document.getElementById("mobileInfo"),menu=document.getElementById("mobileMenu"),menuToggle=document.getElementById("mobileMenuToggle"),brand=top.querySelector(".brand"),currency=top.querySelector(".currency"),testButton=document.getElementById("testModeButton");
+ function closeMenu(){menu.hidden=true;menuToggle.setAttribute("aria-expanded","false")}
+ menuToggle.addEventListener("click",()=>{const open=menu.hidden;closeNotices();menu.hidden=!open;menuToggle.setAttribute("aria-expanded",String(open))});
+ document.getElementById("mobileSounds").onclick=()=>{closeMenu();document.getElementById("audioSettings").click()};
+ document.getElementById("mobileHelp").onclick=()=>{closeMenu();help()};
+ menu.addEventListener("click",e=>{if(e.target.closest?.("[data-ui]"))closeMenu()});
+ document.addEventListener("pointerdown",e=>{if(!menu.hidden&&!menu.contains(e.target)&&!menuToggle.contains(e.target))closeMenu()});
+ const viewSettings=document.getElementById("mobileViewSettings"),modeButtons=[...viewSettings.querySelectorAll("[data-camera-mode]")],zoomButtons=[...viewSettings.querySelectorAll("[data-camera-zoom]")];
+ const CAMERA_PREF="alchemist-mobile-camera-v1";let cameraPref={overview:false,zoom:1,celebrations:false,edges:false};
+ try{const saved=JSON.parse(localStorage.getItem(CAMERA_PREF)||"{}");cameraPref={overview:saved.overview===true,zoom:saved.zoom===1.3?1.3:1,celebrations:saved.celebrations===true,edges:saved.edges===true}}catch{}
+ function saveCameraPref(){try{localStorage.setItem(CAMERA_PREF,JSON.stringify(cameraPref))}catch{}}
+ function syncCameraOptions(apply=true){
+  for(const b of modeButtons)b.setAttribute("aria-pressed",String((b.dataset.cameraMode==="overview")===cameraPref.overview));
+  for(const b of zoomButtons){b.setAttribute("aria-pressed",String(Number(b.dataset.cameraZoom)===cameraPref.zoom));b.disabled=cameraPref.overview}
+  body.classList.toggle("mobile-large-celebrations",cameraPref.celebrations);
+  body.classList.toggle("mobile-edge-guides",cameraPref.edges);
+  const edge=document.getElementById("mobileEdgeToggle");edge.setAttribute("aria-pressed",String(cameraPref.edges));edge.textContent=(cameraPref.edges?"✓ ":"")+"Randhinweise in Nahansicht";
+  const c=document.getElementById("mobileCelebrationToggle");c.setAttribute("aria-pressed",String(cameraPref.celebrations));c.textContent=(cameraPref.celebrations?"✓ ":"")+"Große Erfolgskarten";
+  if(apply&&enabled)world.setCameraMode(cameraPref.overview,cameraPref.zoom);
+ }
+ for(const b of modeButtons)b.onclick=()=>{cameraPref.overview=b.dataset.cameraMode==="overview";saveCameraPref();syncCameraOptions();closeMenu()};
+ for(const b of zoomButtons)b.onclick=()=>{cameraPref.zoom=Number(b.dataset.cameraZoom);saveCameraPref();syncCameraOptions();closeMenu()};
+ document.getElementById("mobileCelebrationToggle").onclick=()=>{cameraPref.celebrations=!cameraPref.celebrations;saveCameraPref();syncCameraOptions(false)};
+ document.getElementById("mobileEdgeToggle").onclick=()=>{cameraPref.edges=!cameraPref.edges;saveCameraPref();syncCameraOptions(false);world.camera()};
+ syncCameraOptions(false);
+ const stickToggle=document.getElementById("mobileStickToggle");let stickOn=false;try{stickOn=localStorage.getItem("alchemist-touch-stick-v1")==="1"}catch{}
+ function syncStick(){body.classList.toggle("mobile-stick-on",stickOn);stickToggle.setAttribute("aria-pressed",String(stickOn));stickToggle.textContent=(stickOn?"✓ ":"")+"Steuerstick im Hochformat"}
+ stickToggle.onclick=()=>{stickOn=!stickOn;try{localStorage.setItem("alchemist-touch-stick-v1",stickOn?"1":"0")}catch{}syncStick();closeMenu()};syncStick();
+ const stick=document.getElementById("mobileStick"),knob=stick?.querySelector(".stick-knob");let stickId=null,stickKeys=new Set();
+ function stickMove(e){if(stickId!==e.pointerId||!world)return;const r=stick.getBoundingClientRect(),dx=e.clientX-r.left-r.width/2,dy=e.clientY-r.top-r.height/2,lim=r.width*.25,len=Math.hypot(dx,dy),scale=len>lim?lim/len:1;knob.style.transform=`translate(${dx*scale}px,${dy*scale}px)`;for(const k of stickKeys)world.keys.delete(k);stickKeys.clear();if(len>8){if(dx< -8)stickKeys.add("arrowleft");if(dx>8)stickKeys.add("arrowright");if(dy< -8)stickKeys.add("arrowup");if(dy>8)stickKeys.add("arrowdown")}for(const k of stickKeys)world.keys.add(k)}
+ function releaseStick(){if(world)for(const k of stickKeys)world.keys.delete(k);stickKeys.clear();stickId=null;if(knob)knob.style.transform=""}
+ if(stick){stick.addEventListener("pointerdown",e=>{if(!enabled||stickId!==null)return;e.preventDefault();world.onMove();world.cancelRoute();stickId=e.pointerId;stick.setPointerCapture?.(e.pointerId);stickMove(e)});stick.addEventListener("pointermove",stickMove);for(const type of ["pointerup","pointercancel","lostpointercapture"])stick.addEventListener(type,releaseStick);window.addEventListener("blur",releaseStick)}
+ const noticeToggle=document.getElementById("mobileNoticeToggle"),noticePanel=document.getElementById("mobileNoticePanel");
+ const noticeText=document.getElementById("mobileNoticeText"),noticeCount=document.getElementById("mobileNoticeCount"),noticeList=document.getElementById("mobileNoticeList");
+ const notices=[...noticeHistory];let unread=notices.length;if(unread){noticeCount.textContent=String(unread);noticeCount.hidden=false}
+ function closeNotices(){noticePanel.hidden=true;noticeToggle.setAttribute("aria-expanded","false")}
+ function markRead(){unread=0;noticeCount.hidden=true}
+ function renderNotices(){
+  noticeList.replaceChildren();
+  for(const text of notices.length?notices:["Keine neuen Meldungen."]){const li=document.createElement("li");li.textContent=text;noticeList.append(li)}
+ }
+ // Keep the latest feedback legible at the top, then return to the quiet bell.
+ // Messages are session-only; no game state or storage is changed.
+ window.alchemistNotice=(value)=>{
+  const text=String(value);notices.unshift(text);if(notices.length>40)notices.pop();
+  if(noticePanel.hidden){unread++;noticeCount.textContent=unread>99?"99+":String(unread);noticeCount.hidden=false}else renderNotices();
+
+ };
+ window.alchemistShowNotice=(text,reward=false)=>{noticeText.textContent=text||"Meldungen";noticeText.title=text||"Letzte Meldungen öffnen";noticeText.dataset.reward=String(reward);measureTop()};
+ noticeToggle.addEventListener("click",()=>{closeMenu();if(!noticePanel.hidden){closeNotices();return}noticePanel.hidden=false;noticeToggle.setAttribute("aria-expanded","true");markRead();renderNotices()});
+ document.getElementById("mobileNoticeClose").addEventListener("click",closeNotices);
+ document.addEventListener("pointerdown",e=>{if(!noticePanel.hidden&&!noticePanel.contains(e.target)&&!noticeToggle.contains(e.target))closeNotices()});
+ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!noticePanel.hidden){closeNotices();noticeToggle.focus()}});
+ const coachToggle=document.getElementById("mobileCoachToggle"),coachTitle=document.getElementById("coachTitle");
+ let coachExpanded=false;
+ function setCoach(open){coachExpanded=open;body.classList.toggle("mobile-coach-expanded",open);coachToggle.setAttribute("aria-expanded",String(open));coachToggle.setAttribute("aria-label",open?"Tutorialhinweis einklappen":"Tutorialhinweis vollständig lesen");coachToggle.title=coachToggle.getAttribute("aria-label")}
+ coachToggle.addEventListener("click",()=>setCoach(!coachExpanded));
+ let previousCoach=coachTitle.textContent;
+ const sizeButtons=[document.getElementById("mobileDrawerSize"),document.getElementById("mobileOverviewSize")];
+ function setSize(open){expanded=open;body.classList.toggle("mobile-sheet-expanded",open);for(const b of sizeButtons){const label=open?"Fenster verkleinern":"Fenster vergrößern";b.textContent=open?"▾":"▴";b.setAttribute("aria-expanded",String(open));b.setAttribute("aria-label",label);b.title=label}}
+ for(const b of sizeButtons)b.addEventListener("click",()=>setSize(!expanded));
+ const mapTop=viewport.querySelector(".map-top"),nearHint=document.getElementById("nearHint"),cameraControls=document.getElementById("cameraControls");
+ // All screen overlays stay inside the world viewport in both layouts.
+ function placeStatus(){viewport.insertBefore(mapTop,cameraControls);viewport.insertBefore(nearHint,cameraControls)}
+ function measureTop(){body.style.setProperty("--mobile-top-height",top.offsetHeight+"px")}
+ if(typeof ResizeObserver!=="undefined")new ResizeObserver(measureTop).observe(top);
+ viewport.addEventListener("pointerdown",()=>{if(overview)hideOverview();if(places)hidePlaces();closeMenu()});
+
+ const currentDrawer=()=>typeof drawer==="undefined"?null:drawer;
+ const footer=document.getElementById("drawerFooter"),primary=document.getElementById("drawerPrimary"),repeat=document.getElementById("drawerRepeat"),content=document.getElementById("drawerBody");
+ let source=null,repeatSource=null;
+ const exact=(value)=>content.querySelector('button[data-ui="'+value+'"]');
+ const starts=(value)=>[...content.querySelectorAll('button[data-ui^="'+value+'"]')];
+ const enabledFirst=list=>list.find(b=>!b.disabled)||list[0]||null;
+ // Keep the action tied to the exact original button and its current state.
+ // Do not guess a purchase, recipe, sale-all or day plan when several choices exist.
+ function choosePrimary(id){
+  const one=list=>list.length===1?list[0]:null;
+  if(id==="brew")return exact("collect:brew")||content.querySelector(".story-brew button[data-ui=\"go:market\"]")||one(starts("storybrew:"))||exact("start");
+  if(id==="story"||id==="forestKeeper")return enabledFirst([...starts("storydeliver:"),...starts("storyaccept:")])||content.querySelector("button[data-story-primary]");
+  if(id?.startsWith("forest"))return one(starts("storygather:"))||content.querySelector("button[data-story-primary]");
+  if(id==="herbs")return exact("harvest");
+  if(id==="shelf"){const a=exact("stockorders"),b=exact("stockall");return a&&!a.disabled?a:b||a}
+  if(id==="refine")return exact("collect:refine")||exact("go:research")||enabledFirst(starts("refine:").filter(b=>!b.disabled));
+  if(id==="counter"||id==="customer")return enabledFirst(starts("serve:").filter(b=>!b.disabled))||(id==="customer"?one(starts("serve:")):null);
+  if(id==="guild")return one(starts("sell:"));
+  if(id==="research")return content.querySelector('[data-research-state="ready"] button[data-ui]')||(guidedPractice()?exact("buy:satchel"):null);
+  if(id==="visitor")return one(starts("claimvisitor:"));
+  if(id==="mailbox")return one(starts("ship:").filter(b=>!b.disabled));
+  if(id==="contracts")return content.querySelector('[data-ui="go:mailbox"]');
+  if(id==="daybook")return exact("endday");
+  if(id==="greenhouse")return exact("gardenbuild");
+  if(id==="builder")return exact("buildannex");
+  if(id?.startsWith("plot"))return enabledFirst([...starts("gardenharvest:"),...starts("gardenwater:")])||exact("gardenextend");
+  return null;
+ }
+ function syncDrawerPrimary(){
+  const id=currentDrawer(),next=(enabled||id==="brew")&&!panel.hidden&&!overview?choosePrimary(id):null;
+  if(source!==next){source?.classList.remove("mobile-primary-source");source=next}
+  const nextRepeat=id==="brew"&&!panel.hidden&&!overview?exact("repeatbrew"):null;
+  if(repeatSource!==nextRepeat){repeatSource?.classList.remove("mobile-primary-source");repeatSource=nextRepeat}
+  repeat.hidden=!repeatSource;repeat.disabled=!!repeatSource?.disabled;repeatSource?.classList.add("mobile-primary-source");
+  if(!source){footer.hidden=true;return}
+  // Only hide duplicated source controls if their meaning is unambiguous in
+  // the footer. Multi-choice cards keep their own buttons and context.
+  const context=source.closest(".rowcard,.refine-card,.delivery-card,.selected-order");
+  const heading=context?.querySelector(".grow strong,h3")?.textContent?.trim();
+  const unique=["brew","herbs","shelf","visitor","daybook","greenhouse","builder","customer"].includes(id)||id?.startsWith("plot")||source.hasAttribute("data-story-primary");
+  if(unique)source.classList.add("mobile-primary-source");else source.classList.remove("mobile-primary-source");
+  const name=source.textContent.trim(),label=heading&&!unique?heading+" · "+name:name;
+  if(primary.textContent!==label)primary.textContent=label;
+  primary.disabled=source.disabled;
+  primary.classList.toggle("guide-focus",source.classList.contains("guide-focus"));
+  footer.hidden=false;
+ }
+ primary.addEventListener("click",()=>{const current=source;if(!current||!current.isConnected||current.disabled||panel.hidden||!current.dataset.ui)return;processAction(current.dataset.ui)});
+ repeat.addEventListener("click",()=>{if(repeatSource?.isConnected&&!repeatSource.disabled&&!panel.hidden)processAction("repeatbrew")});
+ window.alchemistSyncDrawerPrimary=syncDrawerPrimary;
+
+ function setPage(name){for(const b of navButtons){if(b.dataset.mobilePage===name)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")}}
+ function setGroup(group){hud.dataset.mobileGroup=group;for(const b of tabButtons)b.setAttribute("aria-pressed",String(b.dataset.mobileGroup===group));if(overview)hud.scrollTop=0}
+ function syncLayer(){
+  const open=enabled&&(overview||places||!panel.hidden);
+  const next=enabled?(places?"places":overview?"overview":!panel.hidden?currentDrawer()||"drawer":null):null;
+  if(next!==layerKey){layerKey=next;setSize(false);if(next==="overview")hud.scrollTop=0;else if(next&&typeof resetDrawerScroll==="function")resetDrawerScroll()}
+  dimmer.hidden=true;body.classList.toggle("mobile-layer-open",open);syncDrawerPrimary();
+  if(places){setPage("places");return;}if(overview){setPage("orders");return;}
+  const id=panel.hidden?null:currentDrawer();setPage(id==="bag"?"bag":id==="codex"?"codex":id==="daybook"||id==="evening"?"shop":["contracts","story","forestKeeper","forestJournal","letters","mailbox","visitor","customer","staff","greenhouse","market","villageBoard","builder","annex","reserve"].includes(id)?"orders":"shop");
+ }
+ function hideOverview(){overview=false;body.classList.remove("mobile-overview-open");syncLayer();}
+ function hidePlaces(){places=false;placesPanel.hidden=true;syncLayer()}
+ function closeLayer(){if(places)hidePlaces();if(overview)hideOverview();if(!panel.hidden&&typeof closeDrawer==="function")closeDrawer();syncLayer()}
+ function showPlaces(){if(!enabled||practice)return;closeLayer();closeMenu();places=true;placesPanel.hidden=false;document.getElementById("mobilePlaceTitle").textContent=document.getElementById("gameTitle").textContent;placesPanel.querySelector(".places-scroll").scrollTop=0;syncLayer()}
+ document.getElementById("mobilePlacesClose").onclick=hidePlaces;
+ 
+ placesPanel.addEventListener("click",e=>{if(e.target.closest?.("[data-go],[data-ui]"))hidePlaces()});
+ document.getElementById("desktopOrder").addEventListener("click",()=>{if(enabled)showOverview()});
+ function showOverview(){if(!enabled||practice)return;if(places)hidePlaces();closeMenu();if(!panel.hidden&&typeof closeDrawer==="function")closeDrawer();overview=true;body.classList.add("mobile-overview-open");setGroup("orders");syncLayer();}
+ function configure(){
+  enabled=match.matches;body.classList.toggle("mobile-ui",enabled);nav.hidden=!enabled||practice;
+  if(enabled){document.getElementById("mobileOverviewTabs").after(document.getElementById("nextGoal"));syncCameraOptions();info.append(brand,testButton);const day=document.getElementById("dayControls");info.insertBefore(day,testButton);document.getElementById("mobileStationMount").append(document.getElementById("quickStations"))}
+  else{document.getElementById("task").before(document.getElementById("nextGoal"));document.getElementById("use").hidden=false;body.classList.remove("mobile-has-context");overview=false;places=false;placesPanel.hidden=true;body.classList.remove("mobile-overview-open");currency.before(brand);currency.after(testButton);closeMenu();releaseStick()}
+  placeStatus();measureTop();if(!enabled)closeNotices();syncLayer();window.alchemistUpdateContext?.();
+  if(typeof requestAnimationFrame==="function")requestAnimationFrame(()=>{if(typeof world!=="undefined"&&world?.camera)world.camera()});
+ }
+ for(const b of navButtons)b.addEventListener("click",()=>{
+  const page=b.dataset.mobilePage;
+  if(page==="orders"){showOverview();return;}if(page==="places"){if(places)hidePlaces();else showPlaces();return;}
+  if(places)hidePlaces();hideOverview();
+  if(page==="shop"){closeLayer();returnToShop();return;}
+  // bag / codex / daybook use the existing global data-ui handler.
+  setPage(page);
+ });
+ for(const b of tabButtons)b.addEventListener("click",()=>setGroup(b.dataset.mobileGroup));
+ document.getElementById("mobileOverviewClose").addEventListener("click",hideOverview);dimmer.addEventListener("click",closeLayer);
+ hud.addEventListener("click",event=>{
+  // A real order/contract click should take the user back to their character or
+  // the existing game drawer, rather than leave a second modal in the way.
+  const button=event.target.closest?.("[data-ui]");if(overview&&button&&!button.disabled)hideOverview();
+ });
+ if(typeof MutationObserver!=="undefined"){
+  const ob=new MutationObserver(()=>{if(!panel.hidden&&places)hidePlaces();if(!panel.hidden&&overview)hideOverview();else syncLayer()});
+  ob.observe(panel,{attributes:true,attributeFilter:["hidden"]});
+  const title=document.getElementById("drawerTitle");if(title)ob.observe(title,{childList:true,characterData:true,subtree:true});
+  new MutationObserver(()=>{if(previousCoach!==coachTitle.textContent){previousCoach=coachTitle.textContent;setCoach(false)}}).observe(coachTitle,{childList:true,characterData:true,subtree:true});
+ }
+ if(match.addEventListener)match.addEventListener("change",configure);else match.addListener?.(configure);
+ // A deliberate swipe on the sheet header closes it; scrollable contents never
+ // trigger dismissal. Upward swipe expands the sheet. No synthetic purchases.
+ function swipeHeader(head,close,expand){let y=null,pid=null;head.addEventListener("pointerdown",e=>{if(!enabled||e.target.closest?.("button,a,input"))return;y=e.clientY;pid=e.pointerId;head.setPointerCapture?.(pid)});head.addEventListener("pointerup",e=>{if(pid!==e.pointerId)return;const dy=e.clientY-y;y=null;pid=null;if(dy>55)close();else if(dy< -55)expand?.()});head.addEventListener("pointercancel",()=>{y=null;pid=null})}
+ swipeHeader(panel.querySelector(".drawer-head"),closeLayer,()=>setSize(true));swipeHeader(document.getElementById("mobileOverviewHead"),hideOverview,()=>setSize(true));swipeHeader(placesPanel.querySelector(".places-head"),hidePlaces);
+ document.addEventListener("keydown",e=>{if(enabled&&e.key==="Escape"){closeMenu();if(places)hidePlaces();if(overview)hideOverview()}});
+ const orderNav=nav.querySelector('[data-mobile-page="orders"]');
+ window.alchemistUpdateContext=()=>{if(!enabled||!world)return;const btn=document.getElementById("use"),target=world.contextTarget(),customer=target?.customer,p=target?.station;let label="";
+  if(customer)label=arrived(customer.uid)&&shop.stock[customer.customer.item]>=customer.customer.qty&&!shop.evening?"Kunden bedienen":"Mit "+customer.customer.name+" sprechen";
+  else if(p){const id=p.id,d=shop.devices[id];if(d&&Date.now()>=d.end)label="Elixier abholen";else if(id==="herbs")label=canGather()?"Mondmoos sammeln":"Rohstofflager öffnen";else if(id==="brew")label="Kessel bedienen";else if(id==="shelf")label="Auslage bedienen";else if(id==="counter")label="Theke bedienen";else label=p.name+" öffnen";if(FOREST_PORTALS[id]||["gate","return","village","gardenExit","villageExit","annexExit","forestExit","forest","greenhouse","annex"].includes(id))label=p.name}
+  btn.hidden=!label;body.classList.toggle("mobile-has-context",!!label);if(label&&btn.textContent!==label)btn.textContent=label;
+  const urgent=shop.queue.some(patienceWarning),visitor=!!currentVisitor()&&!introActive();orderNav.classList.toggle("urgent",urgent);orderNav.classList.toggle("visitor-waiting",visitor);orderNav.setAttribute("aria-label",urgent?"Aufträge · Kunde wird ungeduldig":visitor?"Aufträge · Besucher wartet im Hof":"Aufträge");
+ };
+
+ setGroup("orders");configure();if(currentNotice)window.alchemistShowNotice(currentNotice.text,currentNotice.reward);
+})();
+
+
+// ----- desktop.js -----
+"use strict";
+// World-first shell. It only repositions existing controls and opens the same
+// game actions. No new inventory or transaction implementation is introduced.
+(function desktopShell(){
+ if(typeof window.matchMedia!=="function"||typeof document.body?.insertAdjacentHTML!=="function")return;
+ const $=id=>document.getElementById(id);
+ const body=document.body,top=document.querySelector(".top"),gamebar=document.querySelector(".gamebar"),currency=document.querySelector(".currency"),controls=document.querySelector(".controls"),hud=$("desktopOverview"),panel=$("drawer"),day=$("dayControls"),quick=$("quickStations");
+ const media=window.matchMedia("(max-width: 760px), (max-width: 1000px) and (max-height: 540px) and (orientation: landscape), (pointer: coarse) and (hover: none) and (max-width: 1000px)");
+ const menu=$("gameMenuPanel"),travel=$("desktopTravel"),overviewToggle=$("desktopOverviewToggle"),travelToggle=$("desktopTravelToggle"),menuToggle=$("gameMenuToggle");
+ let desktop=false;
+ const set=(toggle,value)=>toggle.setAttribute("aria-expanded",String(value));
+ function closeMenu(){menu.hidden=true;set(menuToggle,false)}
+ function closeTravel(){travel.hidden=true;set(travelToggle,false)}
+ function closeOverview(){body.classList.remove("desktop-overview-open");set(overviewToggle,false)}
+ function closeLayers(){closeMenu();closeTravel();closeOverview()}
+ window.alchemistCloseDesktopLayers=closeLayers;
+ function showOverview(){if(!desktop)return;const was=body.classList.contains("desktop-overview-open");closeLayers();if(was)return;if(!panel.hidden)closeDrawer();body.classList.add("desktop-overview-open");set(overviewToggle,true);hud.scrollTop=0}
+ function showTravel(){if(!desktop)return;const was=!travel.hidden;closeLayers();if(was)return;if(!panel.hidden)closeDrawer();travel.hidden=false;set(travelToggle,true);const ret=travel.querySelector('[data-ui="go:return"]');if(ret)ret.hidden=!world?.inCourtyard}
+ function showMenu(){if(!desktop)return;const was=!menu.hidden;closeLayers();if(was)return;menu.hidden=false;set(menuToggle,true);$("desktopSlotLabel").textContent=(TEST_MODE?"Separater Testmodus":PRACTICE_MODE?"Separater Übungsladen":"Spielstand "+SAVE_SLOT)+" · "+($("saveText").textContent||"Lokal gespeichert")}
+ function configure(){
+  desktop=!media.matches;closeLayers();
+  if(desktop){currency.after(day);$("desktopStationMount").append(quick);$("use").textContent="✦ Interagieren"}
+  else{$("mobileInfo").insertBefore(day,$("testModeButton"));$("mobileStationMount").append(quick)}
+  if(typeof requestAnimationFrame==="function")requestAnimationFrame(()=>world?.camera());
+ }
+ async function fullscreen(){if(document.fullscreenElement){try{await document.exitFullscreen()}catch{}return}if(!document.documentElement.requestFullscreen){toast("Dein Browser unterstützt hier kein Vollbild.");return}try{await document.documentElement.requestFullscreen()}catch{toast("Vollbild ist in diesem Fenster nicht verfügbar.")}}
+ overviewToggle.addEventListener("click",showOverview);$("desktopOrder").addEventListener("click",showOverview);$("desktopOverviewClose").addEventListener("click",closeOverview);
+ travelToggle.addEventListener("click",showTravel);$("desktopTravelClose").addEventListener("click",closeTravel);menuToggle.addEventListener("click",showMenu);
+ $("desktopHelp").addEventListener("click",()=>{closeLayers();help()});$("desktopFullscreen").addEventListener("click",()=>{closeLayers();fullscreen()});
+ // Keep physical navigation and the same click handlers in every scene.
+ travel.addEventListener("click",e=>{if(e.target.closest?.("[data-ui],[data-go]"))closeTravel()});
+ hud.addEventListener("click",e=>{if(desktop&&e.target.closest?.("[data-ui]:not([disabled])"))closeOverview()});
+ $("viewport").addEventListener("pointerdown",()=>{if(desktop)closeLayers()});
+ document.addEventListener("pointerdown",e=>{if(!desktop)return;if(!menu.hidden&&!menu.contains(e.target)&&!menuToggle.contains(e.target))closeMenu();if(!travel.hidden&&!travel.contains(e.target)&&!travelToggle.contains(e.target))closeTravel();if(body.classList.contains("desktop-overview-open")&&!hud.contains(e.target)&&!overviewToggle.contains(e.target)&&!$("desktopOrder").contains(e.target))closeOverview()});
+ window.addEventListener("keydown",e=>{if(!desktop||e.target?.matches?.("input,textarea,select")||$("modal").open||saveConflict||e.ctrlKey||e.altKey||e.metaKey)return;const k=e.key.toLowerCase();if(k==="escape"){closeLayers();return}if(e.repeat)return;if(k==="i"){e.preventDefault();processAction("bag")}else if(k==="k"){e.preventDefault();processAction("codex")}else if(k==="j"){e.preventDefault();showOverview()}else if(k==="m"){e.preventDefault();showTravel()}else if(k==="f"){e.preventDefault();fullscreen()}});
+ if(media.addEventListener)media.addEventListener("change",configure);else media.addListener?.(configure);
+ configure();
+})();
+
+
+// ----- audio-prefs.js -----
+"use strict";
+// Shared, backward-compatible audio controls for the title screen and the game.
+window.AlchemistAudioPrefs=(()=>{
+ const labels={music:"Fantasy-Musik",ambience:"Raumgeräusche",clicks:"Tastenklicks & Aktionen",celebrations:"Erfolgsklänge",voices:"Besucherstimmen"};
+ const ids=Object.keys(labels);
+ function load(key){const p={volume:{}};let old=null;try{old=JSON.parse(localStorage.getItem(key)||"null")}catch{}for(const id of ids){p[id]=typeof old?.[id]==="boolean"?old[id]:true;const v=old?.volume?.[id];p.volume[id]=typeof v==="number"&&Number.isFinite(v)?Math.max(0,Math.min(100,v)):100}return p}
+ function save(key,p){try{localStorage.setItem(key,JSON.stringify(p))}catch{}}
+ function render(p){return ids.map(id=>'<div class="sound-setting sound-volume"><div class="sound-title"><strong>'+labels[id]+'</strong><button class="btn secondary" type="button" data-sound="'+id+'" aria-label="'+labels[id]+'" aria-pressed="'+p[id]+'">'+(p[id]?"An":"Aus")+'</button></div><label class="volume-line"><span>Lautstärke</span><input type="range" min="0" max="100" step="5" data-volume="'+id+'" aria-label="Lautstärke '+labels[id]+'" value="'+p.volume[id]+'"><output data-volume-label="'+id+'">'+p.volume[id]+' %</output></label></div>').join("")}
+ function interact(event,p,key,onChange=()=>{}){let el=event.target;let id=el.dataset?.sound;if(event.type==="click"&&ids.includes(id)){p[id]=!p[id];el.textContent=p[id]?"An":"Aus";el.setAttribute("aria-pressed",String(p[id]));save(key,p);onChange(id);return true}id=el.dataset?.volume;if(event.type==="input"&&ids.includes(id)){p.volume[id]=Math.max(0,Math.min(100,Number(el.value)||0));const out=el.closest(".sound-setting")?.querySelector("[data-volume-label]");if(out)out.textContent=p.volume[id]+" %";save(key,p);onChange(id);return true}return false}
+ return {ids,labels,load,save,render,interact};
+})();
+
+
+// ----- soundscape.js -----
+"use strict";
+// Original bundled ambience and effects. No autoplay until a deliberate interaction.
+(function soundscape(){
+ if(typeof Audio!=="function")return;
+ const key=TEST_MODE?"alchemist-test-sound-v1":"alchemist-sound-v1",prefs=window.AlchemistAudioPrefs,settings=prefs.load(key);
+ const music=new Audio("assets/workshop-music.mp3"),achievement=new Audio("assets/achievement.wav");
+ const rooms={shop:["Kessel & Kamin","workshop-ambience.mp3"],courtyard:["Hof · Wind & Vögel","courtyard-ambience.mp3"],garden:["Gewächshaus · Tropfen & Blätter","garden-ambience.mp3"],village:["Dorf · Marktgeräusche","village-ambience.mp3"],annex:["Lager · Holz & Wind","warehouse-ambience.mp3"],forest:["Wald · Wind & Vögel","courtyard-ambience.mp3"]};
+ const tracks={};for(const [id,[label,file]] of Object.entries(rooms)){const track=new Audio("assets/"+file);tracks[id]=track;track.loop=true;track.preload="none";watch(label,track)}
+ music.loop=true;music.preload="none";achievement.preload="auto";watch("Fantasy-Musik",music);watch("Erfolgsklang",achievement);
+ function watch(label,track){for(const event of ["playing","pause","ended"])track.addEventListener(event,()=>window.alchemistTestSound?.(label+" · "+(event==="playing"?"spielt":event==="pause"?"pausiert":"beendet")))}
+ const gainFor=(id,original)=>settings[id]?original*settings.volume[id]/100:0;
+ let started=false,ctx=null,scene="shop",lastEffect=0,musicPending=new WeakSet();const button=document.getElementById("audioSettings");
+ function setTrack(track,active,volume){track.volume=volume;if(active&&volume>0){if(track.paused&&!musicPending.has(track)){musicPending.add(track);try{Promise.resolve(track.play()).catch(()=>{}).finally(()=>musicPending.delete(track))}catch{musicPending.delete(track)}}}else if(!track.paused||musicPending.has(track))track.pause()}
+ function playback(){const active=started&&!document.hidden;setTrack(music,active,gainFor("music",.28));for(const [id,track] of Object.entries(tracks))setTrack(track,active&&id===scene,gainFor("ambience",id==="shop"?.26:.27));achievement.volume=gainFor("celebrations",.30);
+  if(!achievement.volume||document.hidden)window.alchemistStopCelebration();
+  if(button){const on=prefs.ids.some(id=>settings[id]&&settings.volume[id]>0);button.classList.toggle("muted",!on);button.textContent=on?"♫":"♪";button.setAttribute("aria-label",on?"Klangeinstellungen":"Ton aus · Klangeinstellungen")}
+ }
+ window.alchemistRoomChanged=id=>{if(rooms[id]&&scene!==id){scene=id;playback()}};
+ window.alchemistStopCelebration=()=>{try{achievement.pause();achievement.currentTime=0}catch{}};
+ window.alchemistPlayCelebration=()=>{if(!gainFor("celebrations",1)||!started||document.hidden)return;try{achievement.currentTime=0;achievement.play().catch(()=>{})}catch{}};
+ function context(){const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return null;if(!ctx)ctx=new AC();if(ctx.state==="suspended")ctx.resume().catch(()=>{});return ctx}
+ function clickSound(){const volume=gainFor("clicks",.085);if(!volume||document.hidden)return;try{if(!context())return;const count=Math.max(1,Math.floor(ctx.sampleRate*.045)),buffer=ctx.createBuffer(1,count,ctx.sampleRate),samples=buffer.getChannelData(0);for(let i=0;i<count;i++)samples[i]=(Math.random()*2-1)*Math.exp(-i/(count*.14));const src=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),gain=ctx.createGain();src.buffer=buffer;filter.type="lowpass";filter.frequency.value=1700;gain.gain.value=volume;src.connect(filter).connect(gain).connect(ctx.destination);src.start();window.alchemistTestSound?.("Tastenklick · gespielt")}catch{}}
+ // Short original non-musical action cues, quieter than the UI. Never play for other rooms.
+ window.alchemistPlayEffect=(kind)=>{if(kind==="step"){const v=gainFor("clicks",.05);if(!started||!v||document.hidden)return;try{if(!context())return;const t=ctx.currentTime,o=ctx.createOscillator(),g=ctx.createGain();o.type="triangle";o.frequency.setValueAtTime(95+Math.random()*30,t);o.frequency.exponentialRampToValueAtTime(48,t+.07);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+.09);o.connect(g).connect(ctx.destination);o.start(t);o.stop(t+.1)}catch{}return}const volume=gainFor("clicks",.075);if(!started||!volume||document.hidden||Date.now()-lastEffect<180)return;const presets={sale:[880,1320,.18,"Verkauf · Münzen"],brew:[150,370,.27,"Kessel · Anheizen"],collect:[540,950,.22,"Elixier · Abholen"],garden:[300,600,.18,"Garten · Handgriff"]},p=presets[kind];if(!p)return;try{if(!context())return;lastEffect=Date.now();const [a,b,d,label]=p,t=ctx.currentTime,o=ctx.createOscillator(),g=ctx.createGain();o.type="sine";o.frequency.setValueAtTime(a,t);o.frequency.exponentialRampToValueAtTime(b,t+d*.55);g.gain.setValueAtTime(.001,t);g.gain.linearRampToValueAtTime(volume,t+.018);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(ctx.destination);o.start(t);o.stop(t+d);window.alchemistTestSound?.(label.replace(" · "," – ")+" · gespielt")}catch{}};
+ let voiceTimer=null,voiceText=null,voiceFull="",voiceLabel="",voiceNodes=new Set();
+ window.alchemistStopVoice=()=>{clearInterval(voiceTimer);voiceTimer=null;if(voiceText){voiceText.textContent=voiceFull;voiceText.style.minHeight="";voiceText.closest(".visitor-dialogue")?.querySelector("[data-voice-skip]")?.setAttribute("hidden","")}voiceText=null;for(const node of voiceNodes){try{node.stop()}catch{}}voiceNodes.clear();if(voiceLabel){window.alchemistTestSound?.(voiceLabel+" · beendet");voiceLabel=""}};
+ function syllable(id,i){let volume=gainFor("voices",.045);if(!volume||!started||document.hidden)return;try{if(!context())return;let hash=[...id].reduce((a,c)=>((a*31+c.charCodeAt(0))>>>0),0),base=120+hash%190,t=ctx.currentTime;const o=ctx.createOscillator(),g=ctx.createGain(),f=ctx.createBiquadFilter();o.type="triangle";o.frequency.setValueAtTime(base*(1+(i%5)*.045),t);o.frequency.exponentialRampToValueAtTime(base*.82,t+.09);f.type="lowpass";f.frequency.value=900+hash%1100;g.gain.setValueAtTime(.001,t);g.gain.linearRampToValueAtTime(volume,t+.015);g.gain.exponentialRampToValueAtTime(.001,t+.10);o.connect(f).connect(g).connect(ctx.destination);voiceNodes.add(o);o.onended=()=>voiceNodes.delete(o);o.start(t);o.stop(t+.11)}catch{}}
+ window.alchemistMumble=(id,i)=>syllable(String(id),i);
+ window.alchemistAnimateDialogue=(target)=>{window.alchemistStopVoice();const box=target?.closest?.(".visitor-dialogue[data-speaker]")||document.querySelector(".visitor-dialogue[data-speaker]"),p=box?.querySelector("p");if(!p)return;voiceText=p;voiceFull=window.alchTr?window.alchTr(p.textContent):p.textContent;const full=voiceFull,id=box.dataset.speaker;let i=0,reduced=window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;if(!reduced){p.style.minHeight=Math.ceil(p.getBoundingClientRect().height)+"px";p.textContent="";box.querySelector("[data-voice-skip]")?.removeAttribute("hidden")}if(gainFor("voices",1)&&started){voiceLabel="Besucherstimme – "+(box.dataset.name||id);window.alchemistTestSound?.(voiceLabel+" · spielt")}if(reduced&&!voiceLabel){window.alchemistStopVoice();return}voiceTimer=setInterval(()=>{if(!p.isConnected||document.hidden){window.alchemistStopVoice();return}i=Math.min(full.length,i+3);if(!reduced)p.textContent=full.slice(0,i);if(i%9===3)syllable(id,i);if(i>=full.length)window.alchemistStopVoice()},45)};
+ document.addEventListener("click",e=>{if(e.target.closest?.("[data-voice-replay]"))window.alchemistAnimateDialogue(e.target);if(e.target.closest?.("[data-voice-skip]"))window.alchemistStopVoice()});
+ function openSound(){const modal=document.getElementById("modal");document.getElementById("modalBody").innerHTML='<h2>Klänge</h2>'+prefs.render(settings);if(typeof openGameModal==="function")openGameModal();else{if(!modal.open)modal.showModal();document.getElementById("modalBody").scrollTop=0;}}
+ if(button)button.addEventListener("click",openSound);
+ const changed=id=>{if(id==="voices"&&!gainFor("voices",1))window.alchemistStopVoice();playback()};
+ document.addEventListener("input",e=>prefs.interact(e,settings,key,changed));
+ document.addEventListener("click",e=>{const target=e.target.closest?.("button,a,summary");if(target?.disabled)return;if(!started){started=true;scene=document.getElementById("world")?.dataset.scene||"shop";playback()}if(prefs.interact(e,settings,key,changed))return;if(target)clickSound()},true);
+ document.addEventListener("visibilitychange",()=>{playback();if(document.hidden)window.alchemistStopVoice()});
+ window.addEventListener("pagehide",()=>{music.pause();for(const t of Object.values(tracks))t.pause();window.alchemistStopCelebration();window.alchemistStopVoice()});
+ playback();
+})();
+Celebration.start();
+
