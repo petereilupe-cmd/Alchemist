@@ -54,7 +54,7 @@ class ShopWorld extends WorldCore{
   Workshop.draw(c,shop,this.getLabor(),this.upgradeArt);
   this.drawStock(c,shop);
   this.drawAtmosphere(c,t,shop);
-  this.drawEcho(c,shop,t);
+  this.drawEcho(c,shop,t);CaseUI.floor(c,t);
   // Animated light, steam, and collection markers stay visible while the player walks away.
   let glow=c.createRadialGradient(760,156,6,760,156,90);glow.addColorStop(0,"#a2ffe62b");glow.addColorStop(1,"#63efd400");c.fillStyle=glow;c.fillRect(665,60,190,190);
   for(let i=0;i<6;i++){let f=((t/1200+i/6)%1);c.globalAlpha=(1-f)*.38;c.fillStyle=shop.devices?.brew?"#a8ffe5":"#a8d7a1";c.beginPath();c.arc(734+i*9+Math.sin(f*3+i)*8,150-f*72,3+f*10,0,Math.PI*2);c.fill()}c.globalAlpha=1;
@@ -83,7 +83,7 @@ c.restore()}
   customers.forEach((q,i)=>{if(!this.npc.has(q.uid))this.npc.set(q.uid,{uid:q.uid,x:768,y:978,dir:"north",moving:true,color:q.color,name:q.name,item:q.item,qty:q.qty,wish:q.wish,path:[]});let p=this.npc.get(q.uid);p.target=CUSTOMER_TARGETS[Math.min(i,CUSTOMER_TARGETS.length-1)];p.name=q.name;p.qty=q.qty;p.item=q.item;this.walkNpc(p,p.target,dt)});
   this.departures.forEach(p=>{this.walkNpc(p,{x:768,y:984},dt)});this.departures=this.departures.filter(p=>dist(p,{x:768,y:984})>8);
   let actors=[...this.npc.values(),...this.departures];if(!this.inCourtyard)actors.push(this.player);
-  const guest=typeof Find!=="undefined"?Find.actor(this,dt):null;if(guest){actors.push(guest);this.guestActor=guest}else this.guestActor=null;actors.push(...MissionUI.actors(this,dt));
+  const guest=typeof Find!=="undefined"?Find.actor(this,dt):null;if(guest){actors.push(guest);this.guestActor=guest}else this.guestActor=null;actors.push(...MissionUI.actors(this,dt),...CaseUI.actors(this,dt));
   const staff=Enterprise.roster(shop).filter(p=>p.role!=="garden"),staffIds=new Set(staff.map(p=>p.id));
   for(const id of this.staffActors.keys())if(!staffIds.has(id))this.staffActors.delete(id);
   this.clerkActor=null;
@@ -131,7 +131,7 @@ c.restore()}
   if(typeof Find!=="undefined"&&Find.rain())this.drawRain(c,t,Find.has()?null:Find.spot());else if(Ambience.rainy(shop))Ambience.rain(c,t);
   const shade=c.createRadialGradient(768,610,140,768,610,850);shade.addColorStop(0,"#0000");shade.addColorStop(1,"#11231848");c.fillStyle=shade;c.fillRect(0,0,WORLD_W,WORLD_H);
   if(this.destination){const target=this.currentStations().find(s=>s.id===this.destination);if(target){c.save();c.strokeStyle="#ffdc9b";c.lineWidth=3;c.beginPath();c.ellipse(target.x,target.y+4,30+Math.sin(t/300)*4,14,0,0,Math.PI*2);c.stroke();c.restore()}}
-  const people=[this.player];
+  CaseUI.outside(c,t);const people=[this.player];
   if(this.visitorAvailable)people.push({...VISITOR_POSITION,dir:"east",moving:false,name:this.visitorLabel,color:"#b28c58"});
   people.sort((a,b)=>a.y-b.y).forEach(p=>{this.drawSprite(p,p.color||"#517e54",p===this.player,t);if(p!==this.player){c.save();c.strokeStyle="#e0c77c";c.lineWidth=2;c.beginPath();c.ellipse(p.x,p.y-2,30,12,0,0,Math.PI*2);c.stroke();c.restore()}});
   if(Ambience.rainy(shop))Ambience.rain(c,t,true);
@@ -179,7 +179,7 @@ c.restore()}
   people.sort((a,b)=>a.y-b.y).forEach(p=>p.prop?p.prop(c,t):this.drawSprite(p,p.color||"#517e54",p===this.player,t));
   Ambience.air(c,t,shop,this.forestArea||"clearing");
   Night.draw(c,t,shop,this.forestArea||"clearing",this.player);
-  Mission.draw(c,t,shop,this.forestArea||"clearing",this.player,this);
+  Mission.draw(c,t,shop,this.forestArea||"clearing",this.player,this);CaseUI.forest(c,t,this.forestArea||"clearing");
   if(this.destination){let st=this.currentStations().find(s=>s.id===this.destination);if(st){c.strokeStyle="#e9c882";c.lineWidth=3;c.beginPath();c.ellipse(st.x,st.y+4,30,14,0,0,Math.PI*2);c.stroke()}}
   this.particles=this.particles.filter(p=>t-p.time<p.life);for(const p of this.particles){let f=clamp((t-p.time)/p.life,0,1);c.globalAlpha=1-f;c.fillStyle=p.color;c.strokeStyle="#192316";c.lineWidth=4;c.font="bold 26px AlchText,sans-serif";c.textAlign="center";c.strokeText(p.text,p.x,p.y-80-f*55);c.fillText(p.text,p.x,p.y-80-f*55)}c.globalAlpha=1;
  }
@@ -210,6 +210,7 @@ c.restore()}
    people.push({x:325,y:480,dir:"south",moving:false,name:"Nahla"},{x:1150,y:480,dir:"south",moving:false,name:"Bran"});
    const p=t/6500;people.push({x:470+170*Math.sin(p),y:710+70*Math.cos(p*.6),dir:Math.cos(p)>0?"east":"west",moving:true,name:"Lior"});if(shop.day>=2)people.push({x:1080+130*Math.sin(p*.7+2),y:770+65*Math.sin(p*.8),dir:Math.cos(p*.7+2)>0?"east":"west",moving:true,name:"Mira"});
    for(const who of ["Nahla","Bran","Lior","Mira"])this.villagerHit(who,people.find(z=>z.name===who));
+   CaseUI.outside(c,t);people.push(...CaseUI.villagers());this.villagerHit("Veit",people.find(z=>z.name==="Veit"));Lights.draw(c,t);
   }else{
    // Extra bins and brass bands visibly appear after paid warehouse expansions.
    const v=Village.state(shop),crate=(x,y,w,h)=>{
@@ -227,7 +228,7 @@ c.restore()}
    let filled=v.bins.reduce((a,b)=>a+b,0);if(filled){let count=Math.min(5,Math.ceil(filled/Math.max(1,Village.capacity(shop))*5));for(let i=0;i<count;i++)crate(1020+i*55,396,47,37)}
   }
   if(this.destination){let st=this.currentStations().find(s=>s.id===this.destination);if(st){c.strokeStyle="#e9c882";c.lineWidth=3;c.beginPath();c.ellipse(st.x,st.y+4,30+Math.sin(t/300)*4,14,0,0,Math.PI*2);c.stroke()}}
-  people.sort((a,b)=>a.y-b.y).forEach(p=>{this.drawSprite(p,p.color||"#517e54",p===this.player,t);if(p.name){c.save();c.font="bold 17px AlchText,sans-serif";let w=c.measureText(p.name).width+14;c.fillStyle="#1d140de6";c.fillRect(p.x-w/2,p.y-127,w,22);c.fillStyle="#f2dfa6";c.textAlign="center";c.fillText(p.name,p.x,p.y-111);c.restore()}});
+  people.sort((a,b)=>a.y-b.y).forEach(p=>{this.drawSprite(p,p.color||"#517e54",p===this.player,t);if(p.name){c.save();c.font="bold 17px AlchText,sans-serif";let w=c.measureText(p.name).width+14;c.fillStyle="#1d140de6";c.fillRect(p.x-w/2,p.y-127,w,22);c.fillStyle="#f2dfa6";c.textAlign="center";c.fillText(p.name,p.x,p.y-111);c.restore();CaseUI.marker(c,p,t)}});
   if(this.inVillage&&Ambience.rainy(shop))Ambience.rain(c,t);
  }
  drawGarden(t,dt){

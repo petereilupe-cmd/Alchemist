@@ -1136,7 +1136,7 @@ eachGame("0.37 Dorian, Yara und Tarek: Geschichte bis zum Ende, je eine Rolle, e
    if(b.wish){w.result=guard<5?"wrong":"perfect";const step=w.step;Folk.after({folk:k,name:PEOPLE[k].name});if(guard<5)assert.equal(w.step,step)}else Folk.after({folk:k,name:PEOPLE[k].name});
    if(b.options){assert(Talk.dialogue());assert(Folk.act("folk-"+k+"-0"))}shop.day++}
   assert.equal(w.step,PEOPLE[k].beats.length)}
- assert.equal(s.campaign.scrolls.length,before+3);for(const k of ["bell","bread","harbour","name"])assert(Folk.has(k));
+ assert.equal(s.campaign.scrolls.length,before+5);for(const k of ["bell","bread","harbour","name","notice"])assert(Folk.has(k));
  assert(Object.values(PEOPLE).every(p=>p.beats.some(b=>b.gift)));
  const f=Folk.normalize(JSON.parse(JSON.stringify(shop.folk)));assert.deepEqual(JSON.parse(JSON.stringify(f)),JSON.parse(JSON.stringify(shop.folk)));
 `);
@@ -1232,6 +1232,54 @@ eachGame("0.40 Mira steht nicht zugleich im Hof und in der Nacht",`
 test("0.38 alter Spielstand ohne Mission lädt und bietet sie erst nach Dorians Geschichte an",()=>{
  const g=createGame();g.run(`delete shop.mission;save()`);const h=createGame({local:g.local});h.run(`assert.equal(Mission.stage(shop),"");assert(!MissionUI.waiting());s.onboarding.step=INTRO_COUNT;shop.story.done=["lantern"];shop.evening=false;assert(!MissionUI.waiting());Folk.person("dorian").step=6;assert(MissionUI.waiting());shop.evening=true;assert(!MissionUI.waiting())`)});
 test("0.38 Gespräch über Ilvi: jede Zeile der Mission hat eine englische Fassung",()=>{const {missing}=require('./lang-audit.cjs');assert.equal([...missing].filter(([,f])=>/^mission/.test(f)).length,0)});
+
+// ---------- 0.41 ----------
+eachGame("0.41 Spurensuche: beide Fälle bis zum Ende, Zeilen trocknen nur paarweise, jede Wahl wirkt",`
+ s.onboarding.step=INTRO_COUNT;
+ Case.IDS.forEach(id=>{for(const choice of [0,1]){shop.cases=Case.fresh();shop.folk=Folk.fresh();assert(Case.start(shop,id));assert(!Case.ready(shop));
+  const q=CASES[id];for(let r=0;r<9;r++)for(const c in q.clues)Case.find(shop,c);
+  assert.equal(shop.cases.clues.length,Object.keys(q.clues).length);
+  q.rows.forEach(([r])=>{for(const col of q.cols)Case.set(shop,r,col.id,q.answer[r][col.id]);assert.notEqual(shop.cases.locked.length,1,"nie einzeln")});
+  assert(Case.ready(shop));const c=(id==="glaeser"?["tell","keep"]:["light","walk"])[choice];assert.equal(Case.finish(shop,"quatsch"),null);assert(Case.finish(shop,c));assert.equal(shop.cases.done[id],c);assert.equal(shop.cases.open,"");assert.equal(Case.visiting(shop),null);shop.day+=3;assert.equal(Case.visiting(shop),id);Case.visited(shop);assert.equal(Case.visiting(shop),null)}});
+`);
+eachGame("0.41 Spurensuche: Hilfe in drei Stufen, nennt nie Name und Ergebnis zusammen",`
+ for(const id of Case.IDS){shop.cases=Case.fresh();Case.start(shop,id);const q=CASES[id],texts=[Case.hint(shop),Case.hint(shop),Case.hint(shop),Case.hint(shop)];assert(texts[2]);
+  for(const t of texts)for(const [r,name] of q.rows)for(const col of q.cols){const label=col.options.find(o=>o[0]===q.answer[r][col.id])[1];assert(!(t.includes(name)&&t.includes(label)),t)}}
+`);
+eachGame("0.41 Spielstand: Fälle, Lichterabend und Wege überstehen Speichern; Unsinn und alte Stände werden geheilt",`
+ assert.deepEqual(JSON.parse(JSON.stringify(Case.normalize(undefined))),JSON.parse(JSON.stringify(Case.fresh())));
+ for(const bad of [null,5,"x",[],{open:"nix",clues:"a",rows:4,done:{x:1}}]){const c=Case.normalize(bad);assert.equal(c.open,"");assert.deepEqual(JSON.parse(JSON.stringify(c.done)),{});assert.equal(Lights.normalize(bad).run,null)}
+ Case.start(shop,"glaeser");Case.find(shop,"diele");const c=JSON.parse(JSON.stringify(shop.cases));assert.deepEqual(JSON.parse(JSON.stringify(Case.normalize(c))),c);
+`);
+test("0.41 alter Spielstand ohne die neuen Felder lädt, Fortschritt bleibt",()=>{
+ const g=createGame();g.run(`s.onboarding.step=INTRO_COUNT;s.gold=777;shop.day=12;for(const k of ["cases","lights","ways"])delete shop[k];save()`);const h=createGame({local:g.local});h.run(`assert.equal(s.gold,777);assert.equal(shop.day,12);assert.equal(shop.cases.open,"");assert.equal(shop.lights.last,0);assert(shop.ways)`)});
+eachGame("0.41 Wegweiser: immer ein Ziel nach der Einführung, Hinweise bei gesperrten Orten, keine Lösungen",`
+ s.onboarding.step=0;assert.equal(Compass.steps().length,0);s.onboarding.step=INTRO_COUNT;
+ for(const day of [1,2,5,9,14,20])for(const evening of [false,true]){shop.day=day;shop.evening=evening;const l=Compass.steps();assert(l.length>=1,day+" "+evening);for(const x of l){assert(x.title&&x.detail&&x.action&&x.button);assert(!/undefined|NaN|\\[object/.test(JSON.stringify(x)))}assert(Compass.goalsHTML().includes("goal-main"))}
+ shop.evening=false;shop.day=1;assert(Compass.why("forest").includes("Tag 1/"));assert.equal(Compass.why("brew"),"");
+ shop.rep=0;s.gold=0;const list=Compass.needs("greenhouse");assert(list.length===2&&list.every(x=>!x.ok));shop.rep=1;s.gold=150;assert(Compass.needs("greenhouse").every(x=>x.ok));
+ shop.day=14;Case.start(shop,"kerze");assert(!/Noor.*Mitternacht/.test(JSON.stringify(Compass.steps())));
+`);
+eachGame("0.41 Lichterabend: Tag 10 und alle sechs Tage, freiwillig, kostet nie Ruf, gibt am nächsten Tag eine Wirkung",`
+ s.onboarding.step=INTRO_COUNT;shop.mission=null;assert(!Lights.isDay(9)&&Lights.isDay(10)&&!Lights.isDay(12)&&Lights.isDay(16));
+ shop.day=10;shop.evening=false;assert(!Lights.open());shop.evening=true;assert(Lights.open());assert(Lights.begin());drawer="lights";
+ const rep=shop.rep,gold=s.gold;let i=0;while(Lights.guest()&&i++<9){if(i%2)Lights.pass();else{changeBag(1,1);const before=bag(1);assert(Lights.give(1));assert.equal(bag(1),before-1)}}
+ assert(!Lights.guest());assert(shop.rep>=rep&&s.gold>gold);assert(!Lights.hang("quatsch"));assert(Lights.hang("wärmt")||Lights.hang("beruhigt"));assert(!Lights.open());
+ assert(Lights.trait(11));assert.equal(Lights.trait(12),"");assert.equal(Lights.nextDay(),16);
+ shop.lights=Lights.fresh();shop.day=11;assert.equal(Lights.nextDay(),16);
+`);
+eachGame("0.41 Noor und Celia kommen erst später, Noors letzte Frage erst nach der Kerze",`
+ s.onboarding.step=INTRO_COUNT;shop.day=8;assert(!Folk.due().includes("noor")&&!Folk.due().includes("celia"));shop.day=9;assert(Folk.due().includes("noor"));shop.day=13;assert(Folk.due().includes("celia"));
+ const w=Folk.person("noor");w.step=4;w.next=0;shop.day=30;assert(!Folk.due().includes("noor"));shop.cases.done.kerze="light";assert(Folk.due().includes("noor"));
+ assert(!People.html().includes("undefined"));for(const k of Object.keys(PEOPLE))for(let i=0;i<=6;i++){Folk.person(k).step=i;assert(People.hint(k));assert(!People.html().includes("undefined"))}
+`);
+eachGame("0.41 Andenken wirken: viertes Glas einmal am Tag, Tafel und Anschläge bei Dorfaufträgen, Rufer am Morgen",`
+ s.onboarding.step=INTRO_COUNT;assert.equal(fourthGlass(),1);Folk.keep("fourth");assert.equal(fourthGlass(),.5);assert.equal(fourthGlass(),1);shop.day++;assert.equal(fourthGlass(),.5);
+ const o={gold:100,rep:2,rp:1};assert.equal(villagePay(o).gold,100);Folk.keep("plaque");Folk.keep("notice");assert.equal(villagePay(o).gold,115);assert.equal(villagePay(o).rep,3);
+`);
+eachGame("0.41 Wege: neue Wege zu Fuß, bekannte dürfen kurz sein, Wald und Mission bleiben Fußweg",`
+ s.onboarding.step=INTRO_COUNT;shop.day=1;const w=Ways.normalize(null);assert(w);assert.deepEqual(JSON.parse(JSON.stringify(Ways.normalize(JSON.parse(JSON.stringify(w))))),JSON.parse(JSON.stringify(w)));
+`);
 
 console.log(`\n${results.filter(x=>x[1]).length}/${results.length} QA scenarios passed.`);
 if(results.some(x=>!x[1]))process.exitCode=1;

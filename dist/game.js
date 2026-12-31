@@ -11,6 +11,8 @@ function processAction(a){if(a==="reloadSave"){location.reload?.();return}if(!ch
   if(!TEST_MODE)return;
   if(type==="testopen"){openDrawer("test");return}
   if(type==="testmission"){MissionUI.test();return}
+  if(type==="testcase"){CaseUI.test(v);return}
+  if(type==="testlights"){Lights.test();return}
   if(type==="teststart"){testStart(id);return}
   if(type==="testunlockall"){testUnlockAll();return}
   if(type==="testdelete"){$("modalBody").innerHTML='<h2>Test-Spielstand löschen?</h2><p>Nur der Testmodus wird auf Tag 1 zurückgesetzt. Dein normales Spiel und der Übungsladen bleiben unverändert.</p>'+uiButton("testdeleteconfirm","Test-Spielstand löschen",false,"secondary");openGameModal();return}
@@ -44,7 +46,7 @@ function processAction(a){if(a==="reloadSave"){location.reload?.();return}if(!ch
  if(type==="gardenplant"){if(plantGarden(id,Number(extra))){markTipUsed("garden-built","resource-v2","seed-"+extra);save();renderDrawer()}return}
  if(type==="gardenharvest"){if(harvestGarden(id)){markTipUsed("garden-built","resource-v2");save();renderDrawer()}return}
  if(type==="close"){closeDrawer();return}
- if(type==="go"){world.goto(v);return}
+ if(type==="go"){if(!world.goto(v)){const why=Compass.why(v);if(why)toast(why)}return}
  if(type==="rail"){Ways.ride(v);return}
  if(type==="study"){const st=studyForDay();if(st&&!st.done&&st.kind!=="garden")prepare(st.id,1);return}
  if(type==="laborfocus"){activateFocus();return}
@@ -52,7 +54,12 @@ function processAction(a){if(a==="reloadSave"){location.reload?.();return}if(!ch
  if(type==="servego"){world?.gotoCustomer(v,true);return}
  if(type==="stockgo"){world?.gotoQuickStation("shelf");return}
  if(type==="customer"){if(world?.gotoCustomer)world.gotoCustomer(v);else world.goto("counter");return}
- if(["bag","codex","daybook","contracts","letters"].includes(type)){if(!guidedPractice()||type==="bag"||type==="codex")openDrawer(type);return}
+ if(type==="casehost"){closeDrawer();CaseUI.toHost();return}
+ if(type==="golights"){world.goto("villageBoard");return}
+ if(type==="lightgive"){Lights.give(id);renderDrawer(true);updateHUD();return}
+ if(type==="lightpass"){Lights.pass();renderDrawer(true);return}
+ if(type==="lighthang"){Lights.hang(v);updateHUD();return}
+ if(["bag","codex","daybook","contracts","letters","goals","people","case"].includes(type)){if(!guidedPractice()||type==="bag"||type==="codex")openDrawer(type);return}
  if(type==="endday"&&drawer==="daybook"){endDay();return}
  if(type==="nextday"&&drawer==="daybook"){startDay(v);return}
  if(type==="claimvisitor"&&drawer==="visitor"&&near("visitor")){claimVisitor(v);return}

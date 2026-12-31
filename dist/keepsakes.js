@@ -1,6 +1,7 @@
 "use strict";
 // Erinnerungsstücke im Laden und das Verhalten des Kessels. Nur Zeichnung.
 const Keepsakes=(()=>{
+ const frame=(c,x,y,inside)=>{c.fillStyle="#0006";c.fillRect(x-3,y+1,56,48);c.fillStyle="#7a5630";c.fillRect(x-5,y-5,56,48);c.strokeStyle="#c79a55";c.lineWidth=2;c.strokeRect(x-4,y-4,54,46);inside(x,y)};
  // Die Katze liegt auf dem Teppichrand und atmet.
  function cat(c,x,y,t){c.save();c.fillStyle="#0006";c.beginPath();c.ellipse(x+34,y+38,42,8,0,0,Math.PI*2);c.fill();c.restore();Puzzles.place(c,"katze",x+34,y+42,49+Math.sin(t/900)*.7)}
  function draw(c,shop,t){
@@ -12,6 +13,10 @@ const Keepsakes=(()=>{
   if(keep.includes("drawing"))Puzzles.place(c,"bild-ilvi",413,178,56);
   if(keep.includes("glove"))Puzzles.place(c,"bild-handschuh",480,178,56);
   if(keep.includes("name")){c.fillStyle="#f0e2b8";c.font="italic 600 17px AlchTitel,serif";c.textAlign="center";c.save();c.translate(905,905);c.rotate(-.06);c.fillText("Tarek",0,0);c.restore()}
+  if(keep.includes("stars"))frame(c,547,120,(x,y)=>{c.fillStyle="#1c2a4a";c.fillRect(x,y,46,38);c.fillStyle="#f5d77f";for(const [a,b,r] of [[10,10,4],[24,20,5],[37,9,3.4],[14,29,3],[36,30,4]]){c.beginPath();c.arc(x+a,y+b,r,0,7);c.fill()}});
+  if(keep.includes("notice")){c.save();c.translate(612,880);c.rotate(.03);c.fillStyle="#ead9ae";c.fillRect(-24,-34,48,60);c.strokeStyle="#8d6b3f";c.lineWidth=1.5;c.strokeRect(-24,-34,48,60);c.strokeStyle="#5b3a24";for(let i=0;i<5;i++){c.beginPath();c.moveTo(-17,-20+i*9);c.lineTo(i%2?10:17,-20+i*9);c.stroke()}c.fillStyle="#9c3a2e";c.beginPath();c.arc(0,-31,4,0,7);c.fill();c.restore()}
+  // Das vierte Glas steht auf der Theke und ist noch immer voll.
+  if(keep.includes("fourth")){const x=640,y=476;c.fillStyle="#0006";c.beginPath();c.ellipse(x,y,14,4,0,0,7);c.fill();const g=c.createLinearGradient(x-9,0,x+9,0);g.addColorStop(0,"#dff6ea");g.addColorStop(.4,"#8fd0a4");g.addColorStop(1,"#4c8f6a");c.fillStyle=g;c.fillRect(x-8,y-22,16,21);c.strokeStyle="#eefaf6cc";c.lineWidth=2;c.strokeRect(x-9,y-28,18,28);c.fillStyle="#ffffff88";c.fillRect(x-5,y-25,3,20)}
   if(keep.includes("cat"))cat(c,560,590,t);
   c.restore();
  }

@@ -46,4 +46,4 @@ const Gifts=(()=>{
  }
  return {EVERY,fresh,normalize,sale,offer,accept};
 })();
-if(typeof document!=="undefined")document.addEventListener?.("click",e=>{const id=e.target.closest?.("[data-talk]")?.dataset.talk;if(id==="close")Talk.close();else if(id==="gift")Gifts.accept();else if(/^(folk|event)-/.test(id||""))Folk.act(id);else if(id?.startsWith("find-"))Find.act(id.slice(5));else if(id?.startsWith("mission-"))MissionUI.act(id.slice(8));else if(id==="reopen"){$("giftChip").hidden=true;Gifts.offer()}else if(e.target.closest?.("#talkBubble"))Talk.stop()});
+if(typeof document!=="undefined")document.addEventListener?.("click",e=>{const id=e.target.closest?.("[data-talk]")?.dataset.talk;if(id==="close")Talk.close();else if(id==="gift")Gifts.accept();else if(/^(folk|event)-/.test(id||""))Folk.act(id);else if(id?.startsWith("find-"))Find.act(id.slice(5));else if(id?.startsWith("case-"))CaseUI.act(id.slice(5));else if(id?.startsWith("mission-"))MissionUI.act(id.slice(8));else if(id==="reopen"){$("giftChip").hidden=true;Gifts.offer()}else if(e.target.closest?.("#talkBubble"))Talk.stop()});

@@ -61,7 +61,7 @@ class WorldCore{
   $("stations").innerHTML=visible.map(st=>`<button class="station" style="left:${st.lx}px;top:${st.ly}px" data-short="${CAMERA_SHORT[st.id]||st.name}" data-station="${st.id}" aria-label="${label(st)}: ${st.desc}" title="${st.desc}"><span class="st-icon">${st.icon}</span><span>${label(st)}</span></button>`).join("");
   $("quickStations").innerHTML=visible.map(st=>`<button class="quick" data-go="${st.id}" title="${st.desc}">${st.icon} ${label(st)}</button>`).join("");
   document.querySelectorAll("[data-station]").forEach(b=>{this.validLabels.set(b.dataset.station,b);b.addEventListener("pointerdown",e=>e.stopPropagation());b.addEventListener("click",()=>this.goto(b.dataset.station))});
-  document.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>this.goto(b.dataset.go));
+  document.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>{if(!this.goto(b.dataset.go)){const why=Compass.why(b.dataset.go);if(why)toast(why)}});
   this.lastNear="";this.positionStationLabels();
  }
  setVisitorState(available,label="Reisender"){

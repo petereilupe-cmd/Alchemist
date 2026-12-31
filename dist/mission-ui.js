@@ -88,7 +88,7 @@ const MissionUI=(()=>{
    if(a==="mist"&&!m.open)for(const s of Mission.STALKS)out.push({id:"stalk-"+s.id,x:s.x,y:s.y+6,w:100,h:s.h+10,label:({hoch:"Kleinen",mittel:"Mittleren",tief:"Großen"})[s.id]+" Klanghalm anschlagen",run:()=>stalk(s.id)});
    if(a==="frost"&&m.open)for(const i of Mission.bells(shop))out.push({id:"bell-"+i,x:Mission.BELLS[i][0],y:Mission.BELLS[i][1]+6,w:104,h:126,label:"Frostglocke "+(i+1)+" berühren",run:()=>flower(i)});
   }
-  return out;
+  out.push(...CaseUI.spots(),...Lights.spots());return out;
  }
  function look(){
   const k=Mission.stage(shop);if(k==="ready")return hand();
@@ -97,7 +97,7 @@ const MissionUI=(()=>{
  const RANGE=150,close=p=>Math.hypot(world.player.x-p.x,world.player.y-(p.y+10))<=RANGE;
  function touch(id){const p=spots().find(s=>s.id===id);if(!p||sceneOpen())return false;closeDrawer();if(close(p)){pending=null;world.cancelRoute();p.run();return true}world.moveTo({x:p.x+(p.x>1200?-120:0),y:p.y+40});pending={id,until:Date.now()+9000};return true}
  // Taste E und der Knopf „Interagieren“ greifen nach dem nächsten Fundstück.
- function use(){if(sceneOpen()||!shop.mission&&!waiting())return false;const near=spots().filter(close).sort((a,b)=>Math.hypot(a.x-world.player.x,a.y-world.player.y)-Math.hypot(b.x-world.player.x,b.y-world.player.y))[0];if(!near)return false;const st=world.near();if(st&&st.d<Math.hypot(near.x-world.player.x,near.y-world.player.y))return false;return touch(near.id)}
+ function use(){if(sceneOpen())return false;const near=spots().filter(close).sort((a,b)=>Math.hypot(a.x-world.player.x,a.y-world.player.y)-Math.hypot(b.x-world.player.x,b.y-world.player.y))[0];if(!near)return false;const st=world.near();if(st&&st.d<Math.hypot(near.x-world.player.x,near.y-world.player.y))return false;return touch(near.id)}
  const nodes=new Map();
  function watch(){
   if(TRAINING_MODE||!world||typeof document.createElement!=="function")return;
@@ -110,7 +110,7 @@ const MissionUI=(()=>{
   if(Mission.searching(shop)&&area()==="frost"&&st().open&&!st().counted&&!sceneOpen())grove();
   if(!spin&&drawer==="brew"&&$("stirSpoon")&&typeof requestAnimationFrame==="function")turn();
   let chip=$("missionChip");if(!chip){chip=document.createElement("button");chip.id="missionChip";chip.type="button";chip.className="btn gift-chip mission-chip";chip.dataset.talk="mission-chip";document.body.appendChild(chip)}
-  const text=chipText();chip.hidden=!text||!open||!!Talk.current;if(text&&chip.textContent!==text)chip.textContent=text;
+  CaseUI.watch();Lights.watch();Compass.refresh();const text=chipText();chip.hidden=!text||!open||!!Talk.current;if(text&&chip.textContent!==text)chip.textContent=text;
  }
  function chipText(){
   const k=Mission.stage(shop);if(inShop()&&waiting()&&arrivedOnce)return "Dorian braucht dich";if(inShop()&&Mission.visiting(shop)&&child&&!ghostChild&&!father)return "Ilvi ist da";

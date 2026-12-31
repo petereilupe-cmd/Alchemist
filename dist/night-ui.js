@@ -1,6 +1,7 @@
 "use strict";
 const nightAll=()=>TEST_MODE&&s.campaign.testUnlockAll;
 const nightEnabled=()=>storyEnabled()&&(nightAll()||Night.started(shop)||Story.state(shop).done.includes("heart"));
+const nightMissing=o=>Object.entries(o.requires).filter(([k,v])=>Night.state(shop).choices[k]!==v).map(([k])=>({loop:"Miras Vertrauen aus der ersten Nacht",voice:"der Schlüssel aus der zweiten Nacht"})[k]).join(" und ");
 const nightSpeaker=(q,words)=>storyDialogue(q,words);
 const nightCost=o=>Object.entries(o.cost).map(([i,n])=>'<small class="'+((s.materials[i]||0)>=n?"":"night-missing")+'">'+M[i].icon+" "+M[i].name+" "+Math.min(n,s.materials[i]||0)+"/"+n+'</small>').join(" ");
 function nightGiftHTML(){const n=Night.giftLeft(shop),e=Night.ending(shop);if(!e?.gift)return "";return uiButton("nightgift",n?"Gabe des Waldes abholen · "+n+" Gold":"Gabe heute schon abgeholt",!n,"block secondary")}
@@ -29,7 +30,7 @@ function nightNodeHTML(k){
     +uiButton("nightclear","Kreis leeren",!a.order.length,"block secondary")
     +'<details'+keepOpen("night-clues",true)+'><summary>Gesammelte Hinweise</summary>'+Object.values(q.evidence).map(v=>'<p>'+v.text+'</p>').join("")+'</details>';
   }else if(q&&Night.ready(shop)&&q.decide.at===k){
-   body+='<p><b>'+q.decide.prompt+'</b></p>'+q.decide.options.map(o=>{const ok=Night.meets(shop,o),pay=Night.affordable(o,s.materials);return '<div class="night-choice"><strong>'+o.label+'</strong><p>'+o.info+'</p>'+(Object.keys(o.cost).length?'<p>'+nightCost(o)+'</p>':"")+uiButton("nightdecide:"+o.id,!ok?"Dafür fehlt euch Vertrauen oder der Schlüssel":!pay?"Zutaten fehlen":"So entscheiden",!ok||!pay,"block")+'</div>'}).join("")+'<p class="caption">Diese Entscheidung bleibt. Du kannst auch später wiederkommen.</p>';
+   body+='<p><b>'+q.decide.prompt+'</b></p>'+q.decide.options.map(o=>{const ok=Night.meets(shop,o),pay=Night.affordable(o,s.materials);return '<div class="night-choice"><strong>'+o.label+'</strong><p>'+o.info+'</p>'+(Object.keys(o.cost).length?'<p>'+nightCost(o)+'</p>':"")+uiButton("nightdecide:"+o.id,!ok?"Es fehlt: "+nightMissing(o):!pay?"Zutaten fehlen":"So entscheiden",!ok||!pay,"block")+'</div>'}).join("")+'<p class="caption">Diese Entscheidung bleibt. Du kannst auch später wiederkommen.</p>';
   }else if(q)body+=nightGoButton();
   else{
    body+='<p>'+(x.choices.dawn==="stay"?"Jemand summt. Es klingt genau wie Mira.":x.choices.dawn==="together"?"Die Steine sind warm. Hier liegt ein Päckchen ohne Absender.":x.done.length===3?"Der Kreis ist leer. Die Spuren trocknen nie.":"Zehn Steine. Bei Tag wirkt alles harmlos.")+'</p>'+nightGiftHTML();
@@ -46,7 +47,7 @@ const NightScene=(()=>{
   if(box){box.hidden=!ask;box.innerHTML=ask?ask.map((o,n)=>'<button type="button" class="btn secondary" data-answer="'+n+'">'+o.say+'</button>').join(""):"";el("nightCinemaClose").hidden=!!ask}
   const last=i>=lines.length,[who,text]=last?["",outro]:ask?lines[i].line||["Du","…"]:lines[i];
   el("nightCinemaTitle").textContent=title;el("nightCinemaName").textContent=who==="???"?"Die andere Stimme":who;el("nightCinemaText").textContent=text;
-  const img=el("nightCinemaFace");img.hidden=!["Mira","???","Dorian","Ilvi"].includes(who);if(!img.hidden)img.src=Characters.face(who==="???"?"Mira":who);
+  const img=el("nightCinemaFace");img.hidden=!["Mira","???","Dorian","Ilvi","Ruben","Veit","Noor"].includes(who);if(!img.hidden)img.src=Characters.face(who==="???"?"Mira":who);
   el("nightCinema").dataset.who=who==="???"?"other":who==="Du"?"you":who?"mira":"story";
   el("nightCinemaClose").textContent=i>=lines.length-(outro?0:1)?"Schließen":"Weiter";
  }

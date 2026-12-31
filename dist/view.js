@@ -45,7 +45,8 @@ const View=(()=>{
   if(id&&!$("drawer").hidden&&!Ways.moving){
    const st=world.currentStations().find(z=>z.id===id);
    if(st&&dist(p,st)<=480)list.push({left:st.lx-70,right:st.lx+70,top:st.ly-34,bottom:st.ly+40});
-   if(!world.inCourtyard&&(id==="customer"||id==="counter"))for(const a of [...world.npc.values()].filter(a=>id==="customer"?a.uid===selectedUid:dist(a,p)<330).sort((a,b)=>dist(a,p)-dist(b,p)))list.push({left:a.x-100,right:a.x+100,top:a.y-168,bottom:a.y+8});
+    if(id==="lights")list.push({left:775,right:985,top:450,bottom:650});
+  if(!world.inCourtyard&&(id==="customer"||id==="counter"))for(const a of [...world.npc.values()].filter(a=>id==="customer"?a.uid===selectedUid:dist(a,p)<330).sort((a,b)=>dist(a,p)-dist(b,p)))list.push({left:a.x-100,right:a.x+100,top:a.y-168,bottom:a.y+8});
   }
   return list;
  }
