@@ -7,7 +7,7 @@
 - `style.css` enthält Schichten aus vielen Versionen.
 
 ## Nächste Schritte nach Nutzen
-1. Gemalte Fassungen aus `bilder/fertig/` einbauen (Auftrag in `bilder/AUFTRAG.md`).
+1. Gemalte Fassungen aus dem Zweig `bilder`, Ordner `2-fertig-von-chatgpt/`, einbauen.
 2. Einen zweiten Missionstag mit anderem Ort und anderem Rätsel (erster: Ilvi, 0.38.0).
 3. Weitere Stammkunden nach demselben Schema (`PEOPLE` in folk.js).
 4. Eigene Grafik für den Laden hinter der Tür.
