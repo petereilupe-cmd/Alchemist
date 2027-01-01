@@ -77,7 +77,7 @@ const Compass=(()=>{
  }
  let key="";
  function refresh(){
-  const b=$("earlyGoal");if(!b)return;const alert=$("visitorAlert")?.hidden===false,g=Mission.active(shop)?null:steps().find(x=>!(alert&&x.action==="go:visitor"))||null;
+  const b=$("earlyGoal");if(!b)return;const g=Mission.active(shop)?null:next();
   b.hidden=!g||!!drawer||sceneOpen();if(!g)return;
   const k=g.icon+g.title+g.detail;if(k!==key){key=k;b.innerHTML='<i aria-hidden="true">'+g.icon+'</i><span><b>'+g.title+'</b><small>'+g.detail+'</small></span>'}
   b.dataset.ui="goals";b.setAttribute("aria-label","Nächstes Ziel: "+g.title+". "+g.detail+" Alle Ziele ansehen");

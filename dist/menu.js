@@ -37,6 +37,6 @@
  for(const b of document.querySelectorAll("[data-back]"))b.onclick=()=>page(b.dataset.back);
  for(const b of document.querySelectorAll("[data-mode]"))b.onclick=()=>{const mode=b.dataset.mode;if(mode==="test"){start("test=1");return}const current=readSlot(chosen);if(current){page("slots");return}go(chosen,mode)};
  const soundKey="alchemist-sound-v1",audioPrefs=window.AlchemistAudioPrefs;
- function renderSettings(){const settings=audioPrefs.load(soundKey),options=$("soundOptions");options.innerHTML=audioPrefs.render(settings);options.onclick=e=>audioPrefs.interact(e,settings,soundKey);options.oninput=e=>audioPrefs.interact(e,settings,soundKey)}
+ function renderSettings(){const settings=audioPrefs.load(soundKey),options=$("soundOptions");options.innerHTML=audioPrefs.render(settings);options.onclick=e=>audioPrefs.interact(e,settings,soundKey);options.oninput=e=>audioPrefs.interact(e,settings,soundKey);if($("viewOptions")&&window.AlchemistView)$("viewOptions").innerHTML=window.AlchemistView.render()}
  window.addEventListener("storage",()=>{if(!$("slotPage").hidden)renderSlots()});
 })();

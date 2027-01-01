@@ -6,7 +6,7 @@ const fs=require('node:fs'),path=require('node:path');
 const VERSION='0.42.0';
 const root=path.join(__dirname,'dist'),online=path.join(__dirname,'online');
 const teile=e=>fs.existsSync(path.join(root,'teile'))?fs.readdirSync(path.join(root,'teile')).filter(f=>f.endsWith(e)).sort().map(f=>'teile/'+f):[];
-const scripts=['extend.js','economy.js','enterprise.js','village.js','characters.js','workshop.js','expedition.js','story.js','night.js','mission.js','case.js','ambience.js','puzzle-draw.js','keepsakes.js','traces.js','places.js','view.js','ways.js','world.js','world-draw.js','tutorial.js','campaign.js','business.js','celebration.js','story-ui.js','expedition-ui.js','night-ui.js','talk.js','find.js','recipes.js','folk.js','lights.js','mission-ui.js','case-ui.js','compass.js',...teile('.js'),'savegame.js','brewing.js','daygoals.js','progress.js','day.js','production.js','upgrades.js','skilltree.js','customers.js','panels.js','hud.js','testmode.js','game.js','mobile.js','desktop.js','audio-prefs.js','soundscape.js'];
+const scripts=['ansicht.js','extend.js','economy.js','enterprise.js','village.js','characters.js','workshop.js','expedition.js','story.js','night.js','mission.js','case.js','ambience.js','puzzle-draw.js','keepsakes.js','traces.js','places.js','view.js','ways.js','world.js','world-draw.js','tutorial.js','campaign.js','business.js','celebration.js','story-ui.js','expedition-ui.js','night-ui.js','talk.js','find.js','recipes.js','folk.js','lights.js','mission-ui.js','case-ui.js','compass.js',...teile('.js'),'savegame.js','brewing.js','daygoals.js','progress.js','day.js','production.js','upgrades.js','skilltree.js','customers.js','panels.js','hud.js','testmode.js','game.js','mobile.js','desktop.js','audio-prefs.js','soundscape.js'];
 const read=f=>fs.readFileSync(path.join(root,f),'utf8');
 function stamp(){
  for(const f of ['game.html','index.html','menu.js']){const old=read(f),now=old.replace(/(alchemist-|\bv=?|Version |v:")0\.\d+\.\d+/g,'$1'+VERSION);if(now!==old)fs.writeFileSync(path.join(root,f),now)}
@@ -18,7 +18,7 @@ function onlinePage(){
  const game=read('game.html'),menu=read('index.html');
  const main=menu.match(/<main class="start">[\s\S]*?<\/main>/)[0];
  const start=`<link rel="stylesheet" href="menu.css" id="menuCss"><div id="webMenu">${main}</div>
-<script src="audio-prefs.js"></script>
+<script src="audio-prefs.js"></script><script src="ansicht.js"></script>
 <script>
 window.alchStart=q=>{window.ALCHEMIST_QUERY=q;document.getElementById("webMenu").remove();document.getElementById("menuCss").remove();
 for(const f of ["game.js"]){const s=document.createElement("script");s.src=f;s.async=false;document.body.appendChild(s)}};
@@ -50,9 +50,9 @@ function build(){
  fs.rmSync(online,{recursive:true,force:true});fs.mkdirSync(online);
  fs.writeFileSync(path.join(online,'game.js'),code);fs.writeFileSync(path.join(online,'index.html'),onlinePage());
   fs.writeFileSync(path.join(online,'style.css'),css());
- for(const f of ['tokens.css','look.css','look.js','icons.js','menu.css','menu.js','lang.js','audio-prefs.js'])fs.copyFileSync(path.join(root,f),path.join(online,f));
+ for(const f of ['tokens.css','look.css','look.js','icons.js','menu.css','menu.js','lang.js','audio-prefs.js','ansicht.js'])fs.copyFileSync(path.join(root,f),path.join(online,f));
  copyDir(path.join(root,'assets'),path.join(online,'assets'));
  console.log(VERSION+': dist/ und online/ fertig');
 }
-module.exports={VERSION,scripts};
+module.exports={VERSION,scripts,css};
 if(require.main===module)build();

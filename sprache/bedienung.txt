@@ -1,0 +1,34 @@
+# Bedienung, Einstellungen und Hilfe
+Einstellungen|Settings
+⚙ Einstellungen|⚙ Settings
+Ansicht|Display
+Schriftgröße|Text size
+Normal|Normal
+Groß|Large
+Sehr groß|Extra large
+Bewegung|Motion
+Wie im Gerät|Device setting
+Wenig|Reduced
+Spielhilfe|Help
+Laufen|Walking
+Bedienen|Using things
+Produktion|Production
+Verkauf|Selling
+Ausbau|Upgrades
+Zeit|Time
+Tasten|Keys
+WASD · Pfeile|WASD · Arrows
+Benutzen|Use
+1 bis 5|1 to 5
+Station im Fenster wechseln|Switch station inside a window
+Rucksack|Backpack
+Kodex|Codex
+Aufträge|Orders
+Orte|Places
+Vollbild|Full screen
+Schließen|Close
+Wann läuft die Uhr?|When does the clock run?
+Bis Ladenschluss|Until closing time
+Feierabend geht nach einer Minute oder mit erfülltem Tagesziel.|You can close after one minute, or once the daily goal is done.
+Bei stehender Uhr gelten Tageslimits.|While the clock stands still, daily limits apply.
+noch unbekannt.|still unknown.

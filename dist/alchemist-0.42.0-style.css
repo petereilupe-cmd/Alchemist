@@ -1390,3 +1390,137 @@ body:not(.mobile-ui) #drawer.drawer.skill-sheet{width:min(1390px,calc(100vw - 24
 .drawer.skill-sheet #drawerScroll{flex:1 1 0;min-height:0;height:auto;max-height:none;display:flex;flex-direction:column;overflow:hidden}
 .drawer.skill-sheet #drawerBody{flex:1 1 0;min-height:0;height:auto;max-height:none;padding:0;overflow:hidden;display:flex}
 @media(orientation:landscape) and (max-height:500px){body.mobile-ui .forest-journal-button{left:112px!important}}
+
+/* teile/bedienung.css */
+/* Bedienung: eine Haupthandlung je Fenster, lesbare Schrift, große Tippflächen, ruhige Übergänge.
+   Liegt über style.css; look.css lädt danach, daher „html body“ und !important, wo nötig. */
+
+/* --- Schrift: nichts unter 12 px, am großen Bildschirm Fließtext ab 14 px --- */
+html body :is(.eyebrow,.game-version,.currency small,.material small,.amount,#testModeButton,.hud h4,.customer-status,.day-clock,.station-rail button,.early-goal small){font-size:12px!important}
+html body .mobile-nav button span{font-size:12px!important}
+html body:not(.mobile-ui) .drawer-body{font-size:15px;line-height:1.5}
+html body:not(.mobile-ui) .drawer-body :is(p,small,.caption,.kv,.customer-status,.jobbox p,.materials strong){font-size:14px;line-height:1.45}
+html body:not(.mobile-ui) .drawer-body :is(.material small,.eyebrow,.customer-trait,.traffic-option small){font-size:13px!important}
+html body:not(.mobile-ui) :is(.drawer-body,.hud) .btn{font-size:14px!important}
+html body:not(.mobile-ui) :is(.desktop-nav .flat,.day-clock){min-height:44px!important;font-size:13.5px!important}
+html body:not(.mobile-ui) :is(.game-menu-panel .flat,.hud .btn){min-height:44px}
+
+/* --- Gesperrte Knöpfe nennen oft den Grund. Der muss lesbar sein. --- */
+html body .btn:disabled{filter:none!important;opacity:1!important;background:var(--wood)!important;color:var(--mute)!important;border:1px dashed var(--edge)!important;box-shadow:none!important;cursor:default}
+
+/* --- Abstand: gestapelte Knöpfe und Karten kleben nicht aneinander --- */
+html body .drawer-body>.btn+:is(.campaign-hero,.jobbox,.station-help,p,h3,.rowcard),html body .drawer-body>:is(.campaign-hero,.jobbox,.rowcard,.empty,details,p)+.btn{margin-top:12px}
+html body :is(.drawer-body,.jobbox,.campaign-hero) .btn.block+.btn.block{margin-top:8px}
+html body .drawer-body .stock-actions{display:flex;flex-direction:row;flex-wrap:wrap;gap:8px;margin:14px 0 4px}
+html body .drawer-body .stock-actions .btn{flex:1 1 140px;min-width:0;margin:0}
+html body .jobbox .stock-actions .btn.block:only-child{flex-basis:100%}
+
+/* --- Aufklappbare Erklärungen --- */
+html body .more{margin:12px 0 0;border:1px solid var(--edge);border-radius:var(--r);background:var(--wood-2)}
+html body .more>summary{display:flex;align-items:center;gap:8px;min-height:44px;padding:8px 12px;cursor:pointer;font-weight:600;color:var(--ink);list-style:none}
+html body .more>summary::-webkit-details-marker{display:none}
+html body .more>summary::after{content:"";margin-left:auto;width:8px;height:8px;border:solid var(--brass-hi);border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg);transition:transform .15s}
+html body .more[open]>summary::after{transform:translateY(2px) rotate(225deg)}
+html body .more>:not(summary){margin:0;padding:0 12px 12px;font-size:15px;line-height:1.5}
+.keys{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px 16px}
+.keys div{display:flex;align-items:center;gap:10px}
+.keys kbd{flex:none;min-width:34px;padding:3px 8px;text-align:center;border:1px solid var(--brass);border-bottom-width:3px;border-radius:var(--r);background:var(--wood);color:var(--bright);font:600 13px var(--font-text)}
+body.mobile-ui .keys{grid-template-columns:1fr}
+
+/* --- Rucksack --- */
+.drawer .bag-meter{margin:8px 0 4px}
+.drawer .count-row{align-items:center}
+.drawer .count-row .count{order:3;margin-left:auto;font-size:18px;color:var(--gold)}
+html body .drawer .materials.stuff{grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:6px}
+html body .drawer .materials.stuff .material{min-height:74px;padding:8px 3px 6px;cursor:default}
+html body .drawer .materials.stuff .symbol{font-size:22px}
+html body .drawer .materials.stuff strong{font-size:12px;line-height:1.15}
+
+/* --- Kodex: der Weg zum Kessel steht neben dem Rezept, nicht darunter --- */
+html body .drawer[data-window=codex] .drawer-body>.rowcard.vertical{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px}
+html body .drawer[data-window=codex] .drawer-body>.rowcard.vertical .row-actions{width:auto;margin:0;display:block}
+html body .drawer[data-window=codex] .row-actions .btn{width:auto;min-height:44px;padding:6px 12px}
+
+/* --- Bestellung: was, wie viel, dann eine Haupthandlung über die ganze Breite --- */
+html body .drawer .order-detail{display:grid;grid-template-columns:1fr 1fr;gap:2px 18px;margin:10px 0 12px;padding:10px 12px;border:1px solid var(--edge);border-radius:var(--r);background:var(--wood-2);font-size:14px}
+html body .drawer .order-detail .kv{justify-content:space-between;padding:5px 0}
+html body .drawer .order-detail .kv:first-child{grid-column:1/-1;font-size:16px;border-bottom:1px solid var(--edge)}
+html body .drawer .order-detail>:not(.kv){grid-column:1/-1}
+html body .drawer .order-actions{display:flex;flex-wrap:wrap;gap:8px}
+html body .drawer .order-actions button{flex:1 1 45%;min-height:46px}
+html body .drawer .order-actions button:first-child{flex:1 0 100%}
+
+/* --- Markt: vier gleich wichtige Mengen sind keine vier Haupthandlungen --- */
+html body .garden-seeds article{display:flex;flex-wrap:wrap;gap:6px;align-content:flex-start}
+html body .garden-seeds article>:not(.btn){flex:1 0 100%}
+html body .garden-seeds article>p{margin:2px 0 4px}
+html body .garden-seeds .btn{flex:1 1 42%;min-width:0;min-height:44px;margin:0!important;padding:5px 4px;font-size:13px!important}
+html body .garden-seeds .btn[data-ui^=marketbuy]:not(:disabled){background:var(--wood-3)!important;color:var(--bright)!important;border-color:var(--brass)!important;box-shadow:inset 0 1px 0 #6d5631,inset 0 -3px 0 #140e09!important}
+
+/* --- Weniger übereinander: ein Hinweis oben links, und wer spricht, hat das Wort --- */
+html body .viewport .visitor-alert{display:none!important}
+html body:has(#talkBubble:not([hidden])) .early-goal{visibility:hidden}
+body.mobile-ui:has(#talkBubble:not([hidden])) #use{visibility:hidden}
+html body:not(.mobile-ui).drawer-open #use{visibility:hidden}
+body.mobile-ui #mobileInfo .game-version,body.mobile-ui .brand .game-version{display:none!important}
+
+/* --- Ladenübersicht am Handy --- */
+html body.mobile-ui .mobile-overview-actions .staff-entry{display:none}
+html body.mobile-ui .hud[data-mobile-group=operations] #mobileOverviewActions{display:grid!important;grid-template-columns:1fr}
+html body.mobile-ui .hud[data-mobile-group=operations] #mobileOverviewActions>:not(.staff-entry){display:none!important}
+html body.mobile-ui .hud[data-mobile-group=operations] .staff-entry{display:flex!important}
+html body .places-sheet{border-radius:var(--r)!important}
+
+/* --- Kessel und Lager am Handy: mehr Stoffe auf einen Blick --- */
+html body.mobile-ui .drawer:is([data-window=brew],[data-window=herbs]) .materials{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+html body.mobile-ui .drawer[data-window=brew] .material{min-height:76px;padding:12px 2px 5px;gap:1px}
+html body.mobile-ui .drawer[data-window=brew] .material .symbol{font-size:21px}
+html body.mobile-ui .drawer[data-window=brew] .material .amount{top:2px;right:2px;padding:0 3px}
+html body.mobile-ui .drawer .material strong{font-size:12px;line-height:1.12;hyphens:auto}
+html body.mobile-ui .drawer[data-window=herbs] .materials{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:370px){html body.mobile-ui .drawer[data-window=brew] .materials{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+/* --- Tippflächen mindestens 44 px, auch wo das Schild kleiner gezeichnet ist --- */
+html body .talk-x{top:0;right:0;width:44px;height:44px;display:grid;place-items:center;padding:0}
+html body .talk-bubble .talk-body>b{padding-right:30px}
+html body.mobile-ui .station-help-info{min-width:44px!important;min-height:44px!important}
+html body .station::after{content:"";position:absolute;inset:-9px -4px}
+html body :is(#mobileNoticeClose,summary){min-width:44px!important;min-height:44px!important}
+html body :is(.volume-line,.sound-setting) input[type=range]{height:44px}
+html body #mobileMenu summary{display:flex;align-items:center}
+
+/* --- Rückmeldung beim Drücken --- */
+html body :is(button,summary,a.flat,.btn){-webkit-tap-highlight-color:transparent}
+html body :is(.station-rail button,.material:is(button),.slot,.segmented button,.icon-button,.mobile-nav button,.customer-chip,.recipe-option,.traffic-option,.early-goal,.recipe-toggle,.day-clock):not(:disabled):active{filter:brightness(1.35);transform:translateY(1px)}
+html body .station:active{filter:brightness(1.35)}
+html body :is(.btn,.icon-button,.station-rail button,.material,.segmented button,.mobile-nav button){transition:filter .12s,background-color .12s}
+
+/* --- Sichtbarer Fokus, überall gleich --- */
+html body :is(button,a,summary,select,input,textarea,[tabindex]):focus-visible{outline:3px solid var(--bright)!important;outline-offset:2px!important;box-shadow:0 0 0 2px var(--night)!important}
+html body :is(.drawer-body,.hud,.mobile-nav,.station-rail,.mobile-notice-panel) :focus-visible{outline-offset:-3px!important}
+html body :is(#drawerTitle,#modalBody h2):focus-visible{outline:none!important;box-shadow:none!important;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:5px}
+html body .viewport:focus-visible{outline-width:2px!important;outline-offset:-2px!important}
+
+/* --- Fenster gehen sanft auf --- */
+@keyframes fenster-auf{from{opacity:0}to{opacity:1}}
+@keyframes fenster-inhalt{from{transform:translateY(12px)}to{transform:none}}
+html body :is(.drawer,.places-sheet,.desktop-travel,.hud-popover,.mobile-notice-panel,.skill-sheet):not([hidden]),html body #modal[open]{animation:fenster-auf .16s ease-out}
+html body :is(.mobile-overview-open,.desktop-overview-open) .hud{animation:fenster-auf .16s ease-out}
+html body .drawer:not([hidden])>:is(.drawer-head,.station-rail,.drawer-scroll,.drawer-footer){animation:fenster-inhalt .18s ease-out}
+
+/* --- Einstellungen --- */
+.view-settings{display:grid;gap:12px;margin:0 0 14px}
+.view-setting{display:grid;gap:6px}
+.view-settings .segmented{display:flex;gap:6px;margin:0}
+.view-settings .segmented button{flex:1;min-height:44px;padding:6px 8px;font-size:14px}
+
+/* Größere Schrift: Inhalte wachsen, die Welt und ihre Schilder bleiben an ihrem Platz. */
+html.text-115{--lupe:1.15}html.text-130{--lupe:1.3}
+html:is(.text-115,.text-130) :is(.drawer:not(.skill-sheet) .drawer-body,.st-side>*,.recipe-control,.drawer-footer,.drawer-guide,#modalBody,.talk-body,.hud>:not(.mobile-overview-head),.places-scroll,.mobile-notice-panel ul,.tutorial-copy,.night-line,.night-choices,.forest-film-caption,.early-goal span,.toast,.celebration-copy){zoom:var(--lupe)}
+html.text-130 body.mobile-ui .drawer[data-window=brew] .materials{grid-template-columns:repeat(3,minmax(0,1fr))}
+html.text-130 body.mobile-ui .drawer .order-detail{grid-template-columns:1fr}
+html.text-130 body.mobile-ui .drawer .order-detail .kv{grid-column:1/-1}
+
+@media(prefers-reduced-motion:reduce){html body *{animation-duration:.01ms!important;animation-iteration-count:1!important}}
+html.less-motion *,html.less-motion *::before,html.less-motion *::after{animation-duration:.01ms!important;animation-delay:0s!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+html.less-motion #sceneFade,html.less-motion #wayFade{display:none}

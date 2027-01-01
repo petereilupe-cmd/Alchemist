@@ -96,3 +96,8 @@ body.guiding .early-goal{display:none!important}
 body.mobile-ui .viewport .map-top{max-width:min(236px,60vw)!important}
 .lights-guest>img{width:74px;height:96px;object-fit:contain}
 .lights-guest .wish-text{font-size:17px!important;margin:5px 0!important}
+/* Einstellungen im Startmenü (dort wird nur look.css geladen) */
+.start .view-settings{display:grid;gap:10px;margin-bottom:6px}.start .view-setting{display:grid;gap:6px;font-size:14px}.start .segmented{display:flex;gap:6px}.start .segmented button{flex:1;min-height:44px;padding:6px 8px;font-size:14px}
+.start #settingsPage{max-height:86dvh;overflow:auto}
+html.text-115 .start-panel{zoom:1.15}html.text-130 .start-panel{zoom:1.3}
+html.text-130 .start #settingsPage{max-height:66dvh}

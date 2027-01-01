@@ -26,7 +26,7 @@
  async function fullscreen(){if(document.fullscreenElement){try{await document.exitFullscreen()}catch{}return}if(!document.documentElement.requestFullscreen){toast("Dein Browser unterstützt hier kein Vollbild.");return}try{await document.documentElement.requestFullscreen()}catch{toast("Vollbild ist in diesem Fenster nicht verfügbar.")}}
  overviewToggle.addEventListener("click",showOverview);$("desktopOrder").addEventListener("click",showOverview);$("desktopOverviewClose").addEventListener("click",closeOverview);
  travelToggle.addEventListener("click",showTravel);$("desktopTravelClose").addEventListener("click",closeTravel);menuToggle.addEventListener("click",showMenu);
- $("desktopHelp").addEventListener("click",()=>{closeLayers();help()});$("desktopFullscreen").addEventListener("click",()=>{closeLayers();fullscreen()});
+ $("desktopSettings").addEventListener("click",()=>{closeLayers();$("audioSettings").click()});$("desktopHelp").addEventListener("click",()=>{closeLayers();help()});$("desktopFullscreen").addEventListener("click",()=>{closeLayers();fullscreen()});
  // Keep physical navigation and the same click handlers in every scene.
  travel.addEventListener("click",e=>{if(e.target.closest?.("[data-ui],[data-go]"))closeTravel()});
  hud.addEventListener("click",e=>{if(desktop&&e.target.closest?.("[data-ui]:not([disabled])"))closeOverview()});
