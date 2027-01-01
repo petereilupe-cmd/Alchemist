@@ -11,10 +11,11 @@
 // Extend.spots(()=>[{id,x,y,w,h,label,run}]) -> Antippbares in der Welt (wie MissionUI.spots)
 // Extend.goal(()=>null|{icon,title,detail,action,button,first}) -> Ziel im Wegweiser
 // Extend.card(()=>html)                    -> Karte im Fenster „Aufträge“
+// Extend.person(()=>html)                  -> Karten auf der Seite „Begegnungen“
 // Extend.on("dayStart|dayEnd|tick|served|brewed",daten=>…)
 // Extend.test("Beschriftung",()=>…)        -> Knopf im Testmodus
 const Extend=(()=>{
- const saves={},drawers={},actions={},talks=[],draws={},people={},spots=[],goals=[],cards=[],events={},tests=[];
+ const saves={},drawers={},actions={},talks=[],draws={},people={},spots=[],goals=[],cards=[],persons=[],events={},tests=[];
  const safe=(fn,fallback,...a)=>{try{return fn(...a)}catch(e){console.error(e);return fallback}};
  const html=list=>list.map(f=>safe(f,"")||"").join("");
  return {
@@ -30,6 +31,7 @@ const Extend=(()=>{
   spots:fn=>spots.push(fn),allSpots:()=>spots.flatMap(f=>safe(f,[])||[]),
   goal:fn=>goals.push(fn),allGoals:()=>goals.map(f=>safe(f,null)).filter(Boolean),
   card:fn=>cards.push(fn),cardHTML:()=>html(cards),
+  person:fn=>persons.push(fn),personHTML:()=>html(persons),
   on:(name,fn)=>(events[name]??=[]).push(fn),emit:(name,data)=>{for(const f of events[name]||[])safe(f,0,data)},
   test:(label,fn)=>{tests.push([label,fn])},testHTML:()=>tests.map(([l],i)=>uiButton("exttest:"+i,l,false,"block secondary")).join("")
  };
@@ -139,13 +141,14 @@ const Enterprise=(()=>{
 const Village=(()=>{
  const ANNEX=[{level:1,rep:8,gold:250,rp:15,capacity:80},{level:2,rep:25,gold:700,rp:45,capacity:200},{level:3,rep:60,gold:1800,rp:100,capacity:420}];
  const count=(v,lo,hi)=>Math.max(lo,Math.min(hi,Math.floor(Number(v)||0)));
- const fresh=()=>({version:1,annex:0,bins:Array(ITEMS.length).fill(0),marketDay:0,bought:Array(8).fill(0),orders:{},lastClaim:{raw:0,elixir:0},completed:0});
+ const fresh=()=>({version:1,annex:0,bins:Array(ITEMS.length).fill(0),marketDay:0,bought:Array(8).fill(0),orders:{},lastClaim:{raw:0,elixir:0},completed:0,thanks:{raw:-1,elixir:-1}});
  function normalize(raw,up={}){
   const v=fresh();if(raw?.version===1){
    v.annex=count(raw.annex,0,3);v.bins=Array.from({length:ITEMS.length},(_,i)=>count(raw.bins?.[i],0,1e9));
    v.marketDay=count(raw.marketDay,0,1e9);v.bought=Array.from({length:8},(_,i)=>count(raw.bought?.[i],0,150));
    v.completed=count(raw.completed,0,1e9);
-   for(const kind of ["raw","elixir"]){v.lastClaim[kind]=count(raw.lastClaim?.[kind],0,1e9);let o=raw.orders?.[kind];if(o&&Number.isInteger(o.item)&&o.item>=0&&o.item<(kind==="raw"?8:ITEMS.length)&&Number.isInteger(o.qty)&&o.qty>0&&o.qty<=100&&Number.isFinite(o.gold)&&o.gold>0&&Number.isFinite(o.day))v.orders[kind]={item:o.item,qty:o.qty,gold:count(o.gold,1,1e6),day:count(o.day,1,1e9),rep:kind==="raw"?1:2,rp:kind==="raw"?3:6}}
+   for(const kind of ["raw","elixir"])if(Number.isInteger(raw.thanks?.[kind])&&VILLAGE_ANLASS[raw.thanks[kind]]?.[0]===kind)v.thanks[kind]=raw.thanks[kind];
+  for(const kind of ["raw","elixir"]){v.lastClaim[kind]=count(raw.lastClaim?.[kind],0,1e9);let o=raw.orders?.[kind];if(o&&Number.isInteger(o.item)&&o.item>=0&&o.item<(kind==="raw"?8:ITEMS.length)&&Number.isInteger(o.qty)&&o.qty>0&&o.qty<=100&&Number.isFinite(o.gold)&&o.gold>0&&Number.isFinite(o.day))v.orders[kind]={item:o.item,qty:o.qty,gold:count(o.gold,1,1e6),day:count(o.day,1,1e9),rep:kind==="raw"?1:2,rp:kind==="raw"?3:6}}
   }
   // Existing purchases get their corresponding physical building for free.
   if(up.storage)v.annex=Math.max(v.annex,1);if(up.warehouse)v.annex=Math.max(v.annex,Math.min(3,up.warehouse+1));return v
@@ -169,6 +172,30 @@ const Village=(()=>{
  function finishOrder(shop,kind){let v=state(shop);if(!v.orders[kind])return false;delete v.orders[kind];v.completed++;v.lastClaim[kind]=shop.day;return true}
  return Object.freeze({ANNEX,fresh,normalize,state,capacity,nextAnnex,marketStock,marketPrice,rawReward,recordPurchase,ensureOrder,finishOrder})
 })();
+// Wer fragt, und warum: [Art, Rohstoff oder Wirkung, Name, Anlass, Dank]
+const VILLAGE_ANLASS=[
+ ["raw",0,"Iris","Mein Kater schläft nur noch auf Moos. Das alte ist durchgelegen.","Er hat sich dreimal gedreht und dann geseufzt. Das ist seine höchste Note."],
+ ["raw",0,"Silas","Ich dichte mein Dach mit Moos ab. Die Mäuse haben zugestimmt.","Dicht! Die Mäuse haben schon Besuch eingeladen."],
+ ["raw",1,"Amara","Ich streue Salz auf die Schwelle. Nicht gegen das Eis.","Letzte Nacht hat es wieder geklopft. Diesmal höflich."],
+ ["raw",1,"Leif","In meinen Suppentopf gehören Sterne. Oder Salz. Mit dir muss ich mich nicht entscheiden.","Die Suppe leuchtet nicht. Aber ich habe lange hineingesehen."],
+ ["raw",2,"Sven","Der Schmied hat seinen Ofen verliehen. Ich brauche etwas, das von selbst heiß bleibt.","Ich habe den Stein in den Stiefel gelegt. Das war mutig. Und kurz."],
+ ["raw",3,"Ari","Für meine Brille. Bei Nebel möchte ich den Nebel sehen, nicht nur Grau.","Jetzt sehe ich sehr genau, dass ich nichts sehe."],
+ ["raw",4,"Elara","Meine Uhr geht rückwärts. Ein Splitter soll helfen.","Sie steht jetzt. Das ist schon die halbe Strecke."],
+ ["raw",5,"Rhea","Meine Tante hustet immer, wenn sie recht hat. Die Wurzel soll das trennen.","Sie hustet nicht mehr. Recht hat sie leider immer noch."],
+ ["raw",6,"Finn","Ich möchte einmal im Leben pünktlich träumen.","Kurz nach zwölf. Von dir, glaube ich. Du hast Flaschen sortiert."],
+ ["raw",7,"Lina","Meine Mutter sammelt Steine, in denen Himmel ist.","Er liegt jetzt am Fenster. Dort ist nun zweimal Himmel."],
+ ["elixir","beruhigt","Silas","Meine Nachbarn üben Trommel. Beide.","Ich höre sie noch. Aber jetzt klatsche ich mit."],
+ ["elixir","klärt","Iris","Wir rechnen heute die Kasse vom Sommerfest ab. Jemand sollte dabei klar denken.","Es fehlten drei Kupfer. Sie lagen unter dem Kuchen."],
+ ["elixir","wärmt","Amara","Die Schulstube wird nicht warm. Die Kinder rechnen schon mit Handschuhen.","Sie rechnen jetzt ohne Handschuhe. Immer noch falsch, aber schneller."],
+ ["elixir","kühlt","Sven","Der Backofen hat gewonnen. Drei Gesellen sitzen im Bach.","Zwei sind wieder herausgekommen. Dem dritten gefällt es dort."],
+ ["elixir","belebt","Leif","Wir streichen heute Nacht den Steg. Tagsüber sitzt immer jemand darauf.","Der Steg ist fertig. Ich auch."],
+ ["elixir","stärkt","Elara","Der Maibaum soll stehen. Bisher liegt er sehr überzeugend.","Er steht! Ein wenig schief. Wie alles hier."],
+ ["elixir","bringt Träume","Finn","Mein Großvater erzählt jeden Morgen denselben Traum. Ich hätte gern einen neuen.","Jetzt erzählt er von einer Treppe im See. Wir frühstücken länger als früher."],
+ ["elixir","erhellt","Ari","Im Treppenhaus brennt nie Licht. Wir grüßen dort seit Jahren eine Garderobe.","Es war wirklich eine Garderobe. Wir grüßen sie trotzdem weiter."]
+];
+// Derselbe Auftrag behält seinen Anlass, bis er erledigt ist.
+function villageReason(kind,o){if(!o)return -1;const e=kind==="elixir"?effectsOf(o.item):[o.item],fit=VILLAGE_ANLASS.map((a,i)=>i).filter(i=>VILLAGE_ANLASS[i][0]===kind&&e.includes(VILLAGE_ANLASS[i][1]));return fit.length?fit[o.day%fit.length]:-1}
+const villageVoice=(i,at)=>{const a=VILLAGE_ANLASS[i];return a?'<div class="village-portrait dorf-anlass"><img src="'+Characters.src(a[2])+'" alt="" loading="lazy"><p><b>'+a[2]+'</b> „'+a[at]+'“</p></div>':""};
 const villageState=()=>Village.state(shop);
 const marketAvailable=i=>Forest.isMaterial(i)?0:Village.marketStock(shop,i,30*sl("supplier")+60*level("golem"));
 const marketCost=(i,q)=>Math.ceil(Village.marketPrice(i,q)*(sl("supplier")?.8:1));
@@ -177,13 +204,13 @@ function villageOrder(kind){return Village.ensureOrder(shop,kind,kind==="raw"?M.
 // Celias Anschläge und die neue Inschrift machen Dorfaufträge wertvoller.
 const villagePay=o=>({...o,gold:Math.round(o.gold*(Folk.has("notice")?1.15:1)),rep:o.rep+(Folk.has("plaque")?1:0)});
 function openVillageBoard(){villageOrder("raw");villageOrder("elixir");save();openDrawer("villageBoard")}
-function deliverVillage(kind){if(TRAINING_MODE||drawer!=="villageBoard"||!world?.inVillage||!near("villageBoard")||!["raw","elixir"].includes(kind))return false;const o=villageState().orders[kind];if(!o)return false;const available=kind==="raw"?s.materials[o.item]:bag(o.item);if(available<o.qty)return false;if(kind==="raw")s.materials[o.item]-=o.qty;else{changeBag(o.item,-o.qty);s.sold+=o.qty}Village.finishOrder(shop,kind);const pay=villagePay(o);s.gold+=pay.gold;amountLedger("income",pay.gold);s.rp+=o.rp;shop.rep+=pay.rep;s.xp+=o.rep*4;change("Dorfauftrag erledigt: "+rewardText({...villagePay(o),xp:o.rep*4}),null,null,true);return true}
+function deliverVillage(kind){if(TRAINING_MODE||drawer!=="villageBoard"||!world?.inVillage||!near("villageBoard")||!["raw","elixir"].includes(kind))return false;const o=villageState().orders[kind];if(!o)return false;const available=kind==="raw"?s.materials[o.item]:bag(o.item);if(available<o.qty)return false;if(kind==="raw")s.materials[o.item]-=o.qty;else{changeBag(o.item,-o.qty);s.sold+=o.qty}villageState().thanks[kind]=villageReason(kind,o);Village.finishOrder(shop,kind);const pay=villagePay(o);s.gold+=pay.gold;amountLedger("income",pay.gold);s.rp+=o.rp;shop.rep+=pay.rep;s.xp+=o.rep*4;change("Dorfauftrag erledigt: "+rewardText({...villagePay(o),xp:o.rep*4}),null,null,true);return true}
 function buildAnnex(){if(TRAINING_MODE||drawer!=="builder"||!world?.inVillage||!near("builder")||!shop.evening)return false;const b=Village.nextAnnex(shop);if(!b||shop.rep<b.rep||s.gold<b.gold||s.rp<b.rp)return false;s.gold-=b.gold;amountLedger("purchases",b.gold);s.rp-=b.rp;villageState().annex=b.level;change(b.level===1?"Dein Lagerhaus ist eröffnet!":"Lagerhaus auf Stufe "+b.level+" erweitert.");return true}
 function reserveMove(id,dir,q){if(TRAINING_MODE||drawer!=="reserve"||!world?.inAnnex||!near("reserve")||!ITEMS[id]||![5,25,1000000000].includes(q)||!["in","out"].includes(dir))return false;let v=villageState(),amount=dir==="in"?Math.min(q,bag(id),Math.max(0,Village.capacity(shop)-total(v.bins))):Math.min(q,v.bins[id],bagRoom());if(amount<=0){if(dir==="out"&&!bagRoom())toast("Rucksack voll. Die Ware bleibt im Lagerhaus.");return false;}changeBag(id,dir==="in"?-amount:amount);v.bins[id]+=dir==="in"?amount:-amount;change((dir==="in"?"Eingelagert: ":"Entnommen: ")+amount+" "+ITEMS[id].name);return true}
-function marketHTML(){return '<div class="village-portrait"><img src="'+Characters.src("Nahla")+'" alt=""><div><h3>Nahla · Rohstoffhändlerin</h3><p>„Willkommen! Ich habe frischen Nachschub für dein Labor.“</p></div></div><p>Mineralien und Pflanzen, die du bereits freigeschaltet hast. Jeden Tag kommt neue Ware.</p><div class="garden-seeds">'+M.map((m,i)=>unlocked(i)&&!Forest.isMaterial(i)?'<article><div><span class="symbol" style="color:'+m.glow+'">'+m.icon+'</span><strong>'+m.name+'</strong></div><p>Bei dir: '+n(s.materials[i])+' · Markt: '+marketAvailable(i)+' · '+marketCost(i,1)+' ◈ / Stück</p>'+[1,5,10,30].map(q=>uiButton('marketbuy:'+i+':'+q,q+' Stück · '+marketCost(i,q)+' ◈',s.gold<marketCost(i,q)||marketAvailable(i)<q,'block small')).join('')+'</article>':"").join("")+'</div>'}
-function villageBoardHTML(){const v=villageState();return uiButton("contracts","Fernaufträge ansehen",false,"block secondary")+'<div class="village-portrait"><div><h3>Das Schwarze Brett</h3><p>Hilf den Dorfbewohnern. Keine Frist, kein Stress – jeder offene Auftrag bleibt bestehen.</p></div></div><div class="jobbox"><div class="kv"><span>Erledigte Dorfaufträge</span><b>'+v.completed+'</b></div></div>'+["raw","elixir"].map(kind=>{let o=v.orders[kind];if(!o)return '<div class="empty">'+(v.lastClaim[kind]>=shop.day?'✓ Heute bereits erledigt. Morgen gibt es eine neue Anfrage.':'Noch keine passende Anfrage. Entdecke zuerst ein Rezept.')+'</div>';let m=kind==="raw"?M[o.item]:ITEMS[o.item],qty=kind==="raw"?s.materials[o.item]:bag(o.item);return '<article class="delivery-card"><span class="eyebrow">'+(kind==="raw"?"Kräuterkammer":"Dorfgemeinschaft")+'</span><h3>'+m.icon+' '+m.name+' ×'+o.qty+'</h3><p>'+(kind==="raw"?'Rohstoffe für die Werkstätten und Kräuterkammer. Pflanzenaufträge vergüten Gartenarbeit; Mineralienaufträge lohnen sich vor allem für Ruf und Forschung.':'Fertige Elixiere für die Bewohner. Ware im Rucksack wird benötigt.')+'</p><div class="kv"><span>Verfügbar</span><b>'+Math.min(o.qty,qty)+'/'+o.qty+'</b></div><div class="kv"><span>Belohnung</span><b>'+rewardText({...villagePay(o),xp:o.rep*4})+'</b></div>'+uiButton("villagedeliver:"+kind,"Auftrag abgeben",qty<o.qty,"block")+(qty<o.qty&&kind==="elixir"?uiButton("prepare:"+o.item+":"+(o.qty-qty),"Elixier herstellen",false,"block secondary"):qty<o.qty?uiButton(isPlant(o.item)?"go:greenhouse":"go:market",isPlant(o.item)?"Zum Garten":"Zum Markt",false,"block secondary"):"")+'</article>'}).join("")}
+function marketHTML(){return '<div class="village-portrait"><img src="'+Characters.src("Nahla")+'" alt=""><div><h3>Nahla · Rohstoffhändlerin</h3><p>'+(Dorf.away("Nahla")?"„Nimm dir, was du brauchst. Ich sehe von hier aus jede Münze.“":"„Willkommen! Ich habe frischen Nachschub für dein Labor.“")+'</p></div></div><p>Mineralien und Pflanzen, die du bereits freigeschaltet hast. Jeden Tag kommt neue Ware.</p><div class="garden-seeds">'+M.map((m,i)=>unlocked(i)&&!Forest.isMaterial(i)?'<article><div><span class="symbol" style="color:'+m.glow+'">'+m.icon+'</span><strong>'+m.name+'</strong></div><p>Bei dir: '+n(s.materials[i])+' · Markt: '+marketAvailable(i)+' · '+marketCost(i,1)+' ◈ / Stück</p>'+[1,5,10,30].map(q=>uiButton('marketbuy:'+i+':'+q,q+' Stück · '+marketCost(i,q)+' ◈',s.gold<marketCost(i,q)||marketAvailable(i)<q,'block small')).join('')+'</article>':"").join("")+'</div>'}
+function villageBoardHTML(){const v=villageState();return uiButton("contracts","Fernaufträge ansehen",false,"block secondary")+'<div class="village-portrait"><div><h3>Das Schwarze Brett</h3><p>Hilf den Dorfbewohnern. Keine Frist, kein Stress – jeder offene Auftrag bleibt bestehen.</p></div></div><div class="jobbox"><div class="kv"><span>Erledigte Dorfaufträge</span><b>'+v.completed+'</b></div></div>'+["raw","elixir"].map(kind=>{let o=v.orders[kind];if(!o)return '<div class="empty">'+(v.lastClaim[kind]>=shop.day?'✓ Heute bereits erledigt. Morgen gibt es eine neue Anfrage.'+villageVoice(v.thanks[kind],4):'Noch keine passende Anfrage. Entdecke zuerst ein Rezept.')+'</div>';let m=kind==="raw"?M[o.item]:ITEMS[o.item],qty=kind==="raw"?s.materials[o.item]:bag(o.item);return '<article class="delivery-card"><span class="eyebrow">'+(kind==="raw"?"Kräuterkammer":"Dorfgemeinschaft")+'</span><h3>'+m.icon+' '+m.name+' ×'+o.qty+'</h3>'+villageVoice(villageReason(kind,o),3)+'<p>'+(kind==="raw"?'Rohstoffe für die Werkstätten und Kräuterkammer. Pflanzenaufträge vergüten Gartenarbeit; Mineralienaufträge lohnen sich vor allem für Ruf und Forschung.':'Fertige Elixiere für die Bewohner. Ware im Rucksack wird benötigt.')+'</p><div class="kv"><span>Verfügbar</span><b>'+Math.min(o.qty,qty)+'/'+o.qty+'</b></div><div class="kv"><span>Belohnung</span><b>'+rewardText({...villagePay(o),xp:o.rep*4})+'</b></div>'+uiButton("villagedeliver:"+kind,"Auftrag abgeben",qty<o.qty,"block")+(qty<o.qty&&kind==="elixir"?uiButton("prepare:"+o.item+":"+(o.qty-qty),"Elixier herstellen",false,"block secondary"):qty<o.qty?uiButton(isPlant(o.item)?"go:greenhouse":"go:market",isPlant(o.item)?"Zum Garten":"Zum Markt",false,"block secondary"):"")+'</article>'}).join("")}
 function annexRequirements(b){if(!b)return [];return [shop.rep<b.rep?"Ruf "+shop.rep+"/"+b.rep:null,s.gold<b.gold?n(b.gold-s.gold)+" Gold":null,s.rp<b.rp?n(b.rp-s.rp)+" Forschung":null,!shop.evening?"Feierabend abwarten":null].filter(Boolean)}
-function builderHTML(){const v=villageState(),b=Village.nextAnnex(shop);return '<div class="village-portrait"><img src="'+Characters.src("Bran")+'" alt=""><div><h3>Bran · Baumeister</h3><p>„Ein ordentlicher Alchemist braucht Platz für seine Vorräte.“</p></div></div><div class="campaign-hero"><h3>'+(v.annex?"Dein Lagerhaus · Stufe "+v.annex:"Dein eigenes Lagerhaus")+'</h3><p>Ein begehbarer Anbau für deine Elixiere. Reservierte Ware bleibt vor automatischen Verkäufen geschützt.</p><div class="kv"><span>Plätze</span><b>'+Village.capacity(shop)+'</b></div></div>'+(b?'<div class="jobbox"><h3>'+(v.annex?"Ausbau auf Stufe "+b.level:"Lagerhaus errichten")+'</h3><div class="kv"><span>Neue Kapazität</span><b>'+b.capacity+'</b></div><div class="kv"><span>Ladenruf</span><b>'+shop.rep+'/'+b.rep+'</b></div>'+Compass.html(Compass.needs("annex"),"Dafür brauchst du","Heute sind die Bauarbeiten möglich.")+uiButton("buildannex",b.gold+" ◈ + "+b.rp+" ⌬ · "+(v.annex?"Ausbauen":"Bauen"),!shop.evening||shop.rep<b.rep||s.gold<b.gold||s.rp<b.rp,"block")+(!shop.evening?uiButton("daybook","Zur Abendplanung",false,"block secondary"):"")+'</div>':'<div class="empty">✓ Lagerhaus vollständig ausgebaut.</div>')+(v.annex?uiButton("go:annex","Lagerhaus betreten",false,"block secondary"):"")}
+function builderHTML(){const v=villageState(),b=Village.nextAnnex(shop);return '<div class="village-portrait"><img src="'+Characters.src("Bran")+'" alt=""><div><h3>Bran · Baumeister</h3><p>'+(Dorf.away("Bran")?"„Sieh dir die Pläne ruhig schon an. Ich komme, sobald das hier hält.“":"„Ein ordentlicher Alchemist braucht Platz für seine Vorräte.“")+'</p></div></div><div class="campaign-hero"><h3>'+(v.annex?"Dein Lagerhaus · Stufe "+v.annex:"Dein eigenes Lagerhaus")+'</h3><p>Ein begehbarer Anbau für deine Elixiere. Reservierte Ware bleibt vor automatischen Verkäufen geschützt.</p><div class="kv"><span>Plätze</span><b>'+Village.capacity(shop)+'</b></div></div>'+(b?'<div class="jobbox"><h3>'+(v.annex?"Ausbau auf Stufe "+b.level:"Lagerhaus errichten")+'</h3><div class="kv"><span>Neue Kapazität</span><b>'+b.capacity+'</b></div><div class="kv"><span>Ladenruf</span><b>'+shop.rep+'/'+b.rep+'</b></div>'+Compass.html(Compass.needs("annex"),"Dafür brauchst du","Heute sind die Bauarbeiten möglich.")+uiButton("buildannex",b.gold+" ◈ + "+b.rp+" ⌬ · "+(v.annex?"Ausbauen":"Bauen"),!shop.evening||shop.rep<b.rep||s.gold<b.gold||s.rp<b.rp,"block")+(!shop.evening?uiButton("daybook","Zur Abendplanung",false,"block secondary"):"")+'</div>':'<div class="empty">✓ Lagerhaus vollständig ausgebaut.</div>')+(v.annex?uiButton("go:annex","Lagerhaus betreten",false,"block secondary"):"")}
 function annexHTML(){return '<div class="campaign-hero"><h3>Ein Platz für deine Vorräte</h3><p>Das Lagerhaus ist ein separater begehbarer Raum. Der Baumeister im Dorf errichtet es ab 8 Ladenruf nach Ladenschluss. Bereits erworbene alte Lager-Upgrades zählen mit.</p></div>'+Compass.html(Compass.needs("annex"),"Dafür brauchst du","Heute sind die Bauarbeiten möglich.")+uiButton("go:builder","Zum Baumeister",false,"block")}
 function reserveHTML(){let v=villageState(),cap=Village.capacity(shop),used=total(v.bins);return '<div class="campaign-hero"><h3>Gesicherte Vorräte</h3><p>Was in diesem Lager liegt, wird nicht an Kunden verkauft. Fernaufträge zählen diese Vorräte direkt. Für die Veredelung hole sie in den Rucksack zurück.</p><div class="kv"><span>Rucksack · Elixiere</span><b>'+bagCount()+'/'+BAG_CAP+'</b></div><div class="kv"><span>Lagerhaus · Elixiere</span><b>'+used+'/'+cap+'</b></div><div class="list-progress"><i style="width:'+Math.min(100,used/cap*100)+'%"></i></div></div>'+ITEMS.filter(r=>bag(r.id)>0||v.bins[r.id]>0).map(r=>'<article class="reserve-card"><header><span>'+r.icon+'</span><div><strong>'+r.name+'</strong><p>Rucksack '+n(bag(r.id))+' · Lagerhaus ' +n(v.bins[r.id])+'</p></div></header><div class="reserve-actions">'+uiButton("reserve:"+r.id+":in:5","5 einlagern",bag(r.id)<1||used>=cap,"small secondary")+uiButton("reserve:"+r.id+":in:25","25 einlagern",bag(r.id)<1||used>=cap,"small secondary")+uiButton("reserve:"+r.id+":in:1000000000","Alles einlagern",bag(r.id)<1||used>=cap,"small secondary")+uiButton("reserve:"+r.id+":out:5","5 herausnehmen",!v.bins[r.id]||!bagRoom(),"small secondary")+uiButton("reserve:"+r.id+":out:25","25 herausnehmen",!v.bins[r.id]||!bagRoom(),"small secondary")+uiButton("reserve:"+r.id+":out:1000000000","Alles herausnehmen",!v.bins[r.id]||!bagRoom(),"small")+'</div></article>').join("")+(!ITEMS.some(r=>bag(r.id)>0||v.bins[r.id]>0)?'<p class="empty">Noch keine Elixiere. Braue zuerst etwas im Labor.</p>':"")+uiButton("go:builder","Ausbau beim Baumeister",false,"block secondary")}
 
@@ -1800,10 +1827,6 @@ c.restore()}
   if(k){c.drawImage(art,L*k,T*k,(M-L)*k,(B-T)*k,L,T,28,B-T);c.drawImage(art,M*k,T*k,(R-M)*k,(B-T)*k,R-28,T,28,B-T)}
   c.globalAlpha=.7;c.fillStyle="#ffe7a8";for(let i=0;i<14;i++)c.fillRect(L+34+(i*47)%124,B-((t/40+i*29)%200),3,3);c.restore();
  }
- villagerHit(name,p){const id="hit"+name;let n=document.getElementById(id);if(!n){n=document.createElement("button");n.id=id;n.type="button";n.className="villagerHit";n.setAttribute("aria-label",name+" ansprechen");
-   n.addEventListener("pointerdown",e=>e.stopPropagation());n.addEventListener("click",e=>{e.stopPropagation();villageTalk(name)});document.getElementById("world")?.appendChild(n)}
-  n.hidden=!p||!this.inVillage;if(p){n.style.left=p.x+"px";n.style.top=p.y+"px"}}
- hideVillagers(){if(!this.inVillage)for(const n of document.querySelectorAll?.(".villagerHit")||[])n.hidden=true}
  // Was im Wald geschafft wurde, ist im Laden zu sehen; der Kessel zeigt, was er tut.
  drawEcho(c,shop,t){const done=shop.story?.done||[],orb=(x,y,r,color)=>{const g=c.createRadialGradient(x,y,2,x,y,r);g.addColorStop(0,color);g.addColorStop(1,"#0000");c.fillStyle=g;c.fillRect(x-r,y-r,r*2,r*2)};c.save();
   if(done.includes("lantern")){const x=925,y=170;orb(x,y,70,"#ffd27a80");Puzzles.place(c,"haengelaterne",x,y+32,92)}
@@ -1817,10 +1840,8 @@ c.restore()}
   this.drawAtmosphere(c,t,shop,this.inVillage);
   const people=[this.player];
   if(this.inVillage){
-   people.push({x:325,y:480,dir:"south",moving:false,name:"Nahla"},{x:1150,y:480,dir:"south",moving:false,name:"Bran"});
-   const p=t/6500;people.push({x:470+170*Math.sin(p),y:710+70*Math.cos(p*.6),dir:Math.cos(p)>0?"east":"west",moving:true,name:"Lior"});if(shop.day>=2)people.push({x:1080+130*Math.sin(p*.7+2),y:770+65*Math.sin(p*.8),dir:Math.cos(p*.7+2)>0?"east":"west",moving:true,name:"Mira"});
-   for(const who of ["Nahla","Bran","Lior","Mira"])this.villagerHit(who,people.find(z=>z.name===who));
-   CaseUI.outside(c,t);people.push(...CaseUI.villagers());this.villagerHit("Veit",people.find(z=>z.name==="Veit"));people.push(...Extend.actors("village",0));Extend.paint("village",c,t);Lights.draw(c,t);
+   // Wer wo steht, entscheidet dorf.js über Extend.people.
+   CaseUI.outside(c,t);people.push(...CaseUI.villagers(),...Extend.actors("village",dt));Extend.paint("village",c,t);Lights.draw(c,t);
   }else{
    // Extra bins and brass bands visibly appear after paid warehouse expansions.
    const v=Village.state(shop),crate=(x,y,w,h)=>{
@@ -1838,7 +1859,7 @@ c.restore()}
    let filled=v.bins.reduce((a,b)=>a+b,0);if(filled){let count=Math.min(5,Math.ceil(filled/Math.max(1,Village.capacity(shop))*5));for(let i=0;i<count;i++)crate(1020+i*55,396,47,37)}
   }
   if(this.destination){let st=this.currentStations().find(s=>s.id===this.destination);if(st){c.strokeStyle="#e9c882";c.lineWidth=3;c.beginPath();c.ellipse(st.x,st.y+4,30+Math.sin(t/300)*4,14,0,0,Math.PI*2);c.stroke()}}
-  people.sort((a,b)=>a.y-b.y).forEach(p=>{this.drawSprite(p,p.color||"#517e54",p===this.player,t);if(p.name){c.save();c.font="bold 17px AlchText,sans-serif";let w=c.measureText(p.name).width+14;c.fillStyle="#1d140de6";c.fillRect(p.x-w/2,p.y-127,w,22);c.fillStyle="#f2dfa6";c.textAlign="center";c.fillText(p.name,p.x,p.y-111);c.restore();CaseUI.marker(c,p,t)}});
+  people.sort((a,b)=>a.y-b.y).forEach(p=>{if(p.prop){p.prop(c,t);return}this.drawSprite(p,p.color||"#517e54",p===this.player,t);if(p.name){DorfBild.front(c,p,t);const title=p.label||p.name;c.save();c.font="bold 17px AlchText,sans-serif";let w=c.measureText(title).width+14;c.fillStyle="#1d140de6";c.fillRect(p.x-w/2,p.y-127,w,22);c.fillStyle="#f2dfa6";c.textAlign="center";c.fillText(title,p.x,p.y-111);c.restore();CaseUI.marker(c,p,t)}});
   if(this.inVillage&&Ambience.rainy(shop))Ambience.rain(c,t);
  }
  drawGarden(t,dt){
@@ -2755,7 +2776,7 @@ function actor(w,dt){const g=shop.find;if(!ready())return ninja=null;
  if(leaving&&dist(ninja,DOOR)<9)return ninja=null;
  return ninja;}
 function button(id,label,attr){let n=document.getElementById(id);if(!n){n=document.createElement("button");n.id=id;n.type="button";n.setAttribute("aria-label",label);n.dataset.talk=attr;document.getElementById("world")?.appendChild(n)}return n}
-function place(){world?.hideVillagers?.();const inShop=!!world&&!world.inCourtyard&&!world.childScene?.(),yard=!!world?.inCourtyard&&!world.childScene?.();
+function place(){const inShop=!!world&&!world.inCourtyard&&!world.childScene?.(),yard=!!world?.inCourtyard&&!world.childScene?.();
  const g=state(),hit=button("kazeHit","Kaze ansprechen","find-open");
  hit.hidden=!(inShop&&ninja&&g.step<2);if(!hit.hidden){hit.style.left=ninja.x+"px";hit.style.top=ninja.y+"px"}
  const dry=button("drySpot","Trockene Stelle untersuchen","find-dig"),open=yard&&!has()&&g.step===2;
@@ -3045,7 +3066,7 @@ const EVENTS=[
 ];
 // --- Dorf: Jeder sagt etwas anderes, je nachdem, was gerade passiert ist. ---
 function villageLines(name){
- const ilvi=Mission.done(shop)?shop.mission.flower:null,done=shop.story?.done||[],night=shop.night?.done||[],rain=Ambience.rainy(shop),a=shop.story?.active,L=[],add=(ok,t)=>{if(ok)L.push(t)};
+ const ilvi=Mission.done(shop)?shop.mission.flower:null,done=shop.story?.done||[],night=shop.night?.done||[],rain=Ambience.rainy(shop),a=shop.story?.active,cases=shop.cases?.done||{},tale=(shop.lights?.tale?.length||0)===3,L=[],add=(ok,t)=>{if(ok)L.push(t)};
  if(name==="Mira"){
   add(ilvi==="whole","Im Glockenhain ist es jetzt so still, dass ich dort niesen musste. Nur damit etwas passiert.");
   add(ilvi==="blossom","Im Glockenhain läutet eine Blume. Ich läute nicht zurück. Ich nicke.");
@@ -3056,6 +3077,9 @@ function villageLines(name){
   add(done.includes("roots"),"An der Esche ist ein Blatt, das aussieht wie ein Ohr. Ich habe ihm Guten Morgen gesagt.");
   add(rain,"Regen riecht nach Büchern, die man draußen vergessen hat. Ich mag das.");
   add(shop.day<6,"Ich bringe allen etwas mit, dann merkt keiner, dass ich eigentlich nur schauen will, ob sie da sind.");
+  add(cases.glaeser==="tell","Veit steht jetzt manchmal auf dem Platz. Er grüßt mich zuerst. Das schaffen nur wenige.");
+  add(Folk.has("cat"),"Die graue Katze hat mir erzählt, dass du schnarchst. Nein. Sie hat nur so geschaut.");
+  add(tale,"Die Kinder spielen die Geschichte vom Lichterabend nach. Keiner will die Tür sein. Ich war die Tür.");
   add(true,"Ich habe heute siebzehn Schnecken gegrüßt. Eine hat gewartet.");
   add(true,"Wenn du Moos schneidest, lass die Mitte stehen. Die Mitte erinnert sich.");
   add(shop.rep>=12,"Drei Leute haben mich nach deinem Laden gefragt. Ich habe allen einen anderen Weg erklärt. Damit sie ankommen, muss man sie suchen lassen.");
@@ -3067,6 +3091,10 @@ function villageLines(name){
   add(night.length>0,"Im Nebel klimpert nachts etwas. Botanisch ist das nicht zu erklären. Ich habe es versucht.");
   add(rain,"Bei Regen öffnet das Moos kleine Münder. Schau nicht zu genau hin, es ist schüchtern.");
   add(s.campaign.seeds.includes(5),"Silberwurzel in deinem Beet! Unter Unkraut! Die Natur versteckt ihr Bestes immer dort, wo man fegen müsste.");
+  add(!!ilvi,"Dorians Tochter hat mich gefragt, ob Blumen zuhören. Ich habe eine Stunde geantwortet. Sie hat bis zum Schluss aufgepasst. Glaube ich.");
+  add(cases.glaeser==="tell","Ein vierter Name auf der Tafel! Ich muss meinen ganzen Rundgang umschreiben. Endlich.");
+  add(!!cases.kerze,"Seit vor deiner Tür alles geklärt ist, liege ich nachts anders wach. Auf der linken Seite.");
+  add(shop.rep>=25,"Ich führe Reisende jetzt an deinem Laden vorbei. Auf dem Umweg. Der Umweg ist das Schöne daran.");
   add(true,"Ich kenne jede Abkürzung. Fast jede. Von der fast jeden erzähle ich ein andermal.");
   add(true,"Nebelkristall schmeckt nach Metall. Frag nicht, warum ich das weiß.");
  }
@@ -3074,6 +3102,10 @@ function villageLines(name){
   add(!!ilvi,"Dorian hat bei mir gekauft und nur einmal gezählt. Einmal! Ich habe ihm vor Schreck Rabatt gegeben.");
   add(rain,"Kundschaft? Bei dem Wetter? Dann verkaufe ich heute eben Regen. Der ist frisch.");
   add(gardenState().built,"Du baust selbst an? Gut. Dann kaufst du bei mir nur noch, was sich nicht gießen lässt.");
+  add(cases.glaeser==="tell","Großmutter hatte recht mit dem Mädchen an der Glocke. Und mit dem vierten Namen. Ich hätte ihr Rabatt geben sollen.");
+  add(Folk.has("harbour"),"Tarek bringt mir jetzt die richtigen Briefe. Ich vermisse die falschen ein wenig. Die waren spannender.");
+  add(Folk.has("notice"),"Celia hat mir ein Schild geschrieben: Frisch. Nur das eine Wort. Drei Leute haben davor geseufzt.");
+  add(shop.rep>=25,"Seit dein Laden so bekannt ist, fragen mich die Leute, ob mein Salz von dir ist. Dein Salz ist von mir!");
   add(shop.day%2===0,"Glutstein immer unten in die Tasche. Oben brennt er dir ein Loch in die Laune.");
   add(true,"Frische Ware kommt jeden Morgen. Ich auch, aber weniger frisch.");
   add(true,"Wer handelt, verliert. Wer gar nicht fragt, verliert auch. Also frag wenigstens freundlich.");
@@ -3091,29 +3123,61 @@ function villageLines(name){
   add(shop.rep>=8&&!villageState().annex,"Du brauchst Platz. Ich sehe das an deinem Rucksack. Komm abends, dann reden wir.");
   add(rain,"Regen zeigt jedes Loch im Dach. Ehrlichster Lehrling, den ich je hatte.");
   add(done.includes("lantern"),"Die alte Laterne brennt? Die hat mein Großvater gebaut. Eine Schraube fehlt. Er hat sie in der Tasche gelassen.");
+  add(cases.glaeser==="tell","Den vierten Namen auf der Tafel habe ich nachgezogen. Der Stein war weicher als bei den anderen drei.");
+  add(shop.rep>=25,"So viele Leute auf deiner Diele. Sie knarrt jetzt zweistimmig. Lass sie. Das ist selten.");
+  add(Dorf.heard("bank")>=5,"Auf der Bank sitzt ständig jemand. Immer ganz links. Rechts ist frei, sagen sie, da sei besetzt.");
   add(true,"Miss zweimal, säge einmal, fluche nach Bedarf.");
   add(true,"Dein Laden steht ein wenig schief. Das habe ich so gebaut. Gerade Häuser haben nichts zu erzählen.");
  }
  return L;
 }
-function villageTalk(name){if(CaseUI.talk(name))return "";const L=villageLines(name),f=Folk.state(),i=f.said[name]||0;f.said[name]=i+1;const t=L[i%L.length];Talk.say(name,Characters.src(name),t,{actions:[{id:"close",label:"Bis dann"}]});save();return t}
+function villageTalk(name){if(CaseUI.talk(name))return "";const own=Dorf.talk(name);if(own)return own;const L=villageLines(name),f=Folk.state(),i=f.said[name]||0;f.said[name]=i+1;const t=L[i%L.length];Talk.say(name,Characters.src(name),t,{actions:Dorf.bye(name)});save();return t}
 
 
 // ----- lights.js -----
 "use strict";
 // Lichterabend: alle sechs Tage ein freiwilliger Abend auf dem Dorfplatz.
 // Fünf Gäste beschreiben, was ihnen fehlt. Man gibt, was man im Rucksack hat. Nichts drängt, nichts kostet Ruf.
+// Ab dem zweiten Mal hat jeder Abend ein eigenes Motto mit einer kleinen Besonderheit.
 const Lights=(()=>{
  const FIRST=10,EVERY=6,GUESTS=5,TRAIT_CHOICES=["beruhigt","klärt","wärmt","kühlt"];
+ const MOTTOS=[
+  {id:"laternen",name:"Laternenabend",text:"Einmal in sechs Tagen hängt das Dorf Laternen auf. Heute verkaufst du nicht. Du hörst zu."},
+  {id:"tausch",name:"Tauschabend",text:"Heute zählt Gold nur halb. Bezahlt wird mit dem, was in den Manteltaschen steckt."},
+  {id:"masken",name:"Abend der Masken",text:"Heute trägt jeder eine Maske aus Papier. Man darf raten, wer darunter steckt. Man darf sich auch irren."},
+  {id:"dunkel",name:"Die dunkle Stunde",text:"Alle Laternen sind aus. So ist es Brauch. Jeder Gast, der etwas von dir bekommt, zündet eine wieder an."},
+  {id:"geschichte",name:"Abend der einen Geschichte",text:"Heute erzählt das ganze Dorf zusammen eine Geschichte. Zwischen den Gästen bist du an der Reihe."}];
+ const AGAIN=["masken","geschichte","tausch","dunkel"];
+ const MASKS=[
+  {who:"Nahla",mask:"Fuchs",color:"#c96a35",ear:"spitz",clue:"Der Fuchs rechnet beim Reden an den Fingern mit."},
+  {who:"Bran",mask:"Bär",color:"#7b5233",ear:"rund",clue:"Der Bär klopft prüfend gegen den Stand und nickt."},
+  {who:"Lior",mask:"Eule",color:"#9a865f",ear:"feder",clue:"Die Eule erklärt dir, welche Abkürzung sie hierher genommen hat. Es dauert."},
+  {who:"Mira",mask:"Maus",color:"#a7a2a8",ear:"rund",clue:"Die Maus grüßt zuerst eine Schnecke. Dann dich."},
+  {who:"Yara",mask:"Hase",color:"#d9c7a8",ear:"lang",clue:"Vom Hasen rieselt Mehl.",met:"yara"},
+  {who:"Tarek",mask:"Hirsch",color:"#a3703f",ear:"geweih",clue:"Der Hirsch ist außer Atem und beendet deinen … genau.",met:"tarek"},
+  {who:"Dorian",mask:"Wolf",color:"#6d7480",ear:"spitz",clue:"Der Wolf zählt die Flaschen auf deinem Tisch. Zweimal.",met:"dorian"},
+  {who:"Noor",mask:"Katze",color:"#3d3f55",ear:"spitz",clue:"Die Katze sieht nach, ob hinter dir alles ruhig ist.",met:"noor"},
+  {who:"Celia",mask:"Elster",color:"#39465a",ear:"feder",clue:"Die Elster schreibt sich auf die Hand, was du sagst.",met:"celia"}];
+ const TALE=[
+  {ask:"„Es war einmal …“, sagt jemand am Rand des Platzes und sieht dich an.",say:["ein Fuchs, der fand eine Tür ohne Haus.","eine Tür ohne Haus, die fand ein Fuchs."]},
+  {ask:"„Und was war dahinter?“",say:["Dahinter war es Winter, und jemand hatte für zwei gedeckt.","Dahinter lag derselbe Platz. Nur kannten ihn dort schon alle."]},
+  {ask:"„Und dann?“, fragt ein Kind, das längst schlafen sollte.",say:["Er ließ die Tür einen Spalt offen. Man weiß ja nie.","Er ging zurück und verriet es keinem. Deshalb erzählen wir es heute."]}];
+ const STRANGER={bottle:["Eine Flasche schenken","Er hält die Flasche gegen den Himmel. Wo er hinsieht, geht ein Stern an. Vielleicht war der auch schon vorher da.",10],lamp:["Dein eigenes Licht abgeben","Jetzt steht er im Licht und du im Dunkeln. Man sieht nur Schuhe. Nasse. Morgens hängt dein Licht wieder am Haken, geputzt.",6],ask:["Fragen, wer da ist","„Ich war letztes Mal auch schon da“, sagt er. Du zählst nach. Er hat recht.",4]};
  const int=v=>Math.max(0,Math.floor(Number(v)||0));
- const fresh=()=>({last:0,count:0,run:null,trait:"",traitDay:0,told:0});
+ const fresh=()=>({last:0,count:0,run:null,trait:"",traitDay:0,told:0,tale:[]});
+ const taleOf=raw=>(Array.isArray(raw)?raw:[]).slice(0,3).filter(x=>x===0||x===1);
+ // Eine offene Zwischenfrage muss zum Motto und zum Stand des Abends passen.
+ function repair(l){const r=l.run,m=mottoAt(l.count).id;if(r.ask==="who"&&(m!=="masken"||!r.guests[r.i]||!maskBy(r.guests[r.i].name))||r.ask==="tale"&&(m!=="geschichte"||r.tale.length>2))r.ask="";if(m!=="dunkel")r.extra=0;if(m!=="geschichte")r.tale=[]}
+ const mottoAt=n=>MOTTOS[n]||MOTTOS.find(m=>m.id===AGAIN[(n-MOTTOS.length)%AGAIN.length]);
+ const maskOf=who=>MASKS.find(m=>m.who===who),maskBy=mask=>MASKS.find(m=>m.mask===mask);
  function normalize(raw){
-  const l=fresh();if(!raw||typeof raw!=="object")return l;l.last=int(raw.last);l.count=int(raw.count);l.told=int(raw.told);
+  const l=fresh();if(!raw||typeof raw!=="object")return l;l.last=int(raw.last);l.count=int(raw.count);l.told=int(raw.told);l.tale=taleOf(raw.tale);
   if(TRAIT_CHOICES.includes(raw.trait)){l.trait=raw.trait;l.traitDay=int(raw.traitDay)}
-  const r=raw.run;if(r&&Array.isArray(r.guests)){const guests=r.guests.filter(g=>g&&typeof g.name==="string"&&WISHES.some(w=>w.id===g.wish)).slice(0,GUESTS).map(g=>({name:g.name.slice(0,30),wish:g.wish}));if(guests.length)l.run={day:int(r.day),i:Math.min(guests.length,int(r.i)),guests,good:Math.min(GUESTS,int(r.good)),gold:int(r.gold),reply:typeof r.reply==="string"?r.reply.slice(0,200):""}}
+  const r=raw.run;if(r&&Array.isArray(r.guests)){const guests=r.guests.filter(g=>g&&typeof g.name==="string"&&WISHES.some(w=>w.id===g.wish)).slice(0,GUESTS).map(g=>({name:g.name.slice(0,30),wish:g.wish}));if(guests.length)l.run={day:int(r.day),i:Math.min(guests.length,int(r.i)),guests,good:Math.min(GUESTS,int(r.good)),gold:int(r.gold),reply:typeof r.reply==="string"?r.reply.slice(0,300):"",ask:["who","tale"].includes(r.ask)?r.ask:"",right:Math.min(GUESTS,int(r.right)),lit:Math.min(GUESTS,int(r.lit)),extra:Math.min(2,int(r.extra)),tale:taleOf(r.tale)};if(l.run)repair(l)}
   return l;
  }
  const state=()=>shop.lights||(shop.lights=fresh());
+ const motto=()=>mottoAt(state().count);
  const isDay=(day=shop.day)=>day>=FIRST&&(day-FIRST)%EVERY===0;
  const nextDay=()=>shop.day<FIRST?FIRST:shop.day+((EVERY-(shop.day-FIRST)%EVERY)%EVERY||(state().last===shop.day?EVERY:0));
  const today=()=>!TRAINING_MODE&&!introActive()&&isDay()&&state().last!==shop.day&&!Mission.active(shop)&&!Night.active(shop);
@@ -3121,48 +3185,87 @@ const Lights=(()=>{
  const trait=day=>{const l=shop.lights;return l&&l.trait&&l.traitDay===day?l.trait:""};
  function guests(){
   const pool=WISHES.filter(w=>w.want.every(t=>TRAITS.some((x,i)=>x===t&&unlocked(i)))),names=customerNames.filter(n=>!Object.values(PEOPLE).some(p=>p.name===n)&&n!=="Mira"),k=state().count;
+  if(motto().id==="masken"){const known=MASKS.filter(m=>!m.met||Folk.person(m.met).step>0);return Array.from({length:Math.min(GUESTS,known.length)},(_,i)=>({name:known[(k+i*(known.length%2?2:1))%known.length].mask,wish:pool[(k*2+i)%pool.length].id})).filter((g,i,l)=>l.findIndex(z=>z.name===g.name)===i)}
   return Array.from({length:Math.min(GUESTS,Math.max(3,pool.length))},(_,i)=>({name:names[(k*3+i*2+shop.day)%names.length],wish:pool[(k*2+i)%pool.length].id})).filter((g,i,l)=>l.findIndex(z=>z.name===g.name)===i);
  }
- function begin(){if(!open())return false;const l=state();if(l.run?.day!==shop.day)l.run={day:shop.day,i:0,guests:guests(),good:0,gold:0,reply:""};return true}
+ function begin(){if(!open())return false;const l=state();if(l.run?.day!==shop.day)l.run={day:shop.day,i:0,guests:guests(),good:0,gold:0,reply:"",ask:"",right:0,lit:0,extra:0,tale:[]};return true}
  const guest=()=>{const r=state().run;return r&&r.day===shop.day?r.guests[r.i]||null:null};
  const REPLY={perfect:["Oh. Genau so fühlt sich ein guter Abend an.","Das ist es. Ich wusste nicht, dass es das gibt.","Jetzt kann das Fest anfangen."],fitting:["Das hilft ein Stück. Den Rest macht die Musik.","Nicht ganz, aber ich nehme es gern."],wrong:["Hm. Hübsche Flasche jedenfalls.","Das war lieb gemeint. Ich halte sie einfach ins Licht."]};
  function give(id){
-  const g=guest(),r=state().run;if(!g||!open()||drawer!=="lights"||!ITEMS[id]||bag(id)<1)return null;
-  const w=WISHES.find(x=>x.id===g.wish),result=Folk.judge(w.want,id),gold=Math.max(1,Math.round(customerValue(ITEMS[id])*({perfect:1.25,fitting:.9,wrong:.5})[result]));
+  const g=guest(),r=state().run;if(!g||r.ask||!open()||drawer!=="lights"||!ITEMS[id]||bag(id)<1)return null;
+  const w=WISHES.find(x=>x.id===g.wish),result=Folk.judge(w.want,id),full=Math.max(1,Math.round(customerValue(ITEMS[id])*({perfect:1.25,fitting:.9,wrong:.5})[result])),goods=motto().id==="tausch"?swap(full):null,gold=goods?Math.ceil(full/2):full;
   changeBag(id,-1);s.sold++;s.gold+=gold;amountLedger("income",gold);s.xp+=3;r.gold+=gold;if(result==="perfect"){r.good++;shop.rep++}
-  r.reply=g.name+": „"+REPLY[result][(r.i+shop.day)%REPLY[result].length]+"“ +"+gold+" Gold";r.i++;save();return result;
+  if(goods)s.materials[goods.id]=(s.materials[goods.id]||0)+goods.q;r.lit++;
+  r.reply=g.name+": „"+REPLY[result][(r.i+shop.day)%REPLY[result].length]+"“ +"+gold+" Gold"+(goods?" · "+goods.q+" × "+M[goods.id].name+" aus der Manteltasche":"");next();return result;
  }
- function pass(){const r=state().run;if(!guest()||!open()||drawer!=="lights")return false;r.reply="Du schenkst ein Glas warmen Tee ein. Das ist auch etwas.";r.i++;save();return true}
+ // Beim Tauschen kommt die andere Hälfte des Werts als Rohstoff zurück, nie mehr.
+ function swap(full){const pool=M.map((_,i)=>i).filter(i=>unlocked(i)&&!Forest.isMaterial(i)&&(!isPlant(i)||plantRoom(i)>0)&&Village.marketPrice(i,1)<=full/2);if(!pool.length)return null;const r=state().run,id=pool[(r.i*3+shop.day)%pool.length],q=Math.min(5,Math.floor(full/2/Village.marketPrice(id,1)),isPlant(id)?plantRoom(id):5);return q>0?{id,q}:null}
+ // Nach jedem Gast: erst die Besonderheit des Abends, dann der nächste.
+ function next(){
+  const r=state().run,m=motto().id;if(m==="masken"){r.ask="who";save();return}
+  r.i++;if(m==="geschichte"&&r.tale.length<3&&r.i<=3)r.ask="tale";if(m==="dunkel"&&!guest()&&!r.extra)r.extra=1;save();
+ }
+ const live=()=>open()&&drawer==="lights"&&state().run?.day===shop.day;
+ const choices=g=>{const a=MASKS.findIndex(m=>m.mask===g.name),n=MASKS.length,l=[a,(a+2+shop.day%3)%n,(a+5+shop.day%2)%n];return l.map((_,i)=>MASKS[l[(i+shop.day+a)%3]].who)};
+ function guess(who){
+  const r=state().run,g=guest();if(!live()||r.ask!=="who"||!g)return false;const m=maskBy(g.name),ok=m?.who===who;if(!m||!choices(g).includes(who))return false;
+  if(ok){r.right++;s.rp+=3}r.reply=ok?"Die Maske bleibt auf. Aber darunter lacht jemand, und das Lachen kennst du. +3 Forschung":"Die Maske schüttelt langsam den Kopf. Wer es war, erfährst du heute nicht.";r.ask="";r.i++;updateHUD();save();return ok?"right":"wrong";
+ }
+ function tell(i){const r=state().run;if(!live()||r.ask!=="tale"||!TALE[r.tale.length]?.say[i])return false;r.tale.push(i);r.ask="";r.reply="Ein Murmeln geht über den Platz. So also war das.";save();return true}
+ const story=t=>t.length===3?"Es war einmal "+t.map((x,i)=>TALE[i].say[x]).join(" "):"";
+ function stranger(k){
+  const r=state().run,x=STRANGER[k];if(!live()||r.extra!==1||!x)return false;
+  if(k==="bottle"){const it=ITEMS.filter(z=>bag(z.id)>0).sort((a,b)=>a.price-b.price)[0];if(!it)return false;changeBag(it.id,-1)}
+  s.rp+=x[2];r.extra=2;r.reply=x[1]+" +"+x[2]+" Forschung";updateHUD();save();return true;
+ }
+ function pass(){const r=state().run;if(!guest()||r.ask||!open()||drawer!=="lights")return false;r.reply="Du schenkst ein Glas warmen Tee ein. Das ist auch etwas.";next();return true}
  function hang(t){
-  const l=state(),r=l.run;if(!open()||!r||guest()||!TRAIT_CHOICES.includes(t)||!available().includes(t))return false;
-  l.trait=t;l.traitDay=shop.day+1;l.last=shop.day;l.count++;const bonus=r.good>=4?25:r.good>=2?12:5;s.rp+=bonus;l.run=null;
+  const l=state(),r=l.run;if(!open()||!r||guest()||r.ask||r.extra===1||!TRAIT_CHOICES.includes(t)||!available().includes(t))return false;
+  l.trait=t;l.traitDay=shop.day+1;l.last=shop.day;if(motto().id==="geschichte"&&r.tale.length===3)l.tale=r.tale.slice();l.count++;const bonus=r.good>=4?25:r.good>=2?12:5;s.rp+=bonus;l.run=null;
   change("Lichterabend: "+r.good+" Gäste genau verstanden · +"+bonus+" Forschung · Morgen bringt mehr, was "+t+".",null,null,true);closeDrawer();return true;
  }
  const available=()=>TRAIT_CHOICES.filter(t=>TRAITS.some((x,i)=>x===t&&unlocked(i)));
  function html(){
   if(!open())return '<div class="empty">Der Platz ist leer. Der nächste Lichterabend ist an Tag '+nextDay()+'.</div>';
   begin();const r=state().run,g=guest(),dots='<p class="lights-dots" aria-label="Gast '+Math.min(r.i+1,r.guests.length)+' von '+r.guests.length+'">'+r.guests.map((_,i)=>'<i class="'+(i<r.i?"done":i===r.i?"now":"")+'"></i>').join("")+'</p>';
-  const head='<div class="campaign-hero lights-hero"><span class="eyebrow">LICHTERABEND</span><h3>'+(g?"Gast "+(r.i+1)+" von "+r.guests.length:"Die letzten Lichter")+'</h3>'+dots+(r.reply?'<p role="status">'+r.reply+'</p>':'<p>Einmal in sechs Tagen hängt das Dorf Laternen auf. Heute verkaufst du nicht. Du hörst zu.</p>')+'</div>';
-  if(!g)return head+'<h3>Welches Licht hängst du auf?</h3><p>'+(r.good>=4?"Die Leute bleiben noch, obwohl die Musik schon aus ist.":r.good>=2?"Ein paar Gäste winken dir vom Brunnen aus zu.":"Es war ein stiller Abend. Auch das ist einer.")+' Deine Laterne bestimmt, worüber das Dorf morgen redet.</p>'+available().map(t=>uiButton("lighthang:"+t,({"beruhigt":"Grünes Licht · was beruhigt","klärt":"Weißes Licht · was klärt","wärmt":"Rotes Licht · was wärmt","kühlt":"Blaues Licht · was kühlt"})[t],false,"block secondary")).join("")+'<p class="caption">Morgen bringt die gewählte Wirkung 15 % mehr.</p>';
+  const head='<div class="campaign-hero lights-hero"><span class="eyebrow">LICHTERABEND · '+motto().name+'</span><h3>'+(g?"Gast "+(r.i+1)+" von "+r.guests.length:"Die letzten Lichter")+'</h3>'+dots+(r.reply?'<p role="status">'+r.reply+'</p>':'<p>'+motto().text+'</p>')+'</div>';
+  if(r.ask==="tale"){const q=TALE[r.tale.length];return head+'<h3>Erzähl weiter</h3><p class="lights-tale">'+q.ask+'</p>'+q.say.map((t,i)=>uiButton("lighttell:"+i,(r.tale.length?"":"… ")+t,false,"block secondary")).join("")}
+  if(r.ask==="who")return head+'<div class="selected-order lights-guest">'+maskSVG(maskBy(g.name))+'<div><strong>'+g.name+'</strong><p class="wish-text">'+maskBy(g.name).clue+'</p></div></div><h3>Wer steckt darunter?</h3>'+choices(g).map(n=>uiButton("lightguess:"+n,n,false,"block secondary")).join("");
+  if(!g&&r.extra===1)return head+'<h3>Ein Gast zu viel</h3><p class="lights-tale">Du hast mitgezählt. Alle waren da. Trotzdem steht noch jemand vor dem Stand, genau dort, wo das Licht aufhört. „Ich nehme, was übrig ist.“</p>'+Object.entries(STRANGER).map(([k,x])=>uiButton("lightstranger:"+k,x[0],k==="bottle"&&!bagCount(),"block secondary")).join("");
+  if(!g)return head+(motto().id==="masken"?'<p>Erkannt: '+r.right+' von '+r.guests.length+'. Beim Gehen hängt jemand seine Maske an deinen Stand.</p>':"")+(story(r.tale)?'<p class="lights-tale">„'+story(r.tale)+'“</p>':"")+'<h3>Welches Licht hängst du auf?</h3><p>'+(r.good>=4?"Die Leute bleiben noch, obwohl die Musik schon aus ist.":r.good>=2?"Ein paar Gäste winken dir vom Brunnen aus zu.":"Es war ein stiller Abend. Auch das ist einer.")+' Deine Laterne bestimmt, worüber das Dorf morgen redet.</p>'+available().map(t=>uiButton("lighthang:"+t,({"beruhigt":"Grünes Licht · was beruhigt","klärt":"Weißes Licht · was klärt","wärmt":"Rotes Licht · was wärmt","kühlt":"Blaues Licht · was kühlt"})[t],false,"block secondary")).join("")+'<p class="caption">Morgen bringt die gewählte Wirkung 15 % mehr.</p>';
   const w=WISHES.find(x=>x.id===g.wish),have=ITEMS.filter(x=>bag(x.id)>0);
-  return head+'<div class="selected-order lights-guest"><img src="'+Characters.src(g.name)+'" alt=""><div><strong>'+g.name+'</strong><p class="wish-text">„'+w.text+'“</p></div></div><h3>Aus deinem Rucksack</h3>'
+  return head+'<div class="selected-order lights-guest">'+(maskBy(g.name)?maskSVG(maskBy(g.name)):'<img src="'+Characters.src(g.name)+'" alt="">')+'<div><strong>'+g.name+'</strong><p class="wish-text">„'+w.text+'“</p></div></div><h3>Aus deinem Rucksack</h3>'
    +(have.length?have.map(x=>row(x.icon,x.name+" ×"+bag(x.id),effectText(x.id),uiButton("lightgive:"+x.id,"Geben",false,"small"))).join(""):'<div class="empty">Dein Rucksack ist leer. Du kannst Elixiere holen und wiederkommen. Der Abend wartet.</div>'+uiButton("go:shelf","Zur Auslage",false,"block secondary"))
    +uiButton("lightpass","Nur Tee anbieten",false,"block ghost");
  }
- // Buden, Lichterketten und Abendrot auf dem Platz.
- function draw(c,t){
-  if(!open())return;c.save();c.fillStyle="#14122e5c";c.fillRect(0,0,WORLD_W,WORLD_H);
-  const lamp=(x,y,col,i)=>{const s=Math.sin(t/900+i)*3,g=c.createRadialGradient(x+s,y,2,x+s,y,64);g.addColorStop(0,col+"b0");g.addColorStop(1,"#0000");c.fillStyle=g;c.fillRect(x-70,y-70,140,140);c.fillStyle=col;c.beginPath();c.ellipse(x+s,y,9,12,0,0,7);c.fill();c.fillStyle="#3b2818";c.fillRect(x+s-6,y-15,12,4)};
-  c.strokeStyle="#2a1c12";c.lineWidth=2.5;const cols=["#ffcf6b","#ff9a6a","#9ad8ff","#b8f0a0","#ffe9b0"];
-  for(const [x0,x1,y] of [[90,700,400],[700,1420,392]]){c.beginPath();c.moveTo(x0,y-60);c.quadraticCurveTo((x0+x1)/2,y+40,x1,y-60);c.stroke();for(let i=1;i<7;i++){const f=i/7,x=x0+(x1-x0)*f,yy=y-60+200*f*(1-f)*.5*2;lamp(x,yy+8,cols[i%5],i+x0)}}
-  const x=880,y=640;c.fillStyle="#0007";c.beginPath();c.ellipse(x,y+4,100,20,0,0,7);c.fill();c.fillStyle="#6a4326";c.fillRect(x-84,y-62,168,62);c.fillStyle="#83562f";c.fillRect(x-90,y-72,180,14);c.strokeStyle="#3d2614";c.lineWidth=3;c.strokeRect(x-84,y-62,168,62);for(const p of [-82,74]){c.fillStyle="#4e311c";c.fillRect(x+p,y-178,9,112)}
-  for(let i=0;i<6;i++){c.fillStyle=i%2?"#e8d6ae":"#8c3f34";c.beginPath();c.moveTo(x-96+i*32,y-184);c.lineTo(x-64+i*32,y-184);c.lineTo(x-64+i*32,y-150);c.quadraticCurveTo(x-80+i*32,y-138,x-96+i*32,y-150);c.closePath();c.fill()}
-  for(let i=0;i<5;i++)lamp(x-56+i*28,y-88,cols[i],i);c.restore();
+// Papiermasken: einmal als Bild im Fenster, einmal auf dem Platz.
+ const SHAPES={spitz:"M-30-8L-27-43L-8-25ZM30-8L27-43L8-25Z",rund:"M-37-27a13 13 0 1 0 26 0a13 13 0 1 0-26 0ZM11-27a13 13 0 1 0 26 0a13 13 0 1 0-26 0Z",lang:"M-22-18Q-30-66-15-64Q-4-58-6-24ZM22-18Q30-66 15-64Q4-58 6-24Z",geweih:"M-12-24L-18-44L-34-52L-19-50L-18-64L-12-47L-4-27ZM12-24L18-44L34-52L19-50L18-64L12-47L4-27Z",feder:"M-28-12L-36-38L-22-27L-18-44L-6-26ZM28-12L36-38L22-27L18-44L6-26Z"},FACE="M-32-14Q0-36 32-14Q34 12 0 32Q-34 12-32-14Z";
+ const maskSVG=m=>'<svg class="lights-mask" viewBox="-44 -70 88 108" aria-hidden="true"><g stroke="#2b1a10" stroke-width="3" stroke-linejoin="round" fill="'+m.color+'"><path d="'+SHAPES[m.ear]+'"/><path d="'+FACE+'"/></g><path d="M-16 8Q0 0 16 8Q10 27 0 31Q-10 27-16 8Z" fill="#f5ead0"/><path d="M-22-6q8-8 15 2q-8 6-15-2ZM22-6q-8-8-15 2q8 6 15-2Z" fill="#1a110c"/><path d="M-5 11h10L0 18Z" fill="#2b1a10"/></svg>';
+ const paths=new Map();
+ function drawMask(c,x,y,m,k=1){
+  if(!m||typeof Path2D==="undefined")return;const p=d=>paths.get(d)||paths.set(d,new Path2D(d)).get(d);c.save();c.translate(x,y);c.scale(k,k);c.strokeStyle="#2b1a10";c.lineWidth=3;c.lineJoin="round";c.fillStyle=m.color;
+  for(const d of [SHAPES[m.ear],FACE]){c.fill(p(d));c.stroke(p(d))}c.fillStyle="#f5ead0";c.fill(p("M-16 8Q0 0 16 8Q10 27 0 31Q-10 27-16 8Z"));c.fillStyle="#1a110c";c.fill(p("M-22-6q8-8 15 2q-8 6-15-2ZM22-6q-8-8-15 2q8 6 15-2ZM-5 11h10L0 18Z"));c.restore();
  }
+ // Buden, Lichterketten und Abendrot auf dem Platz. In der dunklen Stunde brennt nur, was Gäste angezündet haben.
+ function draw(c,t){
+  if(!open())return;const m=motto().id,run=state().run?.day===shop.day?state().run:null,dark=m==="dunkel",share=dark?(run?.lit||0)/GUESTS:1;let no=0;
+  c.save();c.fillStyle=dark?"rgba(10,9,30,"+(.68-.36*share).toFixed(2)+")":"#14122e5c";c.fillRect(0,0,WORLD_W,WORLD_H);
+  const lamp=(x,y,col,i)=>{const s=Math.sin(t/900+i)*3,on=!dark||no++%5<Math.round(share*5);if(on){const g=c.createRadialGradient(x+s,y,2,x+s,y,64);g.addColorStop(0,col+"b0");g.addColorStop(1,"#0000");c.fillStyle=g;c.fillRect(x-70,y-70,140,140)}c.fillStyle=on?col:"#3a3442";c.beginPath();if(m==="geschichte")c.rect(x+s-9,y-12,18,24);else c.ellipse(x+s,y,9,12,0,0,7);c.fill();if(m==="geschichte"){c.strokeStyle="#6b4426";c.lineWidth=1.4;for(let k=0;k<4;k++){c.beginPath();c.moveTo(x+s-5,y-7+k*5);c.lineTo(x+s+(k%2?2:5),y-7+k*5);c.stroke()}}c.fillStyle="#3b2818";c.fillRect(x+s-6,y-15,12,4)};
+  c.strokeStyle="#2a1c12";c.lineWidth=2.5;const cols=m==="geschichte"?["#ffe9b0","#f6dca0","#ffe2c0","#f2e3bc","#ffeec8"]:["#ffcf6b","#ff9a6a","#9ad8ff","#b8f0a0","#ffe9b0"];
+  for(const [x0,x1,y] of [[90,700,400],[700,1420,392]]){c.strokeStyle="#2a1c12";c.lineWidth=2.5;c.beginPath();c.moveTo(x0,y-60);c.quadraticCurveTo((x0+x1)/2,y+40,x1,y-60);c.stroke();for(let i=1;i<7;i++){const f=i/7,x=x0+(x1-x0)*f,yy=y-60+200*f*(1-f)*.5*2;if(m==="masken"&&i%2===0)drawMask(c,x+Math.sin(t/900+i)*3,yy+16,MASKS[(i/2+(x0>100?3:0))%MASKS.length],.5);else if(m==="tausch"&&i%2===0)ware(c,x+Math.sin(t/900+i)*3,yy+4,(i/2+(x0>100?2:0))%4);else lamp(x,yy+8,cols[i%5],i+x0)}}
+  const x=880,y=640;c.fillStyle="#0007";c.beginPath();c.ellipse(x,y+4,100,20,0,0,7);c.fill();c.fillStyle="#6a4326";c.fillRect(x-84,y-62,168,62);c.fillStyle="#83562f";c.fillRect(x-90,y-72,180,14);c.strokeStyle="#3d2614";c.lineWidth=3;c.strokeRect(x-84,y-62,168,62);for(const p of [-82,74]){c.fillStyle="#4e311c";c.fillRect(x+p,y-178,9,112)}
+  const cloth={laternen:"#8c3f34",tausch:"#4f7d5a",masken:"#7a4a8c",dunkel:"#2d3050",geschichte:"#3f6a8c"}[m];for(let i=0;i<6;i++){c.fillStyle=i%2?"#e8d6ae":cloth;c.beginPath();c.moveTo(x-96+i*32,y-184);c.lineTo(x-64+i*32,y-184);c.lineTo(x-64+i*32,y-150);c.quadraticCurveTo(x-80+i*32,y-138,x-96+i*32,y-150);c.closePath();c.fill()}
+  for(let i=0;i<5;i++)lamp(x-56+i*28,y-88,cols[i],i);
+  // Der Gast, den keiner gezählt hat: nur ein Umriss am Rand des Lichts.
+  if(run?.extra===1){const gx=760,gy=655;c.globalAlpha=.82;c.fillStyle="#07060f";c.beginPath();c.ellipse(gx,gy-84,13,16,0,0,7);c.fill();c.beginPath();c.moveTo(gx-26,gy);c.quadraticCurveTo(gx-24,gy-70,gx,gy-74);c.quadraticCurveTo(gx+24,gy-70,gx+26,gy);c.closePath();c.fill();c.fillStyle="#cfe3ff";c.globalAlpha=.5+.3*Math.sin(t/700);c.fillRect(gx-6,gy-87,3,3);c.fillRect(gx+4,gy-87,3,3)}
+  c.restore();
+ }
+ // Was am Tauschabend an der Leine hängt.
+ function ware(c,x,y,k){c.save();c.strokeStyle="#2b1a10";c.lineWidth=2;c.beginPath();if(k===0){c.fillStyle="#b9553f";c.moveTo(x-10,y);c.lineTo(x+2,y);c.lineTo(x+2,y+16);c.lineTo(x+12,y+21);c.lineTo(x+8,y+28);c.lineTo(x-10,y+24)}else if(k===1){c.fillStyle="#9aa7ad";c.ellipse(x,y+18,10,8,0,0,7);c.moveTo(x-2,y+12);c.lineTo(x-2,y);c.lineTo(x+2,y);c.lineTo(x+2,y+12)}else if(k===2){c.fillStyle="#5f84a8";c.rect(x-12,y,24,26)}else{c.fillStyle="#d1a14a";c.moveTo(x-11,y+20);c.quadraticCurveTo(x-10,y+2,x,y);c.quadraticCurveTo(x+10,y+2,x+11,y+20)}c.closePath();c.fill();c.stroke();c.restore()}
  const spots=()=>world?.inVillage&&open()?[{id:"lights",x:880,y:644,w:190,h:190,label:"Zum Lichterstand",run:()=>{begin();openDrawer("lights")}}]:[];
- function watch(){const l=state();if(today()&&!shop.evening&&l.told!==shop.day&&!sceneOpen()){l.told=shop.day;toast("Heute ist Lichterabend. Nimm nach Feierabend Elixiere mit ins Dorf.");log("Heute ist Lichterabend auf dem Dorfplatz.")}}
- function test(){if(!TEST_MODE)return false;s.onboarding.step=INTRO_COUNT;shop.day=FIRST+EVERY*Math.max(0,Math.ceil((shop.day-FIRST)/EVERY));shop.night.active=null;shop.lights=fresh();shop.evening=true;for(const r of BASE.slice(0,10))if(bag(r.id)<2&&bagRoom()>2)changeBag(r.id,2);closeDrawer();updateHUD();save();world.goto("villageBoard");return true}
- return {fresh,normalize,state,isDay,nextDay,today,open,trait,begin,guest,give,pass,hang,html,draw,spots,watch,test};
+ function watch(){const l=state();if(today()&&!shop.evening&&l.told!==shop.day&&!sceneOpen()){l.told=shop.day;toast("Heute ist Lichterabend. Nimm nach Feierabend Elixiere mit ins Dorf."+(l.count?" Diesmal: "+motto().name+".":""));log("Heute ist Lichterabend auf dem Dorfplatz.")}}
+ function test(n=0){if(!TEST_MODE)return false;s.onboarding.step=INTRO_COUNT;shop.day=FIRST+EVERY*Math.max(0,Math.ceil((shop.day-FIRST)/EVERY));shop.night.active=null;shop.lights={...fresh(),count:Math.max(0,Math.min(60,int(n)))};shop.evening=true;for(const r of BASE.slice(0,10))if(bag(r.id)<2&&bagRoom()>2)changeBag(r.id,2);closeDrawer();updateHUD();save();world.goto("villageBoard");return true}
+ return {fresh,normalize,state,isDay,nextDay,today,open,trait,begin,guest,give,pass,hang,guess,tell,stranger,story,choices,motto,mottoAt,maskOf,drawMask,MOTTOS,MASKS,html,draw,spots,watch,test};
 })();
 
 
@@ -3643,10 +3746,393 @@ const People=(()=>{
   return '<p>Wer öfter kommt, erzählt mehr. Nichts davon hat eine Frist.</p>'+met.map(k=>{const p=PEOPLE[k],w=Folk.person(k),total=p.beats.length,gifts=(GIFTS[k]||[]).filter(Folk.has).map(x=>KEEPSAKES[x]);
    return '<article class="person-card"><img src="'+Characters.src(p.name)+'" alt="" loading="lazy"><div><strong>'+p.name+'</strong><small>'+ROLE[k]+'</small><p class="bond" aria-label="Vertrauen '+w.step+' von '+total+'">'+Array.from({length:total},(_,i)=>'<i class="'+(i<w.step?"on":"")+'"></i>').join("")+'</p><ul>'+NOTES[k].slice(0,w.step).map(x=>'<li>'+x+'</li>').join("")+'</ul>'+(gifts.length?'<p class="caption">Von '+p.name+': '+gifts.join(" · ")+'</p>':"")+'<p class="story-clue">'+hint(k)+'</p></div></article>'}).join("")
    +(met.length<all.length?'<div class="empty">'+(met.length?"Noch "+quantityLabel(all.length-met.length,"Mensch","Menschen")+" mit einer Geschichte. Sie kommen, wenn der Laden bekannter wird.":"Noch kennst du niemanden näher. Bediene Kunden, dann bleiben manche zum Reden.")+'</div>':"")
+   +Extend.personHTML()
    +(CaseUI.historyHTML()?'<h3>Gelöste Fragen</h3>'+CaseUI.historyHTML():"")+MissionUI.history();
  }
  return {html,hint,ROLE};
 })();
+
+
+// ----- teile/dorf.js -----
+"use strict";
+// Alltag im Dorf: Plätze nach Tageszeit und Wetter, belauschte Gespräche und drei eigene Geschichten.
+// Nichts hat eine Frist, nichts kostet Ruf. Gezeichnet wird in dorfbild.js.
+const DORF_ALLTAG={
+ // x,y = Füße. act = was die Person in der Hand hat. walk = geht auf dieser Strecke auf und ab.
+ Nahla:{
+  morgen:[{x:225,y:468,act:"sortieren",say:"Ich sortiere nach Duft. Was niest, kommt nach hinten."},{x:400,y:500,act:"kehren",say:"Ich fege jeden Morgen. Jeden Morgen liegt ein Blatt mehr da als Bäume."}],
+  mittag:[{x:325,y:470,act:"wiegen",say:"Mittags wiege ich nach. Die Waage lügt nicht. Sie übertreibt nur."},{x:225,y:468,act:"sortieren",say:"Lavendel links, Thymian rechts. Was in der Mitte liegt, sucht sich seinen Platz selbst."}],
+  nachmittag:[{x:170,y:640,act:"giessen",say:"Die Blumen gehören niemandem. Deshalb gieße ich sie."},{x:325,y:470,act:"wiegen",say:"Nachmittags kaufen die Leute, was sie morgens vergessen haben. Zwiebeln, meistens. Und Entschuldigungen."}],
+  abend:[{x:300,y:640,act:"zaehlen",say:"Ich zähle die Münzen draußen. Drinnen sind es immer weniger."},{x:400,y:500,act:"kehren",say:"Abends fege ich zur anderen Seite. Damit der Staub gerecht verteilt ist."}],
+  regen:[{x:300,y:440,act:"wiegen",say:"Komm unters Dach. Nass zahlst du genauso viel, aber du tropfst auf die Kamille."}],
+  fest:[{x:640,y:700,act:"laterne",say:"Ich habe mir vorgenommen, heute nichts zu verkaufen. Es ist schwerer, als es aussieht."}]},
+ Bran:{
+  morgen:[{x:1120,y:462,act:"haemmern",say:"Morgens wird gehämmert. Dann sind alle wach und können sich beschweren."},{x:1190,y:560,act:"saegen",say:"Die Säge singt heute hoch. Das gibt Wetter. Oder ein kürzeres Brett."}],
+  mittag:[{x:960,y:440,act:"leiter",say:"Die Leiter steht. Ich stehe auch. Mehr passiert vor dem Essen nicht."},{x:1190,y:560,act:"saegen",say:"Mittagspause. Ich säge nur noch aus Freude."}],
+  nachmittag:[{x:1290,y:480,act:"kisten",say:"Vier Kisten. Drei sind für dich, falls du je anbaust. Die vierte ist schon voll mit Ausreden."},{x:1120,y:462,act:"haemmern",say:"Der Nagel war krumm. Jetzt ist er gerade, und der Hammer ist krumm."}],
+  abend:[{x:1060,y:700,act:"spiel",say:"Ich spiele gegen Lior. Er erklärt seine Züge. Alle. Auch meine."},{x:1290,y:480,act:"laterne",say:"Feierabend. Ich höre noch ein bisschen dem Holz zu. Es arbeitet ja weiter."}],
+  regen:[{x:1130,y:440,act:"haemmern",say:"Unter meinem Dach ist es trocken. Das sagt ein Baumeister nicht ohne Stolz."}],
+  fest:[{x:1110,y:690,act:"laterne",say:"Den Stand habe ich gebaut. Falls er heute Abend umfällt, war es Lior."}]},
+ Lior:{
+  morgen:[{x:160,y:760,act:"sammeln",say:"Morgens sind die Kräuter noch ehrlich. Ab zehn wollen sie alle gepflückt werden."},{x:330,y:700,act:"karte",say:"Ich zeichne das Dorf. Es hält nicht still, aber ich bin geduldig."}],
+  mittag:[{x:450,y:720,walk:[340,590],act:"",say:"Ich gehe eine Abkürzung. Man sieht es ihr nicht an."},{x:470,y:610,act:"lesen",say:"Ich lese. Das Buch ist schlecht, aber es riecht hervorragend."}],
+  nachmittag:[{x:470,y:610,act:"lesen",say:"Hier steht, Schnecken hätten tausende Zähne. Seitdem gehe ich anders über die Wiese."},{x:330,y:700,act:"karte",say:"Auf der Karte fehlt noch dein Laden. Ich komme immer daran vorbei, bevor ich den Stift finde."}],
+  abend:[{x:1190,y:700,act:"",say:"Bran schweigt beim Spielen. Ich gleiche das aus."},{x:1340,y:470,act:"laterne",say:"Abends stehe ich gern am Tor. Dann sieht es so aus, als käme ich gerade zurück."}],
+  regen:[{x:420,y:620,act:"karte",say:"Das Papier wellt sich. Jetzt hat das Dorf endlich Berge."}],
+  fest:[{x:400,y:720,act:"laterne",say:"Ich habe einen Vortrag über Licht vorbereitet. Alle haben plötzlich Durst."}]},
+ Mira:{
+  morgen:[{x:1350,y:760,act:"blumen",say:"Diese hier hat heute als Erste aufgemacht. Ich habe allen anderen gesagt, das ist kein Wettrennen."}],
+  mittag:[{x:1080,y:800,walk:[960,1230],act:"blumen",say:"Ich gehe nur so weit, wie der Schatten reicht. Mittags ist das kurz."},{x:1350,y:760,act:"blumen",say:"Ich warte auf eine Biene. Sie weiß nichts davon."}],
+  nachmittag:[{x:1050,y:600,act:"blumen",say:"Ich habe hier etwas vergessen. Ich weiß nur nicht mehr, ob gestern oder morgen."},{x:560,y:800,act:"blumen",say:"Wenn man lange auf einen Stein schaut, schaut er weg. Ich habe gewonnen."}],
+  abend:[{x:1030,y:610,act:"laterne",say:"Ich habe die Laterne nur dabei, falls jemand anderes Angst bekommt."}],
+  regen:[{x:1090,y:780,act:"blatt",say:"Das Blatt ist geliehen. Der Busch weiß Bescheid."}],
+  fest:[{x:1230,y:780,act:"laterne",say:"Ich habe nachgezählt. Es sind mehr Lichter als Leute. Irgendwer ist also noch unterwegs."}]}
+};
+// Wer den Laden besucht, hat auch ein Leben davor. Höchstens zwei Gäste zugleich.
+const DORF_GAESTE=[
+ {name:"Yara",phase:["morgen"],when:()=>Folk.person("yara").step>=2,act:"brot",at:[[500,560],[600,640],[540,820]],lines:()=>[
+  [Folk.has("bread"),"Dein Korb steht schon bei dir. Der hier ist für alle, die behaupten, sie hätten keinen Hunger."],
+  [Folk.person("yara").choice===0,"Seit alle es wissen, probieren sie mein Brot vor mir. Und sagen mir, wonach es schmeckt. Einer sagte: nach Dienstag."],
+  [true,"Das Dorf geht morgens auf wie ein Teig. Erst passiert lange nichts, und dann steht es überall im Weg."]]},
+ {name:"Tarek",phase:["mittag"],when:()=>Folk.person("tarek").step>=2,act:"briefe",at:[[600,660],[540,820],[1040,660]],lines:()=>[
+  [Folk.person("tarek").choice===0,"Bran hat ein Schild: Vorsicht, … Stufe. Gelesen! Erst danach gefallen."],
+  [Folk.has("harbour"),"Der Hafenmeister grüßt. Er sagt es kürzer, aber … genau."],
+  [true,"Drei Briefe, ein Dorf, zwei Beine. Das geht auf. Fast … genau."]]},
+ {name:"Dorian",phase:["nachmittag"],when:()=>Mission.done(shop)&&shop.day%2===1&&!Mission.visiting(shop),act:"",at:[[960,780],[540,820]],lines:()=>[
+  [true,"Ilvi zeigt mir jeden Stein einzeln. Ich zähle sie nur einmal. Für jeden zweiten bleibe ich länger stehen."],
+  [true,"Früher bin ich um den Platz gefahren. Jetzt gehe ich darüber. Er ist größer, als er von oben aussieht."]]},
+ {name:"Ilvi",phase:["nachmittag"],when:()=>Mission.done(shop)&&shop.day%2===1&&!Mission.visiting(shop),act:"",at:[[1070,780],[650,820]],lines:()=>[
+  [shop.mission?.flower==="blossom","Wenn es ganz still ist, läutet sie noch. Papa sagt, das sind seine Ohren. Ich lasse ihm das."],
+  [true,"Ich springe nur auf die hellen Steine. Die dunklen schlafen."],
+  [true,"Bran hat mir ein Brett geschenkt. Es ist noch nichts. Das ist das Beste daran."]]},
+ {name:"Celia",phase:["mittag","nachmittag"],when:()=>Folk.person("celia").step>=1&&shop.day%3===2,act:"briefe",at:[[880,446],[960,780]],lines:()=>[
+  [Folk.has("notice"),"Der Anschlag da ist von mir. Ich habe „dringend“ gestrichen. Jetzt kommen alle sofort."],
+  [true,"Am Brett hängt ein Zettel ohne Text. Er hängt am längsten. Ich bin etwas neidisch."]]},
+ {name:"Noor",phase:["abend"],when:()=>Folk.person("noor").step>=1,act:"laterne",at:[[620,640],[560,820],[960,780]],lines:()=>[
+  [!!shop.cases?.done?.kerze,"Zehn Straßen. Alles ruhig. Heute stimmt es sogar."],
+  [Folk.person("noor").choice===0,"Tagsüber ist das mein Platz. Abends schaue ich nur nach, ob er noch da ist."],
+  [true,"Ich fange hier an und höre hier auf. Dazwischen pfeife ich. Das gehört nicht zum Dienst. Das gehört mir."]]}
+];
+// Gespräche, die man mithören kann. Jede Reihe wächst über Wochen und hinterlässt etwas auf dem Platz.
+const DORF_REIHEN={
+ markise:{title:"Das Dach, das tropft",pair:["Nahla","Bran"],at:[[290,475],[410,475]],folgen:[
+  [["Nahla","Es tropft durch mein Dach."],["Bran","Ich komme morgen."],["Nahla","Das hast du gestern gesagt."],["Bran","Gestern stimmte es auch."]],
+  [["Nahla","Da sitzt jetzt ein Flicken. Mitten auf dem Dach."],["Bran","Ja."],["Nahla","Das Loch ist links."],["Bran","Heute früh war es noch in der Mitte."]],
+  [["Nahla","Drei Flicken, Bran. Und es tropft."],["Bran","Wohin?"],["Nahla","Genau in meinen Tee."],["Bran","Dann weiß es, was es will."]],
+  [["Bran","Da ist kein Loch mehr. Ich war auf jeder Latte."],["Nahla","Und was tropft dann?"],["Bran","Vielleicht der Regen von neulich."],["Nahla","Hör hin. Die Sonne scheint, und es tropft."]],
+  [["Nahla","Es ist still. Was hast du gemacht?"],["Bran","Eine Schale hingestellt. Und gesagt: Die ist für dich."],["Nahla","Und?"],["Bran","Morgens ist sie leer."]]]},
+ bank:{title:"Eine Bank für alle, die stehen",pair:["Bran","Mira"],at:[[1120,710],[1310,710]],folgen:[
+  [["Bran","Das wird eine Bank."],["Mira","Für wen?"],["Bran","Für alle, die stehen."],["Mira","Ich stehe gern."],["Bran","Dann für die anderen."]],
+  [["Mira","Sie hat nur drei Beine."],["Bran","Das vierte kommt noch."],["Mira","Woher?"],["Bran","Aus demselben Holz. Es muss sich nur entscheiden, wie lang es ist."]],
+  [["Bran","Vier Beine. Und sie wackelt."],["Mira","Vielleicht wackelt der Platz."],["Bran","Den Platz habe ich gepflastert."],["Mira","Ja."]],
+  [["Mira","Ich habe dir einen Stein mitgebracht. Flach. Er lag im Weg."],["Bran","Unter welches Bein?"],["Mira","Das weiß der Stein."],["Bran","Hm. Er passt."]],
+  [["Bran","Fertig. Setz dich."],["Mira","Da sitzt schon jemand."],["Bran","Da ist niemand."],["Mira","Dann lassen wir ihm den Platz am Rand."]]]},
+ schnecke:{title:"Gunda überquert den Platz",pair:["Lior","Mira"],at:[[290,790],[420,790]],folgen:[
+  [["Lior","Ich habe ihr einen Strich vor die Nase gezogen. Zur Beobachtung."],["Mira","Sie heißt Gunda."],["Lior","Man gibt einer Schnecke keinen Namen."],["Mira","Sie hieß schon vorher so."]],
+  [["Lior","Vierzig Fingerbreit in zwei Tagen. Davon zehn zurück."],["Mira","Vielleicht hatte sie etwas vergessen."]],
+  [["Lior","Sie hat meinen Strich gefressen. Die ganze Kreide."],["Mira","Dann gibt es jetzt keinen Anfang mehr."],["Lior","Und ohne Anfang?"],["Mira","Ist sie schon immer unterwegs."]],
+  [["Mira","Gunda steht seit heute früh."],["Lior","Sie ruht."],["Mira","Sie schaut zum Wald."],["Lior","Schnecken sehen kaum weiter als einen Daumen."],["Mira","Deshalb steht sie ja."]],
+  [["Lior","Ziel! Ich habe drei Seiten Zahlen."],["Mira","Und was hast du gelernt?"],["Lior","Dass ich wochenlang nichts verpasst habe."],["Mira","Das weiß Gunda schon länger."]]]},
+ kraut:{title:"Ein Kraut ohne Namen",pair:["Nahla","Lior"],at:[[200,620],[330,620]],folgen:[
+  [["Lior","Das hier steht in keinem Buch."],["Nahla","Gestern stand es auch nicht in meinem Korb. Drei Kupfer."],["Lior","Du weißt doch gar nicht, was es ist!"],["Nahla","Deshalb nur drei."]],
+  [["Lior","Es dreht sich nach Stimmen. Nicht nach dem Licht."],["Nahla","Dann rede leiser. Es wächst schon auf meine Seite."]],
+  [["Nahla","Seit das Kraut da steht, feilscht keiner mehr."],["Lior","Es beruhigt."],["Nahla","Es hört zu. Das ist schlimmer."]],
+  [["Lior","Ich habe ihm einen Namen gegeben: Nahlas Vorlaut."],["Nahla","Das ist kein Name für eine Pflanze."],["Lior","Sie hat genickt."]],
+  [["Nahla","Heute früh hat es geblüht. Genau so lange, bis ich jemanden holen wollte."],["Lior","Welche Farbe?"],["Nahla","Die gibt es nicht."],["Lior","Ich schreibe: gibt es nicht."]]]}
+};
+// Was der Spieler getan hat, spricht sich herum. Jedes dieser Gespräche gibt es einmal.
+const DORF_ECHO=[
+ {id:"ilvi",pair:["Nahla","Bran"],when:()=>Mission.done(shop),lines:[["Nahla","Dorians Mädchen ist wieder wach."],["Bran","Ich weiß. Sie ist über meine Werkbank gelaufen."],["Nahla","Über die Werkbank?"],["Bran","Längs."]]},
+ {id:"tafel",pair:["Nahla","Bran"],when:()=>shop.cases?.done?.glaeser==="tell",lines:[["Bran","Ich lese die Tafel jetzt jeden Morgen."],["Nahla","Da steht nur ein Name mehr."],["Bran","Ja. Aber sie steht gerader. Und ich habe sie nicht angefasst."]]},
+ {id:"stille",pair:["Nahla","Bran"],when:()=>shop.cases?.done?.glaeser==="keep",lines:[["Nahla","Auf der Tafel fehlt noch immer ein Name. Ich glaube, der Laden weiß, welcher."],["Bran","Läden reden nicht."],["Nahla","Eben."]]},
+ {id:"kerze",pair:["Nahla","Lior"],when:()=>!!shop.cases?.done?.kerze,lines:[["Lior","Noor bleibt jetzt jede Nacht vor dem Laden stehen. Und summt."],["Nahla","Dann schläfst du endlich?"],["Lior","Nein. Aber ich liege viel freundlicher wach."]]},
+ {id:"brot",pair:["Nahla","Mira"],when:()=>Folk.has("bread"),lines:[["Mira","Bei Yara riecht es wieder nach etwas."],["Nahla","Nach Brot."],["Mira","Nein. Nach Yara."]]},
+ {id:"ruf",pair:["Nahla","Bran"],when:()=>shop.rep>=25,lines:[["Nahla","Heute haben drei Fremde nach dem Laden gefragt."],["Bran","Was hast du gesagt?"],["Nahla","Immer der Nase nach. Zwei kamen zurück und haben Zwiebeln gekauft."]]}
+];
+const DORF_ECHO_AT={Bran:DORF_REIHEN.markise.at,Lior:DORF_REIHEN.kraut.at,Mira:DORF_REIHEN.kraut.at};
+// Drei eigene Geschichten. need = Vertrauen, ab dem die Person weitererzählt; wait = Tage Abstand.
+const DORF_LEUTE={
+ Nahla:{role:"Rohstoffhändlerin",mag:"klärt",steps:[
+  {need:2,note:"Stellt jeden Morgen einen Korb hin, den sie nicht verkauft.",text:["Der Korb mit dem Tuch? Der ist nicht zu verkaufen.","Frag mich nach Mondmoos. Da kenne ich mich aus."]},
+  {need:5,wait:1,note:"Ihre Schwester Sefa fuhr vor zwölf Jahren mit den Flusshändlern fort.",text:["Meine Schwester Sefa ist vor zwölf Jahren mit den Flusshändlern fort. Sie sagte: Stell mir einen Korb hin, ich komme zum Markt zurück.","Welchen Markt sie meinte, hat sie nicht gesagt."]},
+  {need:8,wait:1,note:"Hat ihrer Schwester endlich geschrieben.",wish:"klärt",text:["Ich will ihr schreiben. Jedes Jahr fange ich an, und jedes Jahr wird es eine Preisliste.","Hast du etwas, das den Kopf klärt?"],yes:"Oh. Da steht ja gar kein Preis. Da steht nur: Du fehlst.",no:"Das hilft bestimmt gegen irgendetwas. Behalte es. Ich brauche etwas, das klärt."},
+  {need:10,wait:1,note:"Hat dich gefragt, was mit dem Korb werden soll.",text:["Der Brief ist fertig. Jetzt ist er mir zu kurz.","Schicke ich ihn ab? Oder fülle ich den Korb endlich für Leute, die da sind?"],options:["Schick den Brief ab","Füll den Korb für andere"],answer:["Gut. Der nächste Kahn fährt heute. Wenn ich zögere, schieb mich.","Für die, die da sind. Das hätte ich auch elf Jahre früher haben können."]},
+  {need:0,wait:3,note:["Sefa schreibt zurück. Der Korb trägt jetzt ein blaues Tuch.","Der Korb gehört jetzt allen, denen gerade etwas fehlt."],text:[["Antwort! Sefa schreibt: Zwölf Jahre? Ich dachte, drei. So ist sie.","Sie schickt ein blaues Tuch. Und ab jetzt schickt sie immer etwas mit. Ein Teil davon ist für dich."],["Der Korb war heute schon mittags leer. Darin lag ein Zettel: War gut. Bringe morgen Eier.","Weißt du, was Eier kosten? Nichts, anscheinend."]]}],
+  treat:["Sefa hat wieder etwas mitgeschickt. Ohne Absender, ohne Gruß, ohne Preis. Ich erkenne ihre Knoten.","Wer aus dem Korb nimmt, fragt, wer ihn ausgedacht hat. Ich zeige dann in deine Richtung."],
+  gern:["Das riecht, als hätte jemand die Luft sortiert. Genau meins.","Klar wie ein Preis, den keiner bestreitet. Danke dir."],danke:["Für mich? Ich suche noch nach dem Haken. Es gibt keinen? Merkwürdig. Schön.","Geschenkt. Das Wort muss ich erst wieder üben."]},
+ Bran:{role:"Baumeister",mag:"wärmt",steps:[
+  {need:2,note:"Baut an einer Tür, zu der es kein Haus gibt.",text:["Die Tür an der Wand? Die gehört noch zu keinem Haus.","Frag nicht weiter. Ich habe Nägel im Mund."]},
+  {need:5,wait:1,note:"Hat jede Tür im Dorf gebaut, nur keine eigene.",text:["Ich habe in diesem Dorf jede Tür gebaut. Nur keine, hinter der ich wohne.","Ich schlafe auf der Werkbank. Sie ist sehr ordentlich gehobelt."]},
+  {need:8,wait:1,note:"Arbeitet nachts mit klammen Fingern an der Tür. Jetzt summt die Angel.",wish:"wärmt",text:["Nachts arbeite ich an der Tür. Sie soll klingen, wenn man nach Hause kommt.","Aber meine Finger sind klamm. Hast du etwas, das wärmt?"],yes:"Ah. Jetzt gehorchen sie wieder. Hörst du? Die Angel summt.",no:"Nett gemeint. Aber davon werden meine Finger nur nass. Ich brauche etwas, das wärmt."},
+  {need:10,wait:1,note:"Hat dich gefragt, wohin die Tür gehört.",text:["Die Tür ist fertig. Zweimal gemessen.","Baue ich mir ein Haus darum? Oder lasse ich sie frei auf dem Platz stehen, damit jeder einmal nach Hause kommen kann?"],options:["Bau dir ein Haus","Lass sie auf dem Platz"],answer:["Ein Haus. Für mich. Dann muss ich ja Vorhänge aussuchen.","Eine Tür für alle. Sie wird nirgends hinführen. Das aber ordentlich."]},
+  {need:0,wait:3,note:["Wohnt jetzt hinter der Werkstatt. Abends brennt dort Licht.","Seine Tür steht frei auf dem Platz. Man soll vorher anklopfen."],text:[["Ich wohne jetzt hinter der Werkstatt. Gestern habe ich angeklopft, aus Gewohnheit.","Keiner hat geantwortet. Das war schön. Es war ja meine Tür."],["Sie steht. Lior ist schon elfmal hindurchgegangen und behauptet, drüben sei das Licht anders.","Geh ruhig. Aber klopf vorher an."]]}],
+  treat:["Ich habe Suppe gekocht. Ich wusste nicht, wie viel man für einen kocht. Jetzt isst das halbe Dorf bei mir und redet über deinen Laden.","Die Leute stehen Schlange vor meiner Tür. Vor einer Tür ohne Haus! Ich sage ihnen, wessen Einfall das war."],
+  gern:["Das geht bis in die Daumen. Ich baue dir mal etwas. Ich sage nicht, was.","Warm wie frisch gehobeltes Holz. Du verstehst dein Handwerk."],danke:["Danke. Ich stelle es ins Regal. Das Regal freut sich auch.","Hübsch verkorkt. Das ist saubere Arbeit."]},
+ Lior:{role:"Botaniker",mag:"beruhigt",steps:[
+  {need:2,note:"Auf seiner Karte ist ein Weg, den er nicht gezeichnet hat.",text:["Ich zeichne eine Karte vom Dorf. Heute früh war darauf ein Weg, den ich nicht gezeichnet habe.","In meiner Handschrift. Nur eiliger."]},
+  {need:5,wait:1,note:"Der Weg wächst nachts. Morgens sind Liors Schuhe nass.",text:["Der Weg ist wieder länger geworden. Dabei hatte ich die Karte eingeschlossen.","Den Schlüssel hatte ich heute früh in der Hand. Und nasse Schuhe."]},
+  {need:8,wait:1,note:"Geht im Schlaf. Hat eine Nacht lang still gelegen.",wish:"beruhigt",text:["Ich glaube, ich gehe im Schlaf. Ich möchte eine Nacht still liegen und sehen, ob der Weg trotzdem wächst.","Hast du etwas, das beruhigt?"],yes:"Das riecht nach Sonntag. Ich lege mich gleich hin. Also, gleich nach dem Vortrag.",no:"Davon würde ich nur schneller schlafwandeln. Ich brauche etwas, das beruhigt."},
+  {need:10,wait:1,note:"Der Weg endet am Gartentor seines alten Lehrers.",text:["Ich habe still gelegen. Der Weg auch. Er endet vor einem Gartentor. Dort wohnte mein Lehrer. Ich bin damals gegangen, ohne mich zu verabschieden.","Zeichne ich den Weg für alle zu Ende? Oder gehe ich ihn einmal allein und falte die Karte zusammen?"],options:["Zeichne ihn für alle","Geh ihn allein"],answer:["Für alle. Dann muss ich leserlich schreiben. Das wird der schwerste Teil.","Allein. Gut. Ich nehme keinen Vortrag mit. Höchstens einen kurzen."]},
+  {need:0,wait:3,note:["Der Garten seines Lehrers steht allen offen. Auf dem Platz steht ein Wegweiser.","War am Gartentor. Seitdem schläft er, und eine Blume steht auf dem Platz."],text:[["Der Garten gehört jetzt jedem, der ein Unkraut erkennt. Und jedem, der es lernen will.","Am Tor hing noch sein Hut. Ich habe ihn hängen lassen. Den Wegweiser auf dem Platz habe ich selbst beschriftet."],["Ich war dort. Ich habe dem Tor gesagt, was ich sagen wollte. Vierzig Minuten. Es hat geknarrt.","Seitdem schlafe ich. Diese Blume wuchs in meinem Fußabdruck. Sie steht jetzt hier, damit sie Gesellschaft hat."]]}],
+  treat:["Zwei Kinder haben heute Giersch erkannt. Am Geschmack! Ihre Eltern fragen, wo man noch so etwas lernt. Ich sagte: bei dir im Laden.","Die Blume hat Ableger. Sie wachsen alle in dieselbe Richtung. Hier, für deinen Kessel."],
+  gern:["Oh, das wird eine stille Stunde. Ich erzähle dir nachher, wie sie war. Ausführlich.","Ganz ruhig. Sogar meine Gedanken stehen Schlange, statt zu drängeln."],danke:["Interessant! Ich werde es erst untersuchen und dann trinken. Oder andersherum.","Ein Geschenk. Ich presse den Korken in mein Kräuterbuch."]}
+};
+const Dorf=(()=>{
+ const NAMES=Object.keys(DORF_ALLTAG),STORY=Object.keys(DORF_LEUTE),ARCS=Object.keys(DORF_REIHEN),TREAT_EVERY=6,ECHO_GAP=2;
+ const int=v=>Math.max(0,Math.min(1e6,Math.floor(Number(v)||0)));
+ const blank=()=>({trust:0,step:0,next:0,choice:null,talk:0,gift:0,liked:false,treat:0});
+ const fresh=()=>({who:{},heard:{},echo:[],day:0,door:0,doorCount:0});
+ function normalize(raw){
+  const d=fresh();if(!raw||typeof raw!=="object"||Array.isArray(raw))return d;
+  for(const n of STORY){const w=raw.who?.[n];if(!w||typeof w!=="object")continue;const o=blank();for(const k of ["trust","next","talk","gift","treat"])o[k]=int(w[k]);o.step=Math.min(5,int(w.step));o.liked=w.liked===true;o.choice=w.choice===0||w.choice===1?w.choice:null;if(o.step>=4&&o.choice===null)o.step=3;if(o.step<4)o.choice=null;d.who[n]=o}
+  for(const a of ARCS){const v=Math.min(DORF_REIHEN[a].folgen.length,int(raw.heard?.[a]));if(v)d.heard[a]=v}
+  d.echo=[...new Set(Array.isArray(raw.echo)?raw.echo:[])].filter(x=>DORF_ECHO.some(e=>e.id===x));
+  for(const k of ["day","door","doorCount"])d[k]=int(raw[k]);return d;
+ }
+ const state=()=>shop.dorf||(shop.dorf=fresh());
+ const who=n=>state().who[n]||(state().who[n]=blank());
+ const enabled=()=>!TRAINING_MODE&&!introActive();
+ const heard=a=>state().heard[a]||0;
+ const end=n=>who(n).step>=5?who(n).choice:null;
+ function phase(sh=shop){if(sh.evening)return "abend";const f=(sh.dayElapsed||0)/DAY_LENGTH;return f<.3?"morgen":f<.65?"mittag":"nachmittag"}
+ // ---------- Wer steht wo ----------
+ const W=92,H=118,box=(x,y,w=W,h=H)=>({l:x-w/2,r:x+w/2,t:y-h,b:y}),hits=(a,b)=>a.l<b.r&&a.r>b.l&&a.t<b.b&&a.b>b.t;
+ const DOOR={x:1395,y:545,w:88,h:120};
+ // Freizuhalten: Ankunft und Weg zum Brett, Gedenktafel, Platz des Lichterstands, Brans Tür und Veit.
+ function reserved(){const r=[{l:692,r:844,t:0,b:1024},box(560,452,104,120),box(880,644,190,190)];if(end("Bran")===1)r.push(box(DOOR.x,DOOR.y,DOOR.w,DOOR.h));for(const v of CaseUI.villagers())r.push(box(v.x,v.y));return r}
+ function pair(){
+  if(!enabled()||shop.day<2||Ambience.rainy(shop)||Lights.open()||Night.active(shop)||Mission.active(shop))return null;const d=state();
+  if(d.day&&shop.day<d.day+ECHO_GAP)return null;
+  const e=DORF_ECHO.find(x=>!d.echo.includes(x.id)&&x.when());
+  if(e)return {echo:e.id,pair:e.pair,at:DORF_ECHO_AT[e.pair[1]],lines:e.lines};
+  const open=ARCS.filter(a=>heard(a)<DORF_REIHEN[a].folgen.length).sort((a,b)=>heard(a)-heard(b))[0];if(!open)return null;
+  const a=DORF_REIHEN[open];return {arc:open,pair:a.pair,at:a.at,lines:a.folgen[heard(open)]};
+ }
+ function plan(){
+  const taken=reserved(),out=[],ph=phase(),fest=Lights.open(),rain=Ambience.rainy(shop);
+  const zone=p=>p.walk?{l:p.walk[0]-W/2,r:p.walk[1]+W/2,t:p.y-H,b:p.y}:box(p.x,p.y),add=p=>{taken.push(zone(p));out.push(p)};
+  const talk=pair();if(talk)talk.pair.forEach((name,i)=>add({name,x:talk.at[i][0],y:talk.at[i][1],act:"",chat:true,dir:i?"west":"east"}));
+  NAMES.forEach((name,k)=>{
+   if(out.some(p=>p.name===name)||name==="Mira"&&shop.day<2)return;const all=DORF_ALLTAG[name],turn=l=>l.map((_,i)=>l[(i+shop.day+k)%l.length]);
+   // Abends spielen Bran und Lior jeden zweiten Tag zusammen, sonst ist jeder für sich.
+   const list=fest?all.fest:rain?all.regen:ph==="abend"&&all.abend.length>1&&name!=="Nahla"?shop.day%2?[all.abend[1]]:all.abend:turn(all[ph]);
+   const game=p=>p.act==="spiel"&&out.some(o=>o.name==="Lior"),p=[...list,...turn([...all.morgen,...all.nachmittag,...all.mittag].filter(p=>!p.walk))].find(p=>!taken.some(r=>hits(zone(p),r))&&!game(p));
+   if(p)add({name,...p});
+  });
+  // Ohne Gegner kein Spiel: Der Tisch steht nur, wenn beide da sind.
+  const bran=out.find(p=>p.act==="spiel");if(bran&&!out.some(p=>p.name==="Lior"&&p.x===1190&&p.y===700)){bran.act="laterne";bran.say=DORF_ALLTAG.Bran.abend[1].say}
+  if(!fest&&!rain&&enabled()&&!Night.active(shop)&&!Mission.active(shop)){let n=0;for(const g of DORF_GAESTE){if(n>1||!g.phase.includes(ph)||shop.queue.some(q=>q.name===g.name)||!g.when())continue;const at=g.at.find(a=>!taken.some(r=>hits(box(...a),r)));if(at){n++;add({name:g.name,x:at[0],y:at[1],act:g.act,guest:true})}}}
+  return out;
+ }
+ // ---------- Figuren auf dem Platz ----------
+ const actors=new Map();let current=[],planned=-1e9,seen=-1e9;
+ const still=()=>!!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+ function people(dt){
+  const now=performance.now();if(now-seen>700){actors.clear();planned=-1e9}seen=now;
+  if(now-planned>400&&!(current.length&&Talk.dialogue())){planned=now;current=enabled()?plan():[{name:"Nahla",x:325,y:480},{name:"Bran",x:1150,y:480}]}
+  for(const n of actors.keys())if(!current.some(p=>p.name===n))actors.delete(n);
+  return current.map(p=>{
+   let a=actors.get(p.name),x=p.x;if(!a)actors.set(p.name,a={name:p.name,x:p.x,y:p.y,dir:"south",moving:false});
+   if(p.walk&&!still()&&!(Talk.current?.name===p.name)){const span=p.walk[1]-p.walk[0],f=(now/1000*26)%(2*span+240),go=f<span?f:f<span+120?span:f<2*span+120?2*span+120-f:0;x=p.walk[0]+go}else if(p.walk)x=a.x;
+   const dx=x-a.x,dy=p.y-a.y,d=Math.hypot(dx,dy),step=(d>40?170:60)*(dt||0);a.moving=d>1.5;
+   if(d<=step||still()){a.x=x;a.y=p.y}else{a.x+=dx/d*step;a.y+=dy/d*step}
+   a.dir=a.moving&&Math.abs(dx)>.5?dx<0?"west":"east":p.dir||"south";a.act=a.moving&&!p.walk?"":p.act;a.chat=p.chat;a.say=p.say;a.label=Lights.open()&&Lights.motto().id==="masken"?Lights.maskOf(p.name)?.mask:"";return a;
+  });
+ }
+ // Steht jemand nicht an seinem Stand, ruft er die Antwort herüber.
+ const away=n=>{const a=enabled()&&current.find(p=>p.name===n);return !!a&&(n==="Nahla"?a.x>430||a.y>520:a.x<1040||a.y>520)};
+ const spots=()=>!world?.inVillage||!enabled()?[]:[...people(0),...CaseUI.villagers()].map(a=>({id:"dorf-"+a.name,x:a.x,y:a.y,w:W,h:H,label:a.chat&&pair()?pair().pair.join(" und ")+" zuhören":a.name+" ansprechen",run:()=>villageTalk(a.name)}))
+  .concat(end("Bran")===1?[{id:"dorf-tuer",...DOOR,label:"An Brans Tür klopfen",run:knock}]:[]);
+ // ---------- Gespräche ----------
+ let seq=null;const face=n=>Characters.face(n);
+ function play(lines,last,more="Weiter"){seq={lines,i:0,last,more};return show()}
+ function show(){
+  const q=seq,[name,text]=q.lines[q.i],end=q.i===q.lines.length-1,tail=end?q.last():null;
+  Talk.say(name,face(name),text,{hold:true,list:tail?.list||[],actions:end?tail.actions:[{id:"dorf-weiter",label:q.more},{id:"close",label:"Später",second:true}]});return text;
+ }
+ const bye=(name,gift=true)=>[{id:"close",label:"Bis dann"},...(gift&&canGift(name)?[{id:"dorf-gabe-"+name,label:"Etwas schenken",second:true}]:[])];
+ const trust=(n,v)=>{if(DORF_LEUTE[n])who(n).trust=Math.min(99,who(n).trust+v)};
+ const canGift=n=>enabled()&&!!DORF_LEUTE[n]&&shop.day>=3&&who(n).gift!==shop.day&&!wanting(n)&&bagCount()>0;
+ const step=n=>DORF_LEUTE[n]?.steps[who(n).step]||null;
+ const wanting=n=>!!step(n)?.wish&&ready(n);
+ function ready(n){const w=who(n),b=step(n);return !!b&&enabled()&&shop.day>=Math.max(2,w.next)&&w.trust>=b.need&&(!b.wish||TRAITS.some((x,i)=>x===b.wish&&unlocked(i)))}
+ const lines=(n,t)=>t.map(x=>[n,x]);
+ function advance(n){const w=who(n);w.step++;const b=step(n);w.next=shop.day+(b?.wait||1);if(!b)w.treat=shop.day+TREAT_EVERY;save()}
+ function story(n){
+  const b=step(n),w=who(n);
+  if(b.wish)return play(lines(n,b.text),()=>({actions:[{id:"dorf-gabe-"+n,label:"Im Rucksack nachsehen"},{id:"close",label:"Später",second:true}]}));
+  if(b.options)return play(lines(n,b.text),()=>({actions:b.options.map((o,i)=>({id:"dorf-wahl-"+n+"-"+i,label:o,second:i>0}))}));
+  const text=Array.isArray(b.text[0])?b.text[w.choice||0]:b.text;
+  return play(lines(n,text),()=>{advance(n);if(w.step<5)return {actions:bye(n,false)};shop.rep+=2;s.rp+=10;log(n+": eine Geschichte ist zu Ende erzählt.");updateHUD();save();return {list:["♟ Vertrauen von "+n,"+2 Ruf · +10 Forschung"],actions:bye(n,false)}});
+ }
+ function choose(n,i){const b=step(n);if(!b?.options?.[i]||!ready(n))return false;who(n).choice=i;advance(n);Talk.say(n,face(n),b.answer[i],{ms:9000});return true}
+ // Nach der Geschichte bleibt etwas: ab und zu ein kleiner Dank, nie eine Pflicht.
+ function treat(n){
+  const w=who(n);w.treat=shop.day+TREAT_EVERY;const list=[],plant=n==="Lior"&&w.choice===1;
+  if(n==="Nahla"&&w.choice===0||plant){const pool=(plant?[0,5,6]:[1,0,2]).filter(i=>unlocked(i)&&(!isPlant(i)||plantRoom(i)>0)),i=pool[Math.floor(shop.day/TREAT_EVERY)%pool.length];if(i===undefined){s.rp+=4;list.push("+4 Forschung")}else{const q=Math.min(3,isPlant(i)?plantRoom(i):3);s.materials[i]=(s.materials[i]||0)+q;list.push(M[i].icon+" "+q+" × "+M[i].name)}}
+  else{shop.rep++;list.push("+1 Ruf")}
+  const t=DORF_LEUTE[n].treat[w.choice];Talk.say(n,face(n),t,{list,hold:true,actions:bye(n)});updateHUD();save();return t;
+ }
+ function overhear(){
+  const p=pair();if(!p)return "";
+  return play(p.lines,()=>{const d=state();if(p.echo)d.echo.push(p.echo);else d.heard[p.arc]=heard(p.arc)+1;d.day=shop.day;p.pair.forEach(n=>trust(n,1));planned=-1e9;save();return {actions:[{id:"close",label:"Weitergehen"}]}},"Weiter zuhören");
+ }
+ function guestLine(name){const g=DORF_GAESTE.find(x=>x.name===name);if(!g)return "";const L=g.lines().filter(x=>x[0]).map(x=>x[1]),f=Folk.state(),i=f.said[name]||0;f.said[name]=i+1;const t=L[i%L.length];Talk.say(name,face(name),t,{actions:bye(name)});save();return t}
+ // Liefert den gesprochenen Satz oder nichts, dann spricht folk.js weiter.
+ function talk(name){
+  if(!enabled())return "";const here=current.find(p=>p.name===name);
+  if(world?.inVillage&&here?.chat&&pair())return overhear();
+  if(DORF_LEUTE[name]){
+   if(ready(name))return story(name);const w=who(name);
+   if(w.step>=5&&w.treat&&shop.day>=w.treat)return treat(name);
+   if(w.talk!==shop.day){w.talk=shop.day;trust(name,1);if(here?.say){Talk.say(name,face(name),here.say,{actions:bye(name)});save();return here.say}}
+  }
+  return DORF_GAESTE.some(g=>g.name===name)?guestLine(name):"";
+ }
+ // ---------- Schenken ----------
+ let to="";
+ const giftTo=n=>DORF_LEUTE[n]&&(wanting(n)||canGift(n));
+ function openGift(n){if(!DORF_LEUTE[n]||!world?.inVillage)return false;to=n;Talk.close();openDrawer("dorfgabe");return true}
+ function giftHTML(){
+  if(!to||!world?.inVillage||!enabled())return '<div class="empty">Auf dem Dorfplatz kannst du etwas verschenken.</div>';
+  const b=wanting(to)?step(to):null,have=ITEMS.filter(x=>bag(x.id)>0),w=who(to);
+  return '<div class="selected-order dorf-gabe"><img src="'+Characters.src(to)+'" alt=""><div><strong>'+to+'</strong><p class="wish-text">'+(b?'„'+b.text.at(-1)+'“':"Ein Geschenk muss nichts bewirken. Aber man merkt sich, wer etwas mitbringt.")+'</p>'+(!b&&w.liked?'<p class="caption">Mag besonders, was '+DORF_LEUTE[to].mag+'.</p>':"")+'</div></div>'
+   +(!giftTo(to)?'<div class="empty">'+(have.length?"Heute hast du schon etwas mitgebracht.":"Dein Rucksack ist leer. Es eilt nicht.")+'</div>':'<h3>Aus deinem Rucksack</h3>'+(have.length?have.map(x=>row(x.icon,x.name+" ×"+bag(x.id),effectText(x.id),uiButton("dorfgeben:"+x.id,"Geben",false,"small"))).join(""):'<div class="empty">Dein Rucksack ist leer. Es eilt nicht.</div>')+(b?'<p class="caption">Was nicht passt, behältst du.</p>':""));
+ }
+ function give(id){
+  id=Number(id);const n=to;if(drawer!=="dorfgabe"||!world?.inVillage||!ITEMS[id]||bag(id)<1||!giftTo(n))return false;const p=DORF_LEUTE[n],w=who(n),b=wanting(n)?step(n):null,e=effectsOf(id);
+  if(b&&!e.includes(b.wish)){closeDrawer();Talk.say(n,face(n),b.no,{actions:[{id:"dorf-gabe-"+n,label:"Noch einmal nachsehen"},{id:"close",label:"Später",second:true}]});return "no"}
+  changeBag(id,-1);w.gift=shop.day;const like=e.includes(p.mag);trust(n,like?3:2);if(like)w.liked=true;closeDrawer();window.alchemistPlayEffect?.("sale");
+  const text=b?b.yes:(like?p.gern:p.danke)[(shop.day+id)%2];if(b)advance(n);Talk.say(n,face(n),text,{ms:9000});updateHUD();save();return like?"gern":"danke";
+ }
+ // ---------- Brans Tür ----------
+ const KNOCK=["Du klopfst. Von drüben klopft es zurück. Höflich, mit einem Schlag Abstand.","Du gehst hindurch. Der Platz ist derselbe. Nur die Schatten fallen einen Schritt weiter links.","Auf der anderen Seite riecht es kurz nach deiner eigenen Küche.","Diesmal ist sie abgeschlossen. Nach einem Moment hörst du, wie jemand den Schlüssel sucht.","Du hältst sie jemandem auf. Es kommt niemand. Trotzdem sagt es danke."];
+ function knock(){const d=state(),paid=shop.day>=d.door,t=KNOCK[d.doorCount%KNOCK.length];d.doorCount++;if(paid){d.door=shop.day+3;s.rp+=3}Talk.say("Brans Tür","",t,{list:paid?["+3 Forschung"]:[],ms:8000});updateHUD();save();return t}
+ // ---------- Seite „Begegnungen“ ----------
+ function hint(n){
+  const w=who(n),b=step(n),er=n==="Nahla"?"Sie":"Er";
+  if(!b)return "Eure Geschichte ist erzählt. Vorbeischauen lohnt sich trotzdem.";
+  if(ready(n))return b.wish?"Sucht etwas, das "+b.wish+".":"Möchte dir im Dorf etwas erzählen.";
+  return w.trust<b.need?er+" kennt dich noch nicht gut genug. Hör zu oder bring etwas mit.":"Braucht ein wenig Zeit.";
+ }
+ const note=(n,i)=>{const t=DORF_LEUTE[n].steps[i].note;return Array.isArray(t)?t[who(n).choice||0]:t};
+ function cards(){
+  const known=STORY.filter(n=>who(n).trust>0||who(n).step>0),arcs=ARCS.filter(heard);if(!known.length&&!arcs.length)return "";
+  return '<h3>Aus dem Dorf</h3>'+known.map(n=>{const w=who(n),p=DORF_LEUTE[n],list=Array.from({length:w.step},(_,i)=>note(n,i));
+   return '<article class="person-card"><img src="'+Characters.src(n)+'" alt="" loading="lazy"><div><strong>'+n+'</strong><small>'+p.role+'</small><p class="bond" aria-label="Vertrauen '+w.step+' von 5">'+Array.from({length:5},(_,i)=>'<i class="'+(i<w.step?"on":"")+'"></i>').join("")+'</p>'+(list.length?'<ul>'+list.map(x=>'<li>'+x+'</li>').join("")+'</ul>':"")+(w.liked?'<p class="caption">Mag besonders, was '+p.mag+'.</p>':"")+'<p class="story-clue">'+hint(n)+'</p></div></article>'}).join("")
+   +(arcs.length?'<div class="jobbox dorf-reihen"><strong>Auf dem Platz mitgehört</strong>'+arcs.map(a=>'<div class="kv"><span>'+DORF_REIHEN[a].title+'</span><b>'+heard(a)+'/'+DORF_REIHEN[a].folgen.length+'</b></div>').join("")+'</div>':"");
+ }
+ const waiting=()=>STORY.find(n=>ready(n));
+ function goal(){const n=waiting();if(!n||shop.day<3)return null;return {icon:"♟",title:n+(wanting(n)?" braucht deinen Rat":" möchte dir etwas erzählen"),detail:"Auf dem Dorfplatz. Es eilt nicht.",action:"dorfgo:"+n,button:"Ins Dorf"}}
+ function goTo(n){closeDrawer();if(!world?.inVillage)return world.goto("village");const a=actors.get(n);if(a)world.moveTo({x:a.x,y:a.y+44});return !!a}
+ function act(id){const [k,n,i]=id.split("-");if(k==="weiter"){if(!seq||!Talk.current)return false;seq.i=Math.min(seq.lines.length-1,seq.i+1);show();return true}if(k==="gabe")return openGift(n);if(k==="wahl")return choose(n,Number(i));return false}
+ function test(n){if(!TEST_MODE)return false;s.onboarding.step=INTRO_COUNT;const w=who(n),b=step(n);if(b){w.trust=Math.max(w.trust,b.need);w.next=shop.day}else shop.dorf.who[n]=blank();closeDrawer();save();world.goto("village");return true}
+ return {fresh,normalize,state,who,enabled,phase,plan,pair,people,spots,talk,overhear,ready,wanting,step,choose,give,openGift,giftHTML,knock,cards,hint,goal,goTo,act,heard,end,bye,away,test,DOOR,NAMES,STORY,ARCS,hits,box,reserved,get current(){return current}};
+})();
+Extend.save("dorf",Dorf.fresh,Dorf.normalize);
+Extend.people("village",dt=>Dorf.people(dt));
+Extend.spots(()=>Dorf.spots());
+Extend.talk("dorf-",id=>Dorf.act(id));
+Extend.drawer("dorfgabe","Etwas mitbringen",()=>Dorf.giftHTML());
+Extend.action("dorfgeben",id=>Dorf.give(id));
+Extend.action("dorfgo",n=>Dorf.goTo(n));
+Extend.goal(()=>Dorf.goal());
+Extend.person(()=>Dorf.cards());
+for(const n of Dorf.STORY)Extend.test("Dorf: "+n+" erzählt weiter",()=>Dorf.test(n));
+Extend.action("lightguess",n=>{Lights.guess(n);renderDrawer(true)});
+Extend.action("lighttell",i=>{Lights.tell(Number(i));renderDrawer(true)});
+Extend.action("lightstranger",k=>{Lights.stranger(k);renderDrawer(true)});
+Lights.MOTTOS.forEach((m,i)=>{if(i)Extend.test("Lichterabend: "+m.name,()=>Lights.test(i))});
+
+
+// ----- teile/dorfbild.js -----
+"use strict";
+// Alles Sichtbare zu dorf.js: was die Leute in der Hand haben und was auf dem Platz stehen bleibt.
+const DorfBild=(()=>{
+ const INK="#2b1a10",WOOD="#8a5a32",WOOD_HI="#b57f49",WOOD_LO="#54331d";
+ const shadow=(c,x,y,rx,ry)=>{c.fillStyle="#0006";c.beginPath();c.ellipse(x,y,rx,ry,0,0,7);c.fill()};
+ const box=(c,x,y,w,h,fill,edge=INK,lw=2)=>{c.fillStyle=fill;c.fillRect(x,y,w,h);c.strokeStyle=edge;c.lineWidth=lw;c.strokeRect(x,y,w,h)};
+ const line=(c,pts,color,w)=>{c.strokeStyle=color;c.lineWidth=w;c.lineCap=c.lineJoin="round";c.beginPath();pts.forEach((p,i)=>i?c.lineTo(...p):c.moveTo(...p));c.stroke()};
+ const rod=(c,pts,w,color=WOOD)=>{line(c,pts,INK,w+3);line(c,pts,color,w)};
+ const dot=(c,x,y,r,color)=>{c.fillStyle=color;c.beginPath();c.arc(x,y,r,0,7);c.fill()};
+ const shape=(c,pts,fill,edge=INK,lw=2)=>{c.beginPath();pts.forEach((p,i)=>i?c.lineTo(...p):c.moveTo(...p));c.closePath();c.fillStyle=fill;c.fill();c.strokeStyle=edge;c.lineWidth=lw;c.stroke()};
+ const glow=(c,x,y,r,rgb,a)=>{const g=c.createRadialGradient(x,y,1,x,y,r);g.addColorStop(0,"rgba("+rgb+","+a+")");g.addColorStop(1,"rgba("+rgb+",0)");c.fillStyle=g;c.fillRect(x-r,y-r,r*2,r*2)};
+ const still=()=>!!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+ function lantern(c,x,y,t){shadow(c,x,y,13,4);glow(c,x,y-15,66,"255,205,115",.5+.05*Math.sin(t/230));box(c,x-8,y-25,16,22,"#ffdf8f");box(c,x-10,y-5,20,5,"#4a3520");box(c,x-10,y-29,20,5,"#4a3520");c.strokeStyle="#4a3520";c.lineWidth=2.5;c.beginPath();c.arc(x,y-30,7,Math.PI,0);c.stroke()}
+ function crate(c,x,y,w=40,h=30){shadow(c,x+w/2,y,w*.6,6);box(c,x,y-h,w,h,WOOD);line(c,[[x+2,y-h*.66],[x+w-2,y-h*.66]],WOOD_LO,1.6);line(c,[[x+2,y-h*.33],[x+w-2,y-h*.33]],WOOD_LO,1.6);box(c,x,y-h,7,h,WOOD_HI);box(c,x+w-7,y-h,7,h,WOOD_HI)}
+ const leaves=(c,x,y,list)=>{for(const [dx,dy,r,col] of list){c.fillStyle=col;c.beginPath();c.ellipse(x+dx,y+dy,r,r*.62,dx*.05,0,7);c.fill()}};
+ // ---------- In der Hand oder daneben, vor der Figur gezeichnet ----------
+ const ACT={
+  sortieren(c,x,y,t){crate(c,x-66,y+5,42,26);leaves(c,x-45,y-22,[[-13,0,8,"#5f8a3c"],[-3,-4,9,"#7fa84b"],[9,-1,8,"#8f6bb0"],[14,-5,6,"#b596d6"]]);rod(c,[[x-18,y-42],[x-27,y-50-Math.abs(Math.sin(t/500))*7]],2,"#7fa84b")},
+  kehren(c,x,y,t){const s=Math.sin(t/340)*8;rod(c,[[x+13,y-58],[x+27+s,y-9]],4,WOOD_HI);shape(c,[[x+21+s,y-12],[x+34+s,y-10],[x+42+s*1.2,y+5],[x+16+s*1.2,y+4]],"#d1aa5b");for(let i=0;i<3;i++)line(c,[[x+25+s+i*3,y-8],[x+23+s*1.2+i*6,y+2]],"#8d6a2c",1.4);leaves(c,x+54,y+1,[[0,0,5,"#b98a3e"],[11,3,4,"#7d9a4c"]])},
+  wiegen(c,x,y,t){const s=Math.sin(t/700)*4,cx=x+31;rod(c,[[cx,y-62],[cx,y-34]],2.5,"#d6b05a");rod(c,[[cx-17,y-58+s],[cx+17,y-58-s]],2.5,"#d6b05a");for(const [dx,d] of [[-17,s],[17,-s]]){line(c,[[cx+dx,y-58+d],[cx+dx-7,y-42+d]],INK,1);line(c,[[cx+dx,y-58+d],[cx+dx+7,y-42+d]],INK,1);c.fillStyle="#d6b05a";c.beginPath();c.arc(cx+dx,y-43+d,8,0,Math.PI);c.fill();c.strokeStyle=INK;c.lineWidth=1.5;c.stroke()}dot(c,cx-17,y-46+s,4,"#7fa84b")},
+  giessen(c,x,y,t){const px=x-52;box(c,px-13,y-14,26,16,"#a8553a");leaves(c,px,y-22,[[-9,2,8,"#4f7d38"],[8,1,8,"#5f8f42"],[0,-7,8,"#76a851"]]);for(const [a,b] of [[-7,-9],[5,-13],[10,-5]])dot(c,px+a,y-17+b,3.6,"#f2dfe8");shape(c,[[x-30,y-58],[x-12,y-58],[x-14,y-40],[x-28,y-40]],"#7c93a0");rod(c,[[x-29,y-45],[x-42,y-57]],3,"#7c93a0");for(let i=0;i<5;i++){const f=(t/620+i/5)%1;c.fillStyle="rgba(190,226,245,"+(1-f*.7)+")";c.fillRect(x-44-f*6-i%2*3,y-55+f*32,2,5)}},
+  zaehlen(c,x,y,t){crate(c,x+26,y+5,40,24);for(let i=0;i<3;i++)for(let k=0;k<3-i;k++){c.fillStyle="#e2b94f";c.beginPath();c.ellipse(x+36+i*10,y-21-k*3.4,5,2.5,0,0,7);c.fill();c.strokeStyle="#7a581c";c.lineWidth=1;c.stroke()}lantern(c,x-40,y+4,t)},
+  haemmern(c,x,y,t){const k=Math.sin(t/190),hit=k>.93;shadow(c,x-46,y+2,22,6);box(c,x-64,y-20,36,20,WOOD_LO);box(c,x-68,y-27,44,8,"#7b7f84");rod(c,[[x-20,y-48],[x-38-k*3,y-46+k*11]],3.5,WOOD_HI);c.save();c.translate(x-40-k*3,y-46+k*11);c.rotate(-.2+k*.25);box(c,-6,-7,12,14,"#9aa0a5");c.restore();if(hit)for(let i=0;i<5;i++)dot(c,x-46+(i-2)*8,y-32-(i%2)*7,2,"#ffd98a")},
+  saegen(c,x,y,t){const s=Math.sin(t/220)*9;shadow(c,x+4,y+10,62,8);for(const dx of [-34,34]){rod(c,[[x+dx-11,y+11],[x+dx+5,y-17]],5);rod(c,[[x+dx+11,y+11],[x+dx-5,y-17]],5)}box(c,x-60,y-26,122,11,WOOD_HI);shape(c,[[x-4+s,y-46],[x+40+s,y-35],[x+38+s,y-27],[x-4+s,y-31]],"#b8c0c4");box(c,x-14+s,y-48,12,17,WOOD_LO);for(let i=0;i<4;i++){const f=(t/700+i/4)%1;c.fillStyle="#e2bd80";c.fillRect(x+14+i*4,y-15+f*24,3,3)}},
+  leiter(c,x,y){const X=x+46,T=y-226;for(const dx of [0,26])rod(c,[[X+dx,y+2],[X+dx+12,T]],6,WOOD_HI);for(let i=0;i<9;i++)rod(c,[[X+1+i*1.25,y-16-i*24],[X+27+i*1.25,y-16-i*24]],4)},
+  kisten(c,x,y){crate(c,x+28,y+4,44,34);crate(c,x+40,y-30,36,28);crate(c,x-72,y+6,40,30)},
+  spiel(c,x,y,t){const X=x+65,Y=y+4;shadow(c,X,Y,34,8);for(const dx of [-22,18])box(c,X+dx,Y-28,5,28,WOOD_LO);shape(c,[[X-32,Y-38],[X+32,Y-38],[X+37,Y-26],[X-37,Y-26]],WOOD_HI);for(let i=0;i<8;i++)if(i%2)box(c,X-24+i*6,Y-36,6,4,WOOD_LO,WOOD_LO,0);for(const [a,b,col] of [[-17,-32,"#e9ddbd"],[-4,-34,"#5b2f22"],[9,-31,"#e9ddbd"],[19,-33,"#5b2f22"]]){box(c,X+a-2.5,Y+b-7,5,8,col,INK,1.2);dot(c,X+a,Y+b-9,3.4,col)}lantern(c,X+2,Y+20,t)},
+  lesen(c,x,y,t){const f=Math.sin(t/1700)>.96?4:0;shape(c,[[x-17,y-58],[x,y-53],[x,y-37],[x-17,y-42]],"#f0e5c6");shape(c,[[x+17,y-58-f],[x,y-53],[x,y-37],[x+17,y-42]],"#f7eed6");for(let i=0;i<3;i++){line(c,[[x-13,y-52+i*4],[x-4,y-49.5+i*4]],"#8d7a58",1);line(c,[[x+13,y-52+i*4],[x+4,y-49.5+i*4]],"#8d7a58",1)}line(c,[[x-18,y-40],[x,y-35],[x+18,y-40]],"#7b3030",3)},
+  sammeln(c,x,y){shadow(c,x+42,y+3,20,5);c.strokeStyle=WOOD;c.lineWidth=3;c.beginPath();c.arc(x+42,y-16,15,Math.PI,0);c.stroke();shape(c,[[x+24,y-17],[x+60,y-17],[x+55,y+3],[x+29,y+3]],"#b98a4c");leaves(c,x+42,y-20,[[-11,1,7,"#5f8a3c"],[-2,-4,8,"#7fa84b"],[9,0,7,"#4f7d38"]]);dot(c,x+35,y-23,2.5,"#efe3c0");dot(c,x+48,y-24,2.5,"#efe3c0")},
+  karte(c,x,y,t){shape(c,[[x-20,y-60],[x+18,y-57],[x+21,y-34],[x-18,y-36]],"#e9d9ab");line(c,[[x-13,y-52],[x-3,y-46],[x+4,y-50],[x+14,y-42]],"#9c5a3a",1.8);dot(c,x-13,y-52,2.2,"#5b3a24");line(c,[[x-14,y-40],[x-5,y-40]],"#8d7a58",1);rod(c,[[x+15+Math.sin(t/260)*2,y-45],[x+25,y-62]],2,"#efe3c8")},
+  laterne(c,x,y,t){lantern(c,x+38,y+3,t)},
+  blatt(c,x,y,t){const s=Math.sin(t/800)*2;rod(c,[[x+15,y-44],[x+9+s,y-106]],3,"#5f8a3c");c.fillStyle="#6f9d45";c.strokeStyle=INK;c.lineWidth=2;c.beginPath();c.moveTo(x-38+s,y-94);c.quadraticCurveTo(x-22+s,y-126,x+9+s,y-122);c.quadraticCurveTo(x+38+s,y-124,x+46+s,y-90);c.quadraticCurveTo(x+4+s,y-106,x-38+s,y-94);c.fill();c.stroke();line(c,[[x-30+s,y-98],[x+9+s,y-112],[x+39+s,y-97]],"#476b2b",1.6)},
+  blumen(c,x,y,t){const s=Math.sin(t/900)*2;for(const [a,b,col] of [[-5,-12,"#f4f0dd"],[3,-18,"#c9a5e0"],[10,-10,"#f2c86b"]]){line(c,[[x+19,y-40],[x+19+a+s,y-44+b]],"#4f7d38",2);for(let i=0;i<5;i++)dot(c,x+19+a+s+Math.cos(i*1.26)*3.6,y-44+b+Math.sin(i*1.26)*3.6,2.7,col);dot(c,x+19+a+s,y-44+b,2,"#c8862c")}},
+  brot(c,x,y){shadow(c,x+44,y+4,24,6);Puzzles.place(c,"brotkorb",x+44,y+6,42)},
+  briefe(c,x,y){for(const [a,b,r] of [[32,0,-.2],[50,5,.25],[40,-6,.05]]){c.save();c.translate(x+a,y+b);c.rotate(r);box(c,-11,-7,22,14,"#efe3c4",INK,1.5);line(c,[[-11,-7],[0,2],[11,-7]],"#8d7a58",1.2);dot(c,0,2,2.4,"#9c3a2e");c.restore()}}
+ };
+ // Ein kleines Zeichen über den Köpfen: Hier wird geredet, oder hier möchte jemand reden.
+ function bubble(c,x,y,t,kind){
+  const b=Math.sin(t/480)*2;c.save();c.translate(x,y+b);c.fillStyle="#f5e8c4";c.strokeStyle=INK;c.lineWidth=2.5;c.beginPath();c.ellipse(0,0,kind==="viel"?25:16,13,0,0,7);c.fill();c.stroke();c.beginPath();c.moveTo(-5,11);c.lineTo(-9,21);c.lineTo(4,12);c.closePath();c.fill();c.stroke();c.fillRect(-7,7,11,5);
+  if(kind==="viel")for(let i=0;i<3;i++)dot(c,-11+i*11,still()?0:-Math.max(0,Math.sin(t/260-i*.9))*4,3.1,"#6b4426");else{c.fillStyle="#9c3a2e";c.beginPath();c.moveTo(0,7);c.bezierCurveTo(-13,-2,-6,-9,0,-3);c.bezierCurveTo(6,-9,13,-2,0,7);c.fill()}
+  c.restore();
+ }
+ function front(c,p,t){
+  if(p.act&&ACT[p.act])ACT[p.act](c,p.x,p.y,still()?0:t);
+  if(p.label)Lights.drawMask(c,p.x,p.y-82,Lights.maskOf(p.name),.62);
+  if(!Talk.current&&p.chat&&p.dir==="east"&&Dorf.pair())bubble(c,p.x+62,p.y-112,t,"viel");
+  else if(!Talk.current&&!p.chat&&Dorf.STORY.includes(p.name)&&Dorf.ready(p.name))bubble(c,p.x-44,p.y-84,t,"herz");
+ }
+ // ---------- Was bleibt ----------
+ function basket(c,t){ // Nahlas Korb
+  const x=462,y=424,e=Dorf.end("Nahla");shadow(c,x,y,24,6);shape(c,[[x-22,y-22],[x+22,y-22],[x+17,y],[x-17,y]],"#a97840");line(c,[[x-20,y-14],[x+20,y-14]],"#6d4822",1.5);line(c,[[x-18,y-7],[x+18,y-7]],"#6d4822",1.5);
+  if(e===1){for(const [a,b,r,col] of [[-12,-25,7,"#c4472f"],[2,-27,8,"#d89a3c"],[13,-24,6,"#7fa84b"],[-4,-33,6,"#c4472f"]]){dot(c,x+a,y+b,r+1.3,INK);dot(c,x+a,y+b,r,col)}rod(c,[[x+27,y+2],[x+27,y-40]],3);box(c,x+11,y-58,34,20,"#ead9ae");c.fillStyle="#9c3a2e";c.beginPath();c.moveTo(x+28,y-42);c.bezierCurveTo(x+15,y-51,x+22,y-57,x+28,y-51);c.bezierCurveTo(x+34,y-57,x+41,y-51,x+28,y-42);c.fill()}
+  else{const col=e===0?"#4b7fb5":"#e6dcc2",lo=e===0?"#2e5683":"#b9a985";shape(c,[[x-24,y-21],[x-14,y-32],[x+5,y-35],[x+20,y-30],[x+25,y-20],[x+17,y-9],[x+6,y-18],[x-6,y-10],[x-15,y-18]],col);line(c,[[x-12,y-27],[x+2,y-23],[x+15,y-27]],lo,1.6);if(e===0){rod(c,[[x-29,y+2],[x-29,y-50]],2.5);const w=still()?0:Math.sin(t/500)*4;shape(c,[[x-28,y-50],[x-4,y-46+w],[x-28,y-37]],"#4b7fb5")}}
+ }
+ function awning(c){ // Flicken auf Nahlas Dach, zuletzt die Schale
+  const n=Dorf.heard("markise");for(const [x,y,r,col] of [[285,140,.05,"#8a6a3c"],[228,151,-.08,"#7d5b66"],[352,149,.1,"#5f7f94"]].slice(0,Math.min(3,n))){c.save();c.translate(x,y);c.rotate(r);box(c,-15,-12,30,24,col);c.setLineDash?.([4,3]);c.strokeStyle="#ead9ae";c.lineWidth=1.5;c.strokeRect(-11,-8,22,16);c.setLineDash?.([]);c.restore()}
+  if(n>=5){shadow(c,118,424,17,5);c.fillStyle="#c9b48a";c.strokeStyle=INK;c.lineWidth=2;c.beginPath();c.moveTo(101,411);c.quadraticCurveTo(118,433,135,411);c.closePath();c.fill();c.stroke();c.fillStyle="#7a9fb0";c.beginPath();c.ellipse(118,411,15,3.5,0,0,7);c.fill()}
+ }
+ function herb(c,t){const n=Dorf.heard("kraut");if(!n)return;const x=150,y=556;shadow(c,x,y,22,6);if(n>=5)glow(c,x,y-44,64,"186,160,255",.34+.1*Math.sin(t/900));Puzzles.place(c,n<3?"pflanze-keimling":"pflanze-halb",x,y-12,n<3?34:n<5?52:60,Math.sin(t/1300)*.05);shape(c,[[x-17,y-22],[x+17,y-22],[x+12,y],[x-12,y]],"#a8553a");box(c,x-19,y-27,38,7,"#bd6748");if(n>=5)for(let i=0;i<5;i++){const a=i*1.256+t/4000;dot(c,x+Math.cos(a)*9,y-66+Math.sin(a)*6,4,i%2?"#d9c6ff":"#aef0e0")}}
+ function snail(c,t){const n=Dorf.heard("schnecke");if(!n)return;const x=[0,210,290,370,450,560][n],y=[0,868,884,872,888,876][n],f=still()?0:Math.sin(t/900)*2;
+  if(n<3)line(c,[[196,846],[200,900]],"#eee6d2",4);if(n>=5){rod(c,[[x+54,y+6],[x+54,y-44]],3);shape(c,[[x+54,y-44],[x+84,y-36],[x+54,y-27]],"#c4472f")}
+  for(let i=0;i<7;i++){c.fillStyle="rgba(225,240,240,"+(.34-i*.045)+")";c.beginPath();c.ellipse(x-26-i*13,y+4,7,2,0,0,7);c.fill()}
+  shadow(c,x,y+6,24,4);c.fillStyle="#cdb27e";c.strokeStyle=INK;c.lineWidth=2;c.beginPath();c.moveTo(x-25-f,y+5);c.quadraticCurveTo(x-4,y-4,x+15,y-2);c.quadraticCurveTo(x+24+f,y-15,x+29+f,y-3);c.quadraticCurveTo(x+27,y+6,x+12,y+6);c.closePath();c.fill();c.stroke();line(c,[[x+24+f,y-9],[x+27+f,y-19]],INK,1.8);line(c,[[x+27+f,y-7],[x+34+f,y-16]],INK,1.8);
+  dot(c,x-2,y-12,15.5,INK);dot(c,x-2,y-12,13.5,n>=5?"#b4604a":"#a8774a");c.strokeStyle="#5f3c20";c.lineWidth=2;c.beginPath();for(let a=0;a<11;a+=.4){const r=1+a;c.lineTo(x-2+Math.cos(a)*r,y-12+Math.sin(a)*r)}c.stroke();
+ }
+ function bench(c){const n=Dorf.heard("bank");if(!n)return;const x=1215,y=636;shadow(c,x,y,70,9);if(n===1){for(let i=0;i<3;i++)box(c,x-58+i*4,y-9-i*9,112,8,i%2?WOOD:WOOD_HI);return}
+  c.save();if(n<4){c.translate(x+52,y);c.rotate(n===2?.085:-.035);c.translate(-x-52,-y)}for(const [dx,ok] of [[-52,1],[-36,1],[36,1],[50,n>2]])if(ok)box(c,x+dx-4,y-28,8,28,WOOD_LO);box(c,x-64,y-38,128,11,WOOD_HI);line(c,[[x-58,y-32],[x+56,y-33]],WOOD,1.5);
+  if(n>=3){for(const dx of [-50,48])box(c,x+dx-4,y-70,8,33,WOOD);box(c,x-62,y-73,124,13,WOOD_HI);line(c,[[x-56,y-66],[x+54,y-67]],WOOD,1.5)}c.restore();
+  if(n>=4){c.fillStyle="#8d8a80";c.strokeStyle=INK;c.lineWidth=2;c.beginPath();c.ellipse(x+50,y+1,12,5,0,0,7);c.fill();c.stroke()}if(n>=5){dot(c,x+38,y-42,4,"#f2c86b");line(c,[[x+38,y-39],[x+48,y-38]],"#4f7d38",2)}
+ }
+ function leaf(c,x,y,w,h,open=0){ // Brans Türblatt
+  box(c,x,y-h,w-open,h,"#7a4a2a",INK,3);for(let i=1;i<4;i++)line(c,[[x+(w-open)*i/4,y-h+4],[x+(w-open)*i/4,y-4]],WOOD_LO,1.6);for(const f of [.2,.78])box(c,x,y-h*f-4,(w-open)*.72,6,"#42464a");dot(c,x+w-open-10,y-h*.48,4.5,"#d6b05a");c.strokeStyle="#d6b05a";c.lineWidth=2;c.beginPath();c.arc(x+w-open-10,y-h*.48+5,5,0,7);c.stroke()}
+ function wallDoor(c,t){ // vor der Entscheidung lehnt die Tür an der Wand, später brennt dort Licht oder sie steht frei
+  const e=Dorf.end("Bran"),x=1222,y=398;
+  if(e===null){c.save();c.translate(x-22,y);c.rotate(-.07);leaf(c,0,0,44,92);c.restore();return}
+  if(e===0){c.save();c.globalAlpha=.55+.35*Ambience.evening(shop)+(shop.evening?.1:0);glow(c,1304,280,150,"255,190,95",.6);c.restore();box(c,1289,246,30,26,"#ffd987",INK,3);line(c,[[1304,246],[1304,272]],INK,2.5);line(c,[[1289,259],[1319,259]],INK,2);shape(c,[[1290,247],[1301,247],[1291,262]],"#c4472f",INK,1);shape(c,[[1318,247],[1307,247],[1317,262]],"#c4472f",INK,1);box(c,1278,384,52,8,"#9c5a3a");Puzzles.place(c,"setzling-topf",1372,402,52);lantern(c,1246,404,t)}
+ }
+ function freeDoor(c,t){const {x,y}=Dorf.DOOR;shadow(c,x,y,50,9);const g=c.createLinearGradient(0,y-108,0,y);g.addColorStop(0,"#ffe6a6");g.addColorStop(1,"#c98a4a");c.fillStyle=g;c.fillRect(x-32,y-106,64,106);glow(c,x+20,y-50,72,"255,214,130",.35+.06*Math.sin(t/1100));leaf(c,x-32,y,64,106,20);for(const s of [-40,32])box(c,x+s,y-114,8,115,WOOD_HI,INK,2.5);box(c,x-46,y-124,92,12,WOOD_HI,INK,2.5);box(c,x-42,y-3,84,6,"#8d8a80");line(c,[[x+12,y+4],[x+30,y+22]],"#ffe6a655",9)}
+ function signpost(c){const x=600,y=905;shadow(c,x,y,20,6);rod(c,[[x,y],[x,y-96]],7,WOOD);shape(c,[[x-52,y-88],[x+28,y-88],[x+28,y-64],[x-52,y-64],[x-66,y-76]],WOOD_HI);c.fillStyle="#3a2413";c.font="italic 600 16px AlchTitel,serif";c.textAlign="center";c.fillText("Garten",x-15,y-71);c.save();c.translate(x+10,y-94);shape(c,[[-20,0],[20,0],[11,-5],[8,-17],[-8,-17],[-11,-5]],"#6e6a3d");line(c,[[-10,-6],[10,-6]],"#c9a24d",2.5);c.restore();leaves(c,x,y-3,[[-15,0,8,"#5f8a3c"],[13,1,8,"#7fa84b"]]);for(const a of [-19,-9,11,19])dot(c,x+a,y-8,3,"#f4f0dd")}
+ function footprint(c,t){const x=600,y=905;shadow(c,x,y,20,6);glow(c,x,y-50,60,"160,205,255",.34+.08*Math.sin(t/1000));shape(c,[[x-20,y-20],[x+20,y-20],[x+15,y],[x-15,y]],"#6d7b85");const s=still()?0:Math.sin(t/1200)*3;line(c,[[x,y-20],[x-3,y-40],[x+s,y-58]],"#4f7d38",4);leaves(c,x,y-34,[[-11,0,10,"#5f8a3c"],[10,-5,9,"#7fa84b"]]);for(let i=0;i<7;i++){const a=i*.898;c.fillStyle=i%2?"#cfe4ff":"#a9c9f5";c.beginPath();c.ellipse(x+s+Math.cos(a)*10,y-62+Math.sin(a)*8,8,5,a,0,7);c.fill()}dot(c,x+s,y-62,5,"#f5dd8a")}
+ // Flaches liegt unter allen Figuren, Hohes wird nach Tiefe mit ihnen zusammen gezeichnet.
+ function floor(c,t){if(!Dorf.enabled())return;awning(c);basket(c,t);wallDoor(c,t);herb(c,t);snail(c,t)}
+ function things(){if(!Dorf.enabled())return [];const out=[],add=(y,prop)=>out.push({x:0,y,prop});if(Dorf.heard("bank"))add(636,bench);if(Dorf.end("Bran")===1)add(Dorf.DOOR.y,freeDoor);const l=Dorf.end("Lior");if(l!==null)add(905,l?footprint:signpost);return out}
+ return {front,floor,things,lantern,ACT};
+})();
+Extend.draw("village",(c,t)=>DorfBild.floor(c,t));
+Extend.people("village",()=>DorfBild.things());
 
 
 // ----- savegame.js -----

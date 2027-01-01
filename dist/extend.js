@@ -9,10 +9,11 @@
 // Extend.spots(()=>[{id,x,y,w,h,label,run}]) -> Antippbares in der Welt (wie MissionUI.spots)
 // Extend.goal(()=>null|{icon,title,detail,action,button,first}) -> Ziel im Wegweiser
 // Extend.card(()=>html)                    -> Karte im Fenster „Aufträge“
+// Extend.person(()=>html)                  -> Karten auf der Seite „Begegnungen“
 // Extend.on("dayStart|dayEnd|tick|served|brewed",daten=>…)
 // Extend.test("Beschriftung",()=>…)        -> Knopf im Testmodus
 const Extend=(()=>{
- const saves={},drawers={},actions={},talks=[],draws={},people={},spots=[],goals=[],cards=[],events={},tests=[];
+ const saves={},drawers={},actions={},talks=[],draws={},people={},spots=[],goals=[],cards=[],persons=[],events={},tests=[];
  const safe=(fn,fallback,...a)=>{try{return fn(...a)}catch(e){console.error(e);return fallback}};
  const html=list=>list.map(f=>safe(f,"")||"").join("");
  return {
@@ -28,6 +29,7 @@ const Extend=(()=>{
   spots:fn=>spots.push(fn),allSpots:()=>spots.flatMap(f=>safe(f,[])||[]),
   goal:fn=>goals.push(fn),allGoals:()=>goals.map(f=>safe(f,null)).filter(Boolean),
   card:fn=>cards.push(fn),cardHTML:()=>html(cards),
+  person:fn=>persons.push(fn),personHTML:()=>html(persons),
   on:(name,fn)=>(events[name]??=[]).push(fn),emit:(name,data)=>{for(const f of events[name]||[])safe(f,0,data)},
   test:(label,fn)=>{tests.push([label,fn])},testHTML:()=>tests.map(([l],i)=>uiButton("exttest:"+i,l,false,"block secondary")).join("")
  };

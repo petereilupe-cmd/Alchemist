@@ -190,10 +190,6 @@ c.restore()}
   if(k){c.drawImage(art,L*k,T*k,(M-L)*k,(B-T)*k,L,T,28,B-T);c.drawImage(art,M*k,T*k,(R-M)*k,(B-T)*k,R-28,T,28,B-T)}
   c.globalAlpha=.7;c.fillStyle="#ffe7a8";for(let i=0;i<14;i++)c.fillRect(L+34+(i*47)%124,B-((t/40+i*29)%200),3,3);c.restore();
  }
- villagerHit(name,p){const id="hit"+name;let n=document.getElementById(id);if(!n){n=document.createElement("button");n.id=id;n.type="button";n.className="villagerHit";n.setAttribute("aria-label",name+" ansprechen");
-   n.addEventListener("pointerdown",e=>e.stopPropagation());n.addEventListener("click",e=>{e.stopPropagation();villageTalk(name)});document.getElementById("world")?.appendChild(n)}
-  n.hidden=!p||!this.inVillage;if(p){n.style.left=p.x+"px";n.style.top=p.y+"px"}}
- hideVillagers(){if(!this.inVillage)for(const n of document.querySelectorAll?.(".villagerHit")||[])n.hidden=true}
  // Was im Wald geschafft wurde, ist im Laden zu sehen; der Kessel zeigt, was er tut.
  drawEcho(c,shop,t){const done=shop.story?.done||[],orb=(x,y,r,color)=>{const g=c.createRadialGradient(x,y,2,x,y,r);g.addColorStop(0,color);g.addColorStop(1,"#0000");c.fillStyle=g;c.fillRect(x-r,y-r,r*2,r*2)};c.save();
   if(done.includes("lantern")){const x=925,y=170;orb(x,y,70,"#ffd27a80");Puzzles.place(c,"haengelaterne",x,y+32,92)}
@@ -207,10 +203,8 @@ c.restore()}
   this.drawAtmosphere(c,t,shop,this.inVillage);
   const people=[this.player];
   if(this.inVillage){
-   people.push({x:325,y:480,dir:"south",moving:false,name:"Nahla"},{x:1150,y:480,dir:"south",moving:false,name:"Bran"});
-   const p=t/6500;people.push({x:470+170*Math.sin(p),y:710+70*Math.cos(p*.6),dir:Math.cos(p)>0?"east":"west",moving:true,name:"Lior"});if(shop.day>=2)people.push({x:1080+130*Math.sin(p*.7+2),y:770+65*Math.sin(p*.8),dir:Math.cos(p*.7+2)>0?"east":"west",moving:true,name:"Mira"});
-   for(const who of ["Nahla","Bran","Lior","Mira"])this.villagerHit(who,people.find(z=>z.name===who));
-   CaseUI.outside(c,t);people.push(...CaseUI.villagers());this.villagerHit("Veit",people.find(z=>z.name==="Veit"));people.push(...Extend.actors("village",0));Extend.paint("village",c,t);Lights.draw(c,t);
+   // Wer wo steht, entscheidet dorf.js über Extend.people.
+   CaseUI.outside(c,t);people.push(...CaseUI.villagers(),...Extend.actors("village",dt));Extend.paint("village",c,t);Lights.draw(c,t);
   }else{
    // Extra bins and brass bands visibly appear after paid warehouse expansions.
    const v=Village.state(shop),crate=(x,y,w,h)=>{
@@ -228,7 +222,7 @@ c.restore()}
    let filled=v.bins.reduce((a,b)=>a+b,0);if(filled){let count=Math.min(5,Math.ceil(filled/Math.max(1,Village.capacity(shop))*5));for(let i=0;i<count;i++)crate(1020+i*55,396,47,37)}
   }
   if(this.destination){let st=this.currentStations().find(s=>s.id===this.destination);if(st){c.strokeStyle="#e9c882";c.lineWidth=3;c.beginPath();c.ellipse(st.x,st.y+4,30+Math.sin(t/300)*4,14,0,0,Math.PI*2);c.stroke()}}
-  people.sort((a,b)=>a.y-b.y).forEach(p=>{this.drawSprite(p,p.color||"#517e54",p===this.player,t);if(p.name){c.save();c.font="bold 17px AlchText,sans-serif";let w=c.measureText(p.name).width+14;c.fillStyle="#1d140de6";c.fillRect(p.x-w/2,p.y-127,w,22);c.fillStyle="#f2dfa6";c.textAlign="center";c.fillText(p.name,p.x,p.y-111);c.restore();CaseUI.marker(c,p,t)}});
+  people.sort((a,b)=>a.y-b.y).forEach(p=>{if(p.prop){p.prop(c,t);return}this.drawSprite(p,p.color||"#517e54",p===this.player,t);if(p.name){DorfBild.front(c,p,t);const title=p.label||p.name;c.save();c.font="bold 17px AlchText,sans-serif";let w=c.measureText(title).width+14;c.fillStyle="#1d140de6";c.fillRect(p.x-w/2,p.y-127,w,22);c.fillStyle="#f2dfa6";c.textAlign="center";c.fillText(title,p.x,p.y-111);c.restore();CaseUI.marker(c,p,t)}});
   if(this.inVillage&&Ambience.rainy(shop))Ambience.rain(c,t);
  }
  drawGarden(t,dt){

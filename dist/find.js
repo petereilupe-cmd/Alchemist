@@ -24,7 +24,7 @@ function actor(w,dt){const g=shop.find;if(!ready())return ninja=null;
  if(leaving&&dist(ninja,DOOR)<9)return ninja=null;
  return ninja;}
 function button(id,label,attr){let n=document.getElementById(id);if(!n){n=document.createElement("button");n.id=id;n.type="button";n.setAttribute("aria-label",label);n.dataset.talk=attr;document.getElementById("world")?.appendChild(n)}return n}
-function place(){world?.hideVillagers?.();const inShop=!!world&&!world.inCourtyard&&!world.childScene?.(),yard=!!world?.inCourtyard&&!world.childScene?.();
+function place(){const inShop=!!world&&!world.inCourtyard&&!world.childScene?.(),yard=!!world?.inCourtyard&&!world.childScene?.();
  const g=state(),hit=button("kazeHit","Kaze ansprechen","find-open");
  hit.hidden=!(inShop&&ninja&&g.step<2);if(!hit.hidden){hit.style.left=ninja.x+"px";hit.style.top=ninja.y+"px"}
  const dry=button("drySpot","Trockene Stelle untersuchen","find-dig"),open=yard&&!has()&&g.step===2;

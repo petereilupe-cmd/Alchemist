@@ -1390,3 +1390,13 @@ body:not(.mobile-ui) #drawer.drawer.skill-sheet{width:min(1390px,calc(100vw - 24
 .drawer.skill-sheet #drawerScroll{flex:1 1 0;min-height:0;height:auto;max-height:none;display:flex;flex-direction:column;overflow:hidden}
 .drawer.skill-sheet #drawerBody{flex:1 1 0;min-height:0;height:auto;max-height:none;padding:0;overflow:hidden;display:flex}
 @media(orientation:landscape) and (max-height:500px){body.mobile-ui .forest-journal-button{left:112px!important}}
+
+/* teile/dorf.css */
+.dorf-gabe>img{width:74px;height:96px;object-fit:contain}
+.dorf-gabe .wish-text{font-size:17px!important;margin:5px 0!important}
+.dorf-anlass{margin:6px 0!important;align-items:center}
+.dorf-anlass img{width:46px;height:60px;object-fit:contain}
+.dorf-anlass p{margin:0!important;text-align:left}
+.dorf-reihen{margin-top:4px}
+.lights-tale{font-size:17px;line-height:1.5;border-left:3px solid var(--brass);padding-left:12px;text-align:left}
+.lights-mask{width:86px;height:86px;flex:none}

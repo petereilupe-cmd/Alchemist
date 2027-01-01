@@ -196,7 +196,7 @@ const EVENTS=[
 ];
 // --- Dorf: Jeder sagt etwas anderes, je nachdem, was gerade passiert ist. ---
 function villageLines(name){
- const ilvi=Mission.done(shop)?shop.mission.flower:null,done=shop.story?.done||[],night=shop.night?.done||[],rain=Ambience.rainy(shop),a=shop.story?.active,L=[],add=(ok,t)=>{if(ok)L.push(t)};
+ const ilvi=Mission.done(shop)?shop.mission.flower:null,done=shop.story?.done||[],night=shop.night?.done||[],rain=Ambience.rainy(shop),a=shop.story?.active,cases=shop.cases?.done||{},tale=(shop.lights?.tale?.length||0)===3,L=[],add=(ok,t)=>{if(ok)L.push(t)};
  if(name==="Mira"){
   add(ilvi==="whole","Im Glockenhain ist es jetzt so still, dass ich dort niesen musste. Nur damit etwas passiert.");
   add(ilvi==="blossom","Im Glockenhain läutet eine Blume. Ich läute nicht zurück. Ich nicke.");
@@ -207,6 +207,9 @@ function villageLines(name){
   add(done.includes("roots"),"An der Esche ist ein Blatt, das aussieht wie ein Ohr. Ich habe ihm Guten Morgen gesagt.");
   add(rain,"Regen riecht nach Büchern, die man draußen vergessen hat. Ich mag das.");
   add(shop.day<6,"Ich bringe allen etwas mit, dann merkt keiner, dass ich eigentlich nur schauen will, ob sie da sind.");
+  add(cases.glaeser==="tell","Veit steht jetzt manchmal auf dem Platz. Er grüßt mich zuerst. Das schaffen nur wenige.");
+  add(Folk.has("cat"),"Die graue Katze hat mir erzählt, dass du schnarchst. Nein. Sie hat nur so geschaut.");
+  add(tale,"Die Kinder spielen die Geschichte vom Lichterabend nach. Keiner will die Tür sein. Ich war die Tür.");
   add(true,"Ich habe heute siebzehn Schnecken gegrüßt. Eine hat gewartet.");
   add(true,"Wenn du Moos schneidest, lass die Mitte stehen. Die Mitte erinnert sich.");
   add(shop.rep>=12,"Drei Leute haben mich nach deinem Laden gefragt. Ich habe allen einen anderen Weg erklärt. Damit sie ankommen, muss man sie suchen lassen.");
@@ -218,6 +221,10 @@ function villageLines(name){
   add(night.length>0,"Im Nebel klimpert nachts etwas. Botanisch ist das nicht zu erklären. Ich habe es versucht.");
   add(rain,"Bei Regen öffnet das Moos kleine Münder. Schau nicht zu genau hin, es ist schüchtern.");
   add(s.campaign.seeds.includes(5),"Silberwurzel in deinem Beet! Unter Unkraut! Die Natur versteckt ihr Bestes immer dort, wo man fegen müsste.");
+  add(!!ilvi,"Dorians Tochter hat mich gefragt, ob Blumen zuhören. Ich habe eine Stunde geantwortet. Sie hat bis zum Schluss aufgepasst. Glaube ich.");
+  add(cases.glaeser==="tell","Ein vierter Name auf der Tafel! Ich muss meinen ganzen Rundgang umschreiben. Endlich.");
+  add(!!cases.kerze,"Seit vor deiner Tür alles geklärt ist, liege ich nachts anders wach. Auf der linken Seite.");
+  add(shop.rep>=25,"Ich führe Reisende jetzt an deinem Laden vorbei. Auf dem Umweg. Der Umweg ist das Schöne daran.");
   add(true,"Ich kenne jede Abkürzung. Fast jede. Von der fast jeden erzähle ich ein andermal.");
   add(true,"Nebelkristall schmeckt nach Metall. Frag nicht, warum ich das weiß.");
  }
@@ -225,6 +232,10 @@ function villageLines(name){
   add(!!ilvi,"Dorian hat bei mir gekauft und nur einmal gezählt. Einmal! Ich habe ihm vor Schreck Rabatt gegeben.");
   add(rain,"Kundschaft? Bei dem Wetter? Dann verkaufe ich heute eben Regen. Der ist frisch.");
   add(gardenState().built,"Du baust selbst an? Gut. Dann kaufst du bei mir nur noch, was sich nicht gießen lässt.");
+  add(cases.glaeser==="tell","Großmutter hatte recht mit dem Mädchen an der Glocke. Und mit dem vierten Namen. Ich hätte ihr Rabatt geben sollen.");
+  add(Folk.has("harbour"),"Tarek bringt mir jetzt die richtigen Briefe. Ich vermisse die falschen ein wenig. Die waren spannender.");
+  add(Folk.has("notice"),"Celia hat mir ein Schild geschrieben: Frisch. Nur das eine Wort. Drei Leute haben davor geseufzt.");
+  add(shop.rep>=25,"Seit dein Laden so bekannt ist, fragen mich die Leute, ob mein Salz von dir ist. Dein Salz ist von mir!");
   add(shop.day%2===0,"Glutstein immer unten in die Tasche. Oben brennt er dir ein Loch in die Laune.");
   add(true,"Frische Ware kommt jeden Morgen. Ich auch, aber weniger frisch.");
   add(true,"Wer handelt, verliert. Wer gar nicht fragt, verliert auch. Also frag wenigstens freundlich.");
@@ -242,9 +253,12 @@ function villageLines(name){
   add(shop.rep>=8&&!villageState().annex,"Du brauchst Platz. Ich sehe das an deinem Rucksack. Komm abends, dann reden wir.");
   add(rain,"Regen zeigt jedes Loch im Dach. Ehrlichster Lehrling, den ich je hatte.");
   add(done.includes("lantern"),"Die alte Laterne brennt? Die hat mein Großvater gebaut. Eine Schraube fehlt. Er hat sie in der Tasche gelassen.");
+  add(cases.glaeser==="tell","Den vierten Namen auf der Tafel habe ich nachgezogen. Der Stein war weicher als bei den anderen drei.");
+  add(shop.rep>=25,"So viele Leute auf deiner Diele. Sie knarrt jetzt zweistimmig. Lass sie. Das ist selten.");
+  add(Dorf.heard("bank")>=5,"Auf der Bank sitzt ständig jemand. Immer ganz links. Rechts ist frei, sagen sie, da sei besetzt.");
   add(true,"Miss zweimal, säge einmal, fluche nach Bedarf.");
   add(true,"Dein Laden steht ein wenig schief. Das habe ich so gebaut. Gerade Häuser haben nichts zu erzählen.");
  }
  return L;
 }
-function villageTalk(name){if(CaseUI.talk(name))return "";const L=villageLines(name),f=Folk.state(),i=f.said[name]||0;f.said[name]=i+1;const t=L[i%L.length];Talk.say(name,Characters.src(name),t,{actions:[{id:"close",label:"Bis dann"}]});save();return t}
+function villageTalk(name){if(CaseUI.talk(name))return "";const own=Dorf.talk(name);if(own)return own;const L=villageLines(name),f=Folk.state(),i=f.said[name]||0;f.said[name]=i+1;const t=L[i%L.length];Talk.say(name,Characters.src(name),t,{actions:Dorf.bye(name)});save();return t}

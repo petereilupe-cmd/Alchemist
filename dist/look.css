@@ -23,7 +23,6 @@ html body .drawer,html body .drawer .drawer-head,html body .drawer .drawer-body,
 #webMenu{position:fixed;inset:0;z-index:999;overflow:auto;background:var(--night)}
 #kazeHit{position:absolute;transform:translate(-50%,-100%);width:84px;height:120px;z-index:6;background:none;border:0;cursor:pointer}#drySpot{position:absolute;transform:translate(-50%,-50%);width:130px;height:84px;z-index:6;background:none;border:0;border-radius:50%;cursor:pointer}#kazeHit[hidden],#drySpot[hidden]{display:none}
 
-.villagerHit{position:absolute;width:96px;height:150px;transform:translate(-50%,-85%);background:none;border:0;padding:0;z-index:5;cursor:pointer}.villagerHit[hidden]{display:none}
 @media (orientation:landscape) and (max-height:500px){#drawer.drawer{position:fixed!important;top:54px!important;bottom:2px!important;height:auto!important;max-height:none!important;z-index:95!important}#drawer .caption,#drawer .eyebrow{display:none}#drawer .drawer-head{padding-top:4px;padding-bottom:4px}}
 body:has(#drawer:not([hidden])) .gift-chip{display:none}
 .gift-chip{right:auto!important;left:10px!important;bottom:calc(215px + env(safe-area-inset-bottom))!important}

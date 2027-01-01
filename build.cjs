@@ -54,5 +54,5 @@ function build(){
  copyDir(path.join(root,'assets'),path.join(online,'assets'));
  console.log(VERSION+': dist/ und online/ fertig');
 }
-module.exports={VERSION,scripts};
+module.exports={VERSION,scripts,css};
 if(require.main===module)build();

@@ -107,6 +107,7 @@ const People=(()=>{
   return '<p>Wer öfter kommt, erzählt mehr. Nichts davon hat eine Frist.</p>'+met.map(k=>{const p=PEOPLE[k],w=Folk.person(k),total=p.beats.length,gifts=(GIFTS[k]||[]).filter(Folk.has).map(x=>KEEPSAKES[x]);
    return '<article class="person-card"><img src="'+Characters.src(p.name)+'" alt="" loading="lazy"><div><strong>'+p.name+'</strong><small>'+ROLE[k]+'</small><p class="bond" aria-label="Vertrauen '+w.step+' von '+total+'">'+Array.from({length:total},(_,i)=>'<i class="'+(i<w.step?"on":"")+'"></i>').join("")+'</p><ul>'+NOTES[k].slice(0,w.step).map(x=>'<li>'+x+'</li>').join("")+'</ul>'+(gifts.length?'<p class="caption">Von '+p.name+': '+gifts.join(" · ")+'</p>':"")+'<p class="story-clue">'+hint(k)+'</p></div></article>'}).join("")
    +(met.length<all.length?'<div class="empty">'+(met.length?"Noch "+quantityLabel(all.length-met.length,"Mensch","Menschen")+" mit einer Geschichte. Sie kommen, wenn der Laden bekannter wird.":"Noch kennst du niemanden näher. Bediene Kunden, dann bleiben manche zum Reden.")+'</div>':"")
+   +Extend.personHTML()
    +(CaseUI.historyHTML()?'<h3>Gelöste Fragen</h3>'+CaseUI.historyHTML():"")+MissionUI.history();
  }
  return {html,hint,ROLE};
