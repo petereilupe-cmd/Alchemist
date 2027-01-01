@@ -11,7 +11,8 @@ function addSwitch(){var m=document.querySelector('main.start');if(!m||document.
  m.insertBefore(box,m.firstChild)}
 window.alchLangSwitch=addSwitch;
 if(lang!=='en'){if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',addSwitch);else addSwitch();return}
-var P=[/*TEILE*//*ENDE*/["Am Fluss","By the river"],
+var P=[/*TEILE*/["Etwas am Waldrand zeigen","Show something at the forest edge"],
+["Dafür musst du auf der Lichtung, im Nebelweg oder im Hof sein.","For this, go to the clearing, the misty path or the yard."],/*ENDE*/["Am Fluss","By the river"],
 ["Begegnungen","People you met"],
 ["♟ Begegnungen","♟ People you met"],
 ["Besuch bringt Neuigkeiten und Rezepte.","Visitors bring news and recipes."],
