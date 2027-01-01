@@ -15,7 +15,7 @@ const {VERSION,scripts:scriptFiles}=require('../build.cjs');
 const bundle=fs.readFileSync(path.join(ROOT,`alchemist-${VERSION}-bundle.js`),'utf8');
 assert.equal(bundle,scriptFiles.map(n=>'\n// ----- '+n+' -----\n'+fs.readFileSync(path.join(ROOT,n),'utf8')+'\n').join(''),'built bundle matches source');
 assert(html.includes(`src="alchemist-${VERSION}-bundle.js"`));
-assert.equal(fs.readFileSync(path.join(ROOT,`alchemist-${VERSION}-style.css`),'utf8'),fs.readFileSync(path.join(ROOT,'style.css'),'utf8'));
+assert.equal(fs.readFileSync(path.join(ROOT,`alchemist-${VERSION}-style.css`),'utf8'),fs.readFileSync(path.join(ROOT,'style.css'),'utf8')+(fs.existsSync(path.join(ROOT,'teile'))?fs.readdirSync(path.join(ROOT,'teile')).filter(f=>f.endsWith('.css')).sort().map(f=>'\n/* teile/'+f+' */\n'+fs.readFileSync(path.join(ROOT,'teile',f),'utf8')).join(''):''),'built style matches source');
 const code=[new vm.Script(bundle,{filename:`alchemist-${VERSION}-bundle.js`})];
 const localIds = [...html.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]);
 assert.equal(new Set(localIds).size,localIds.length,'HTML IDs must be unique');
@@ -1240,7 +1240,7 @@ eachGame("0.41 Spurensuche: beide Fälle bis zum Ende, Zeilen trocknen nur paarw
   const q=CASES[id];for(let r=0;r<9;r++)for(const c in q.clues)Case.find(shop,c);
   assert.equal(shop.cases.clues.length,Object.keys(q.clues).length);
   q.rows.forEach(([r])=>{for(const col of q.cols)Case.set(shop,r,col.id,q.answer[r][col.id]);assert.notEqual(shop.cases.locked.length,1,"nie einzeln")});
-  assert(Case.ready(shop));const c=(id==="glaeser"?["tell","keep"]:["light","walk"])[choice];assert.equal(Case.finish(shop,"quatsch"),null);assert(Case.finish(shop,c));assert.equal(shop.cases.done[id],c);assert.equal(shop.cases.open,"");assert.equal(Case.visiting(shop),null);shop.day+=3;assert.equal(Case.visiting(shop),id);Case.visited(shop);assert.equal(Case.visiting(shop),null)}});
+  assert(Case.ready(shop));const c=({glaeser:["tell","keep"],kerze:["light","walk"],dinge:["yard","square"]})[id][choice];assert.equal(Case.finish(shop,"quatsch"),null);assert(Case.finish(shop,c));assert.equal(shop.cases.done[id],c);assert.equal(shop.cases.open,"");assert.equal(Case.visiting(shop),null);shop.day+=3;assert.equal(Case.visiting(shop),id);Case.visited(shop);assert.equal(Case.visiting(shop),null)}});
 `);
 eachGame("0.41 Spurensuche: Hilfe in drei Stufen, nennt nie Name und Ergebnis zusammen",`
  for(const id of Case.IDS){shop.cases=Case.fresh();Case.start(shop,id);const q=CASES[id],texts=[Case.hint(shop),Case.hint(shop),Case.hint(shop),Case.hint(shop)];assert(texts[2]);

@@ -47,7 +47,7 @@ const NightScene=(()=>{
   if(box){box.hidden=!ask;box.innerHTML=ask?ask.map((o,n)=>'<button type="button" class="btn secondary" data-answer="'+n+'">'+o.say+'</button>').join(""):"";el("nightCinemaClose").hidden=!!ask}
   const last=i>=lines.length,[who,text]=last?["",outro]:ask?lines[i].line||["Du","…"]:lines[i];
   el("nightCinemaTitle").textContent=title;el("nightCinemaName").textContent=who==="???"?"Die andere Stimme":who;el("nightCinemaText").textContent=text;
-  const img=el("nightCinemaFace");img.hidden=!["Mira","???","Dorian","Ilvi","Ruben","Veit","Noor"].includes(who);if(!img.hidden)img.src=Characters.face(who==="???"?"Mira":who);
+  const img=el("nightCinemaFace");img.hidden=!["Mira","???","Dorian","Ilvi","Ruben","Veit","Noor","Tarek","Nahla","Bran","Yara","Lior"].includes(who);if(!img.hidden)img.src=Characters.face(who==="???"?"Mira":who);
   el("nightCinema").dataset.who=who==="???"?"other":who==="Du"?"you":who?"mira":"story";
   el("nightCinemaClose").textContent=i>=lines.length-(outro?0:1)?"Schließen":"Weiter";
  }

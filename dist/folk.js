@@ -51,7 +51,7 @@ const Folk=(()=>{
   // Je Tag höchstens ein Stammkunde und jeden zweiten Tag ein Anliegen; beide nicht gleichzeitig.
   if(shop.queue.some(q=>q.folk||q.wish))return false;
   const seq=shop.customerIndex,base={uid:"c"+seq,color:colors[seq%colors.length],qty:1,patience:PATIENCE.large,traffic:estate().traffic,waited:0,tipWindow:0};let q=null;
-  const list=f.folkDay===shop.day?[]:due().sort((a,b)=>(a===f.last)-(b===f.last)||person(a).step-person(b).step);
+  const list=f.folkDay===shop.day?[]:due().filter(k=>PEOPLE[k].name!==CaseUI.hostName()).sort((a,b)=>(a===f.last)-(b===f.last)||person(a).step-person(b).step);
   if(list.length){const k=list[0],b=PEOPLE[k].beats[person(k).step];f.last=k;f.folkDay=shop.day;q={...base,name:PEOPLE[k].name,folk:k,item:pickStock(),...(b.wish?{wish:"folk:"+k}:{})}}
   else if(f.wishDay<shop.day-1&&shop.dayElapsed>40000){
    const open=WISHES.filter(w=>w.want.every(t=>TRAITS.some((x,i)=>x===t&&unlocked(i)))),pool=open.filter(w=>!f.wishes.includes(w.id)),w=(pool.length?pool:open)[shop.day%(pool.length||open.length||1)];if(!w)return false;

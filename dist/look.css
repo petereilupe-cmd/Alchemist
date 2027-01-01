@@ -74,14 +74,6 @@ body:has(#drawer:not([hidden])) .gift-chip{display:none}
 .goal-card strong{display:block;font-size:15px}.goal-card small{display:block;color:var(--mute);font-size:13px;line-height:1.35}
 .goal-card .needs{border:0;padding:4px 0 0;margin:0;background:none}.goal-card .needs strong{display:none}
 .goal-card .btn{min-height:44px;max-width:120px}
-.case-board{width:100%;border-collapse:separate;border-spacing:0 5px;font-size:14px}
-.case-board th{text-align:left;color:var(--gold);font-weight:700;padding:2px 6px}
-.case-board td{padding:2px 3px}.case-board tbody tr{background:var(--wood-2)}
-.case-board select{width:100%!important;min-width:0;min-height:44px;font-size:14px!important;padding:6px 4px!important}
-.case-board tr.locked th,.case-board tr.locked td{color:#b9e0a5;padding:11px 6px;background:#24301c}
-.case-clue{padding:9px 11px;margin:0 0 7px;border-left:3px solid var(--brass-hi);background:var(--wood-2)}
-.case-clue small{display:block;color:var(--mute);font-size:12px}.case-clue p{margin:5px 0 0;font-size:14px;line-height:1.45}
-.case-clue.missing{border-left-color:var(--edge);opacity:.7}.case-clue.missing strong{font-weight:500;font-size:14px}
 .case-hint{min-height:1.4em;color:var(--gold)}
 .person-card{display:grid;grid-template-columns:62px minmax(0,1fr);gap:11px;padding:11px;margin:0 0 9px;border:1px solid var(--edge);border-radius:3px;background:var(--wood-2)}
 .person-card img{width:62px;height:auto;align-self:start}

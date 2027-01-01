@@ -1390,3 +1390,38 @@ body:not(.mobile-ui) #drawer.drawer.skill-sheet{width:min(1390px,calc(100vw - 24
 .drawer.skill-sheet #drawerScroll{flex:1 1 0;min-height:0;height:auto;max-height:none;display:flex;flex-direction:column;overflow:hidden}
 .drawer.skill-sheet #drawerBody{flex:1 1 0;min-height:0;height:auto;max-height:none;padding:0;overflow:hidden;display:flex}
 @media(orientation:landscape) and (max-height:500px){body.mobile-ui .forest-journal-button{left:112px!important}}
+
+/* teile/spur.css */
+/* Akte: Karteikarten, Schreibtisch für zwei Spuren, Zuordnung */
+.akte-head h3{margin:0;font-size:19px}.akte-head p{margin:2px 0 8px;color:var(--mute);font-size:14px;line-height:1.35}
+.akte-strip{display:flex;gap:6px;align-items:center;overflow-x:auto;overscroll-behavior-x:contain;padding:2px 2px 8px;scrollbar-width:thin;position:sticky;top:0;z-index:2;background:var(--wood)}
+.akte-card,.akte-cell,.akte-who,.akte-option,.akte-mode button,.akte-x{font:inherit;color:var(--ink);background:var(--wood-2);border:1px solid var(--edge);border-radius:var(--r);min-height:44px;cursor:pointer;touch-action:manipulation}
+.akte-card{flex:0 0 auto;max-width:150px;padding:5px 10px;font-size:13.5px;line-height:1.2;text-align:left;border-top:4px solid var(--brass)}
+.akte-card.on{background:#e6d5ac;color:#2a1b10;border-color:var(--gold)}.akte-card.dim{opacity:.5}
+.akte-left{flex:0 0 auto;padding:0 8px;color:var(--mute);font-size:13px;white-space:nowrap}
+.akte-desk{display:grid;gap:7px;margin:0 0 9px}
+.akte-note{position:relative;margin:0;padding:8px 11px;background:#e6d5ac;color:#2a1b10;border-radius:2px;box-shadow:0 2px 0 #0006}
+.akte-note strong{display:block;padding-right:38px;font-size:15px;color:#2a1b10}.akte-note small{display:block;color:#6b5332;font-size:12px}
+.akte-note p{margin:4px 0 0;font-size:14.5px;line-height:1.38;color:#2a1b10}.akte-note p b{color:#7a2d17;font-weight:700}
+.akte-x{position:absolute;right:0;top:0;width:44px;height:44px;background:none;border:0;color:#6b5332;font-size:22px}
+.akte-empty{margin:0;padding:14px;border:1px dashed var(--edge);color:var(--mute);font-size:14px}
+.akte-board{display:grid;gap:4px}
+.akte-row{display:grid;grid-template-columns:78px repeat(var(--cols),minmax(0,1fr));gap:4px;align-items:stretch}
+.akte-labels{color:var(--gold);font-size:12.5px;font-weight:700}.akte-labels span{padding:0 4px}
+.akte-who{font-weight:700;text-align:left;padding:4px 7px;color:var(--gold);font-size:14.5px}
+.akte-cell{padding:4px 7px;font-size:14px;line-height:1.15;text-align:left;color:var(--mute)}.akte-cell.set{color:var(--bright);background:var(--wood-3)}
+.akte-cell.on,.akte-who.on{border-color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold)}
+.akte-row.locked .akte-cell,.akte-row.locked .akte-who{display:flex;align-items:center;background:#24301c;color:#b9e0a5;border:1px solid #3d5230;border-radius:var(--r);min-height:38px;cursor:default}
+.akte-row.locked .akte-who{cursor:pointer;min-height:44px}
+.akte-pick{padding:7px;border:1px solid var(--gold);border-radius:var(--r);background:var(--night)}
+.akte-mode{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-bottom:6px}.akte-mode button{font-size:13px;color:var(--mute)}.akte-mode button[aria-pressed=true]{color:var(--bright);border-color:var(--gold)}
+.akte-options{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:5px}
+.akte-option{padding:4px 8px;font-size:14px;line-height:1.15;text-align:left}.akte-option small{display:block;font-size:11.5px;color:var(--mute)}
+.akte-option.on{background:#a8874a;color:#1b120a;font-weight:700}.akte-option.on small{color:#1b120a}.akte-option.gone{text-decoration:line-through;opacity:.5}
+.akte :is(button):focus-visible{outline:2px solid var(--bright);outline-offset:1px}
+.akte-old{margin:0 0 9px;border:1px solid var(--edge);border-radius:var(--r);padding:0 10px}.akte-old summary{min-height:44px;display:flex;align-items:center;font-weight:700;color:var(--gold);cursor:pointer}.akte-old ul{margin:0 0 9px;padding-left:18px;font-size:14px}.akte-old .akte-note{margin-bottom:7px}
+.akte .case-hint{margin:6px 0;min-height:0}
+/* Platz nebeneinander, sobald das Fenster breit genug ist; am PC wird die Akte breiter. */
+.akte{container-type:inline-size}
+@container (min-width:430px){.akte-desk{grid-template-columns:1fr 1fr;align-items:start}}
+body:not(.mobile-ui) #drawer:has(.akte){width:min(560px,calc(100vw - 36px))}

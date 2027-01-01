@@ -154,7 +154,7 @@
  function syncLayer(){
   const open=enabled&&(overview||places||!panel.hidden);
   const next=enabled?(places?"places":overview?"overview":!panel.hidden?currentDrawer()||"drawer":null):null;
-  if(next!==layerKey){layerKey=next;setSize(false);if(next==="overview")hud.scrollTop=0;else if(next&&typeof resetDrawerScroll==="function")resetDrawerScroll()}
+  if(next!==layerKey){layerKey=next;setSize(/^case/.test(next||""));if(next==="overview")hud.scrollTop=0;else if(next&&typeof resetDrawerScroll==="function")resetDrawerScroll()}
   dimmer.hidden=true;body.classList.toggle("mobile-layer-open",open);syncDrawerPrimary();
   if(places){setPage("places");return;}if(overview){setPage("orders");return;}
   const id=panel.hidden?null:currentDrawer();setPage(id==="bag"?"bag":id==="codex"?"codex":id==="daybook"||id==="evening"?"shop":["contracts","story","forestKeeper","forestJournal","letters","mailbox","visitor","customer","staff","greenhouse","market","villageBoard","builder","annex","reserve"].includes(id)?"orders":"shop");
