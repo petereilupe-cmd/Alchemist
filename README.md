@@ -33,13 +33,32 @@ Was in `1-vorlagen-von-claude/` liegt, ist also immer genau das, was noch fehlt.
 ## Liste
 ![Übersicht](uebersicht.png)
 
-Fünf Zeichen, die nachts im Steinkreis liegen. Im Spiel sind sie klein (etwa 60 Pixel) und liegen im Dunkeln:
-klarer Umriss, kräftiges Licht. Alle fünf sollen wie ein zusammengehöriger Satz aussehen.
+**Aus der Geschichte „Vier Gläser“ und vom Lichterabend (neu)**
 
-1. `prop-ritual-glocke.png` – kleine alte Messingglocke mit Klöppel
-2. `prop-ritual-laterne.png` – Handlaterne aus Messing, warmes Kerzenlicht hinter Glas
-3. `prop-ritual-kreide.png` – abgenutztes Stück weiße Kreide mit etwas Kreidestaub
-4. `prop-ritual-spiegel.png` – Handspiegel mit Messingrahmen, das Glas hat einen Sprung
-5. `prop-ritual-schluessel.png` – alter, schwerer Messingschlüssel
+1. `figur-ruben.png` – Ruben, sehr alter Mann, müde und freundlich. Ganze Figur, von vorn, stehend. Graublauer, oft
+   geflickter Mantel, grauer Bart, leicht gebeugt. Eine Hand ist offen, quer über die Handfläche läuft eine alte, runde
+   Brandnarbe. Proportionen wie `stilvorbilder/dorian.png`. Die Vorlage ist nur eine umgefärbte andere Figur:
+   Bitte ein **eigenes Gesicht** und eine **eigene Haltung** malen.
+2. `prop-gedenktafel-alt.png` – verwitterter Gedenkstein mit Moos am Fuß. Unleserliche eingemeißelte Zeilen, keine echten
+   Buchstaben. In der vierten Zeile ist rechts ein Name grob weggemeißelt.
+3. `prop-gedenktafel-neu.png` – **derselbe Stein**, gleiche Form und Größe. An der beschädigten Stelle und in der Zeile
+   darunter stehen frisch eingemeißelte, golden ausgelegte Zeichen. Am besten aus Bild 2 heraus ändern.
+4. `prop-vier-glaeser.png` – vier kleine, alte Gläser auf einem grauen Leinentuch. Von links: roter Satz am Boden,
+   weiße Salzkrusten, blauer Rand, randvoll mit blassgrünem Trank und einem Zettel umwickelt. Das Tuch gehört zum Motiv.
+5. `prop-viertes-glas.png` – das volle Glas allein, ohne Zettel, schwaches grünes Leuchten.
+6. `prop-lichterstand.png` – Marktbude aus dunklem Holz, von vorn. Rot-cremefarben gestreiftes Stoffdach, fünf kleine
+   bunte Laternen, auf der Theke ein paar Elixierflaschen. Keine Menschen.
+7. `prop-laternenscheibe.png` – Glasscheibe einer alten Laterne im Messingrahmen, innen schwarz vor Ruß, mit dem
+   Fingernagel hineingekratzte, unleserliche Zeilen, ein Sprung. Steckt schräg in Moos, das Moos gehört zum Motiv.
+8. `prop-kerze.png` – dicke Wachskerze auf kleinem Messingteller, brennt ruhig, Wachs läuft herunter.
+
+**Fünf Zeichen im Steinkreis** – im Spiel klein (etwa 60 Pixel) und im Dunkeln: klarer Umriss, kräftiges Licht.
+Alle fünf sollen wie ein zusammengehöriger Satz aussehen.
+
+9. `prop-ritual-glocke.png` – kleine alte Messingglocke mit Klöppel
+10. `prop-ritual-laterne.png` – Handlaterne aus Messing, warmes Kerzenlicht hinter Glas
+11. `prop-ritual-kreide.png` – abgenutztes Stück weiße Kreide mit etwas Kreidestaub
+12. `prop-ritual-spiegel.png` – Handspiegel mit Messingrahmen, das Glas hat einen Sprung
+13. `prop-ritual-schluessel.png` – alter, schwerer Messingschlüssel
 
 Die 31 Bilder der ersten Runde sind fertig und seit Version 0.39.0 im Spiel.
