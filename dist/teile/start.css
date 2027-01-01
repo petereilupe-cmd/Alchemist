@@ -1,0 +1,11 @@
+/* Die ersten Abende: Bild über dem ganzen Spiel, Text darunter. */
+#dusk{position:fixed;inset:0;z-index:1400;display:flex;flex-direction:column;background:#07090d;outline:none;animation:dusk-in .9s ease-out}
+#dusk[hidden]{display:none}
+#dusk canvas{display:block;flex:1 1 auto;width:100%;min-height:0;image-rendering:pixelated}
+.dusk-box{flex:none;box-sizing:border-box;width:100%;min-height:190px;padding:18px max(20px,calc(50vw - 340px)) calc(20px + env(safe-area-inset-bottom));background:var(--wood,#1b120b);border-top:2px solid var(--brass,#8a6a35);color:var(--bright,#f3e6c8);display:flex;flex-direction:column;gap:10px}
+.dusk-box p{margin:0;font-size:20px;line-height:1.5;font-family:var(--font-head,serif);flex:1}
+.dusk-actions{display:flex;flex-wrap:wrap;gap:10px}
+.dusk-actions .btn{min-height:48px;flex:1 1 220px}
+@keyframes dusk-in{from{opacity:0}to{opacity:1}}
+@media(max-height:480px){.dusk-box{min-height:0;padding-top:10px;padding-bottom:calc(10px + env(safe-area-inset-bottom));gap:8px}.dusk-box p{font-size:17px;line-height:1.35}.dusk-actions .btn{min-height:44px}.dusk-box .eyebrow{display:none}}
+@media(prefers-reduced-motion:reduce){#dusk{animation:none}}

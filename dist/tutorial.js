@@ -18,9 +18,9 @@ const NEW_TRAFFIC=!TEST_MODE&&!PRACTICE_MODE&&["quiet","normal","busy"].includes
 const LEGACY_KEY="alchemist-matter-v1";
 const LESSONS=[
  {title:"Rohstoffe sammeln",station:"herbs",action:"Zum Rohstofflager",intro:"Tippe auf die markierte Station. Dein Alchemist läuft automatisch dorthin. Sammle dort wildes Mondmoos. Mineralien erhältst du am Dorfmarkt."},
- {title:"Dein erstes Elixier brauen",station:"brew",action:"Zum Kessel",intro:"Fluss am Kessel: Mondmoos + Sternensalz."},
+ {title:"Dein erstes Elixier brauen",station:"brew",action:"Zum Kessel",intro:"Mondmoos und Sternensalz ergeben zusammen Lebenslicht. Das ist es, was Lina sucht."},
  {title:"Das Elixier abholen",station:"brew",action:"Zum Kessel",intro:"Der Kessel arbeitet eigenständig. Warte, bis er fertig ist, und hole anschließend das Ergebnis ab."},
- {title:"Mit der Ware zur Theke",station:"counter",action:"Zur Theke",intro:"Du verkaufst direkt aus dem Rucksack. Geh zur Theke. Die Auslage schafft später Platz, und deine Helfer verkaufen daraus."},
+ {title:"Mit der Ware zur Theke",station:"counter",action:"Zur Theke",intro:"Zwei Lebenslichter, noch warm. Bring sie Lina an die Theke. Verkauft wird direkt aus dem Rucksack."},
  {title:"Den ersten Kunden bedienen",station:"counter",action:"Zur Theke",intro:"Lina wartet vor der Theke auf ihr Lebenslicht. Geh zur Verkaufstheke und bediene sie von der Arbeitsseite. Alternativ kannst du Lina direkt anklicken."},
  {title:"Der Skilltree",station:"research",action:"Zum Skilltree",intro:"Benutze dein Gold für bessere Ausrüstung. Kaufe den Sammelkorb im Skilltree."}
 ];
@@ -129,30 +129,30 @@ function advanceIntro(){
 function normalGuideDetail(){
  const stage=s.onboarding.step;
  let g=guideDetail(stage);
- if(stage===0){g.text=drawer==="herbs"?"Sammle wildes Mondmoos am Rohstofflager. Mineralien sind im Startvorrat; später kaufst du sie am Dorfmarkt.":"Willkommen! Tippe auf die goldene Station. Dein Alchemist läuft dorthin. Sammle zuerst Rohstoffe."}
+ if(stage===0){g.text=drawer==="herbs"?"Hier wächst Mondmoos nach, jeden Tag neu. Sammle es ein. Sternensalz hast du schon.":"Lina braucht Licht für zu Hause. Dafür brauchst du Mondmoos. Tippe auf die goldene Station, du läufst von selbst hin."}
  if(stage===1&&drawer==="brew"&&!shop.devices.brew){
   if(g.focus==="start")g.text="„Fluss“ ist gewählt. Tippe auf „Kessel bedienen“.";
  }
- if(stage===2)g.text=shop.devices.brew&&Date.now()>=shop.devices.brew.end?"Fertig! Hole das Lebenslicht am Kessel ab.":"Der Kessel braut jetzt. Sobald „Fertig!“ erscheint, hole das Elixier ab.";
+ if(stage===2)g.text=shop.devices.brew&&Date.now()>=shop.devices.brew.end?"Fertig! Hole das Lebenslicht am Kessel ab.":"Der Kessel braut. Nur ein paar Sekunden, dann steht „Fertig!“ über ihm.";
  if(stage===3)g.text=drawer==="shelf"?"Hier kannst du Ware ausstellen. Das schafft Platz im Rucksack, und später verkaufen deine Helfer daraus. Für deinen ersten Verkauf reicht der Rucksack.":g.text;
  if(stage===4){
   const q=shop.queue.find(x=>x.item===1)||shop.queue[0];
-  g.text=drawer==="counter"||drawer==="customer"?(q?"Sobald "+q.name+" angekommen ist, tippe auf „Bedienen“. Du erhältst Gold, Forschung und Ladenruf.":"Warte kurz, bis ein neuer Kunde hereinkommt."):"Geh mit deinem Lebenslicht zur Theke. Du verkaufst direkt aus dem Rucksack. Die Schilder zeigen, was jeder möchte.";
+  g.text=drawer==="counter"||drawer==="customer"?(q?"Sobald "+q.name+" angekommen ist, tippe auf „Bedienen“. Das bringt Gold. Und Ruf: Je höher er ist, desto mehr Leute finden zu dir.":"Warte kurz, bis ein neuer Kunde hereinkommt."):"Lina wartet an der Theke. Das Schild über ihr zeigt, was sie möchte. Du hast es im Rucksack.";
   g.focus=q&&["counter","customer"].includes(drawer)?"serve:"+q.uid:null;
  }
- if(stage===5)g.text=drawer==="research"?"Kaufe den verstärkten Sammelkorb. Er kostet "+cost(upgrades.find(u=>u.id==="satchel")).gold+" Gold und verbessert deine Ernte dauerhaft.":"Investiere in den Sammelkorb. Im Skilltree findest du weitere Upgrades, die durch Ruf und Forschung verfügbar werden.";
+ if(stage===5)g.text=drawer==="research"?"Kaufe den verstärkten Sammelkorb für "+cost(upgrades.find(u=>u.id==="satchel")).gold+" Gold. Damit bringst du jeden Tag mehr Mondmoos mit.":"Dein erstes Gold! Steck es in den Laden: Ein größerer Korb bringt jeden Tag mehr Mondmoos.";
  if(!TRAINING_MODE&&stage===5&&!shop.reserveDone){
   if(avail(1)>=3)shop.reserveDone=true;
   else{const low=[0,1].filter(i=>(s.materials[i]||0)<2);
-   if(low.length&&!shop.devices.brew)return {...g,text:"Kaufe am Dorfmarkt: "+low.map(i=>M[i].name).join(" und ")+" (mindestens je 2). Daraus braust du deinen Vorrat.",target:"market",action:"Zum Markt",showGo:drawer!=="market",focus:drawer==="market"?"marketbuy:"+low[0]+":5":null};
-   return {...g,text:"Braue Vorrat, bis du 3 Lebenslicht hast: Mondmoos + Sternensalz, „Fluss“. Ein Sud gibt 2 Stück, danach abholen.",target:"brew",action:"Zum Kessel",showGo:drawer!=="brew",focus:null};}
+   if(low.length&&!shop.devices.brew)return {...g,title:"Vorrat anlegen",text:"Kaufe am Dorfmarkt: "+low.map(i=>M[i].name).join(" und ")+" (mindestens je 2). Daraus braust du deinen Vorrat.",target:"market",action:"Zum Markt",showGo:drawer!=="market",focus:drawer==="market"?"marketbuy:"+low[0]+":5":null};
+   return {...g,title:"Vorrat anlegen",text:shop.devices.brew?(Date.now()>=shop.devices.brew.end?"Fertig! Hole die Elixiere am Kessel ab.":"Der Kessel braut. Gleich ist dein Vorrat fertig."):"Lina erzählt es weiter. Braue vor, damit der Nächste nicht warten muss: noch einmal Lebenslicht. Du hast "+avail(1)+" von 3.",target:"brew",action:"Zum Kessel",showGo:drawer!=="brew",focus:null};}
  }
  return g;
 }
 function tipCatalog(){
  const tip=(id,ready,title,text,action,label,panels,station=null,focus=null)=>({id,ready,title,text,action,label,panels,station,focus});
  const tips=[
-  tip("intro-done",s.onboarding.step===INTRO_COUNT,"Einführung abgeschlossen","Ein Ladentag dauert vier Minuten. "+timeRules()+" Kaufe Mineralien am Dorfmarkt. Ab 1 Ruf kannst du im Hof für 150 Gold ein Gewächshaus bauen. Jetzt können zwei Kunden gleichzeitig kommen.","go:market","Zum Markt",["market","daybook","greenhouse"],"market"),
+  tip("intro-done",s.onboarding.step===INTRO_COUNT&&shop.day===1&&!shop.evening,"Jetzt ist es dein Laden","Ein Ladentag dauert vier Minuten, und „Pause“ hält ihn an. Bediene, wer kommt, und braue zwischendurch vor. Oben links steht immer, was sich als Nächstes lohnt. Geht dir das Sternensalz aus, bekommst du neues am Dorfmarkt.","go:market","Zum Markt",["market","daybook","greenhouse"],"market"),
   tip("evening",shop.evening,"Feierabend & Tagesplanung","Der Laden schließt nach vier Minuten oder auf deinen Wunsch. Abends kannst du weiter produzieren, bei erfüllten Voraussetzungen Umbauten kaufen und im Tagesbuch einen Bonus für morgen wählen.","daybook","Tagesbuch",["daybook"]),
   tip("busy-traffic",shop.day>=3,"Mehr Kunden empfangen","Wenn du mehr Bestellungen möchtest, kannst du unter Personal „Geschäftig“ wählen. Bis zu drei Kunden kommen gleichzeitig.","staff","Personal ansehen",["staff"]),
   tip("visitor",!!currentVisitor(),"Ein Reisender im Hof","Reisende bringen Rezeptrollen, Saatgut, seltene Mineralien und Aufträge. Geh durch die Tür zum Hof und sprich mit der Person. Die Chronik zeigt dir, wann weitere Besucher kommen.","go:visitor","Zum Besucher",["visitor","letters"],"visitor"),
@@ -218,7 +218,7 @@ function activeTip(){
  g.tipSection={key,id:next.id};save();return next
 }
 const tipShort={
- "intro-done":"Tagesuhr: 4 Minuten, Pause hält sie an. Mineralien am Markt; Gewächshaus im Hof ab 1 Ruf.",
+ "intro-done":"Bediene, wer kommt, und braue vor. Oben links steht, was sich als Nächstes lohnt. Am Abend ist Ruhe.",
  "busy-traffic":"Unter Personal kannst du ab jetzt „Geschäftig“ für bis zu drei Kunden wählen.",
  "evening":"Plane im Tagesbuch den morgigen Bonus. Große Umbauten sind nur abends möglich.",
  "visitor":"Im Hof wartet ein Reisender mit Geschenken und neuen Rezepten.",
@@ -262,7 +262,7 @@ function renderIntegratedTutorial(){
  if(key!==lastIntegrated||!banner.hidden&&$("coachTitle").textContent===""){
   if(g){
    $("coachProgress").textContent=intro?"ERSTE SCHRITTE · "+(step+1)+"/"+INTRO_COUNT:"NEU IM LADEN";
-   $("coachTitle").textContent=intro?LESSONS[step].title:t.title;
+   $("coachTitle").textContent=intro?g.title||LESSONS[step].title:t.title;
    $("coachText").textContent=g.text;
    $("coachAction").textContent=g.action;$("coachAction").hidden=!g.showGo;
    dismiss.textContent=intro?"Tutorial pausieren":"Verstanden";dismiss.hidden=t?.id==="supply-shortage";
@@ -274,7 +274,7 @@ function renderIntegratedTutorial(){
  let inPanel=!!g&&!!drawer&&(intro||t.panels.includes(drawer));
  guide.hidden=!inPanel;banner.hidden=!g||inPanel;
  if(inPanel){
-  let html='<div class="guide-copy"><strong>✦ '+(intro?"Schritt "+(step+1)+": "+LESSONS[step].title:t.title)+'</strong><p>'+(intro?g.text:t.text)+'</p></div><button class="mobile-only icon-button guide-info" data-ui="guideinfo" aria-label="Vollständigen Tutorialhinweis lesen">i</button><div class="guide-actions">'+(g.showGo?'<button class="btn small" data-ui="coachgo">'+g.action+'</button>':'')+(intro?'<button class="btn small secondary" data-ui="coachdismiss">Tutorial pausieren</button>':t.id!=="supply-shortage"?'<button class="btn small secondary" data-ui="coachdismiss">Verstanden</button>':'')+'</div>';
+  let html='<div class="guide-copy"><strong>✦ '+(intro?"Schritt "+(step+1)+": "+(g.title||LESSONS[step].title):t.title)+'</strong><p>'+(intro?g.text:t.text)+'</p></div><button class="mobile-only icon-button guide-info" data-ui="guideinfo" aria-label="Vollständigen Tutorialhinweis lesen">i</button><div class="guide-actions">'+(g.showGo?'<button class="btn small" data-ui="coachgo">'+g.action+'</button>':'')+(intro?'<button class="btn small secondary" data-ui="coachdismiss">Tutorial pausieren</button>':t.id!=="supply-shortage"?'<button class="btn small secondary" data-ui="coachdismiss">Verstanden</button>':'')+'</div>';
   if(lastDrawerGuide!==html){guide.innerHTML=html;lastDrawerGuide=html}
  }
  document.querySelectorAll(".station.tutorial-target,.quick.tutorial-target,.guide-focus").forEach(el=>el.classList.remove("tutorial-target","guide-focus"));
