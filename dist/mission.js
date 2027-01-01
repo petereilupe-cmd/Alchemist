@@ -23,12 +23,14 @@ const Mission=(()=>{
  const MIX={moss:{name:"Mondmoos",icon:"🌿",info:"beruhigt"},salt:{name:"Sternensalz",icon:"❇",info:"klärt"},ember:{name:"Glutstein",icon:"◆",info:"wärmt"}};
  const state=shop=>shop.mission||(shop.mission=fresh());
  const stage=shop=>shop.mission?.stage||"";
- const active=shop=>!["","done"].includes(stage(shop));
+ const own=shop=>!["","done"].includes(stage(shop));
+ // Läuft irgendein Missionstag? Daran hängen Zeit, Tagesende und alle anderen Geschichten.
+ const active=shop=>own(shop)||Faehre.active(shop);
  const searching=shop=>stage(shop)==="forest";
  const done=shop=>stage(shop)==="done";
  function start(shop,choice){if(stage(shop))return false;shop.mission=Object.assign(fresh(),{stage:"forest",day:shop.day,choice:choice===0||choice===1?choice:null,silent:(shop.day*5+3)%BELLS.length});return true}
  // Während der Suche ist nur der Weg offen, den Ilvi gegangen ist.
- const allowed=(shop,area)=>area==="clearing"||area==="mist"||area==="frost"&&state(shop).open;
+ const allowed=(shop,area)=>Faehre.active(shop)?Faehre.allowed(shop,area):area==="clearing"||area==="mist"||area==="frost"&&state(shop).open;
  function read(shop){const m=state(shop);if(!searching(shop)||m.note)return false;m.note=true;m.help=0;return true}
  function ring(shop,id){
   const m=state(shop);if(!searching(shop)||m.open||!STALKS.some(s=>s.id===id))return null;
@@ -53,8 +55,8 @@ const Mission=(()=>{
  function repair(shop){const d=shop.devices?.brew,mine=d?.kind==="quest"&&d.questId==="ilvi";if(mine&&stage(shop)!=="brewing")shop.devices.brew=null;if(!mine&&stage(shop)==="brewing")state(shop).stage="home"}
  // Wohin die Leuchtkäfer zeigen: nur zum Fäustling und zu den Wegen, nie zur Lösung.
  function trace(shop,area){
-  const m=state(shop),at=id=>FOREST_AREAS[area]?.find(s=>s.id===id)||null;
-  if(!searching(shop)){if(!active(shop))return null;return at({clearing:"forestExit",mist:"forestMistBack",frost:"forestFrostBack"}[area])}
+  if(Faehre.active(shop))return Faehre.trace(shop,area);const m=state(shop),at=id=>FOREST_AREAS[area]?.find(s=>s.id===id)||null;
+  if(!searching(shop)){if(!own(shop))return null;return at({clearing:"forestExit",mist:"forestMistBack",frost:"forestFrostBack"}[area])}
   if(area==="clearing")return m.note?at("forestToMist"):{x:MITTEN[0],y:MITTEN[1]};
   if(area==="mist")return m.open?at("forestMistToFrost"):null;return null;
  }
@@ -104,5 +106,5 @@ const Mission=(()=>{
  }
  // Im Laden: Ilvi liegt unter Dorians Decke, bis sie aufwacht.
  function bed(c,t){const [x,y]=BED,b=Math.sin(t/1300)*.8;shadow(c,x,y-4,86);art(c,"bett",x,y,80+b);if((t%4200)<1500){const f=(t%4200)/1500;c.save();c.globalAlpha=Math.sin(f*Math.PI)*.8;c.fillStyle="#cfeaf8";c.font="bold 24px AlchText,sans-serif";c.textAlign="center";c.fillText("♪",x-58+Math.sin(f*4)*8,y-80-f*40);c.restore()}}
- return {STAGES,MELODY,REWARD,BELLS,STALKS,MITTEN,BED,DOORSTEP,WATCH,MIX,DURATION,VISIT_EVERY,fresh,normalize,state,stage,active,searching,done,start,allowed,read,ring,bells,touch,take,rightMode,pick,tone,brew,stir,spoon,TARGET,finish,heal,visiting,visited,repair,trace,actors,ground,draw,bed,strike};
+ return {STAGES,MELODY,REWARD,BELLS,STALKS,MITTEN,BED,DOORSTEP,WATCH,MIX,DURATION,VISIT_EVERY,fresh,normalize,state,stage,own,active,searching,done,start,allowed,read,ring,bells,touch,take,rightMode,pick,tone,brew,stir,spoon,TARGET,finish,heal,visiting,visited,repair,trace,actors,ground,draw,bed,strike};
 })();

@@ -4,8 +4,8 @@
 // Extend.drawer("id","Titel",()=>html)     -> openDrawer("id")
 // Extend.action("typ",(id,ganz)=>…)        -> Klick auf data-ui="typ:id"
 // Extend.talk("vorsilbe-",rest=>…)         -> Klick auf data-talk="vorsilbe-rest"
-// Extend.draw("shopFloor|yard|village|forest",(c,t,bereich)=>…) -> Zeichnen auf der Karte
-// Extend.people("shop|village",dt=>[…])    -> Figuren {name,x,y,dir,moving}
+// Extend.draw("shopFloor|yard|village|forest|forestGround",(c,t,bereich)=>…) -> Zeichnen auf der Karte
+// Extend.people("shop|village|forest",dt=>[…])    -> Figuren {name,x,y,dir,moving}
 // Extend.spots(()=>[{id,x,y,w,h,label,run}]) -> Antippbares in der Welt (wie MissionUI.spots)
 // Extend.goal(()=>null|{icon,title,detail,action,button,first}) -> Ziel im Wegweiser
 // Extend.card(()=>html)                    -> Karte im Fenster „Aufträge“

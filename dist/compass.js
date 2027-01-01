@@ -23,7 +23,7 @@ const Compass=(()=>{
   if(id==="forest"||childForStation(id)===CHILD_MAPS.forest){
    if(!storyEnabled())return "Der Wald öffnet sich später: "+short(needs("forest"))+".";
    const a=FOREST_PORTALS[id]?.to||forestAreaOf(id);if(a&&!Expedition.allowed(shop,a)){
-    if(Mission.active(shop))return "Jetzt nicht. Ilvi schläft noch.";const q=Story.byId(Expedition.areas[a].chapter);
+    if(Mission.active(shop))return Faehre.active(shop)?"Jetzt nicht. Sven wartet am Stillen See.":"Jetzt nicht. Ilvi schläft noch.";const q=Story.byId(Expedition.areas[a].chapter);
     return q?Expedition.areas[a].name+": Der Weg öffnet sich mit der Geschichte „"+q.title+"“.":Expedition.areas[a].name+": Dieser Weg ist noch nicht zu sehen."}
    if(Night.stations[id]&&!Night.visible(shop,id))return "Dort ist gerade nichts zu finden."}
   if(id==="visitor"&&!world.visitorAvailable)return "Im Hof wartet gerade niemand.";
@@ -33,6 +33,7 @@ const Compass=(()=>{
  // Alle offenen Fäden, das Dringendste zuerst.
  function steps(){
   if(TRAINING_MODE||introActive()||!world)return [];const out=[],add=(...a)=>out.push(step(...a));
+  if(Faehre.active(shop))return [FaehreUI.goal()];
   if(Mission.active(shop)){add("♢",Mission.searching(shop)?MissionUI.goal():{home:"Braue „Heimweg“ für Ilvi",brewing:"„Heimweg“ zieht im Kessel",ready:"Bring Ilvi das Elixier"}[Mission.stage(shop)]||"Hilf Ilvi","Der Laden wartet, bis sie aufwacht.",Mission.searching(shop)?"go:forest":Mission.stage(shop)==="ready"?"go:counter":"go:brew","Hingehen");return out}
   const night=Night.active(shop);
   if(night){const a=Night.state(shop).active,all=Object.keys(night.evidence).length,ready=Night.ready(shop);add("☾",night.title,ready?"Alles gefunden. Jetzt braucht es eine Entscheidung.":Night.allFound(shop)?"Alle Funde sind beisammen. Bringt sie in Ordnung.":a.found.length+"/"+all+" Funde. Folge den Leuchtkäfern.","forestJournal","Fundjournal")}

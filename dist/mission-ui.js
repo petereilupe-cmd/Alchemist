@@ -60,9 +60,9 @@ const MissionUI=(()=>{
  // ---------- Welt ----------
  // Dorian und Ilvi gehen wirklich durch den Laden.
  function actors(w,dt){
-  const out=[],bedOn=arrivedOnce||Mission.active(shop);
-  if(waiting()||Mission.active(shop)){
-   if(!father){father=Mission.active(shop)?{...Mission.WATCH}:{...Mission.DOORSTEP};Object.assign(father,{dir:"north",moving:false,color:"#6d5a3a",name:"Dorian",guest:true,path:[]})}
+  const out=[],bedOn=arrivedOnce||Mission.own(shop);
+  if(waiting()||Mission.own(shop)){
+   if(!father){father=Mission.own(shop)?{...Mission.WATCH}:{...Mission.DOORSTEP};Object.assign(father,{dir:"north",moving:false,color:"#6d5a3a",name:"Dorian",guest:true,path:[]})}
    w.walkNpc(father,Mission.WATCH,dt);if(dist(father,Mission.WATCH)<9){arrivedOnce=true;father.dir="east"}out.push(father);
    if(bedOn)out.push({y:Mission.BED[1]-20,x:Mission.BED[0],prop:(c,t)=>Mission.bed(c,t)});
   }else{
@@ -81,7 +81,7 @@ const MissionUI=(()=>{
   const a=area(),out=[],m=shop.mission;
   if(inShop()){
    if(waiting()&&father&&arrivedOnce)out.push({id:"meet",x:father.x,y:father.y,w:90,h:124,label:"Dorian ansprechen",run:meet},{id:"bed",x:Mission.BED[0],y:Mission.BED[1],w:170,h:92,label:"Nach Ilvi sehen",run:meet});
-   if(Mission.active(shop))out.push({id:"bed",x:Mission.BED[0],y:Mission.BED[1],w:170,h:92,label:"Nach Ilvi sehen",run:look},{id:"meet",x:father?.x??Mission.WATCH.x,y:father?.y??Mission.WATCH.y,w:90,h:124,label:"Dorian ansprechen",run:look});
+   if(Mission.own(shop))out.push({id:"bed",x:Mission.BED[0],y:Mission.BED[1],w:170,h:92,label:"Nach Ilvi sehen",run:look},{id:"meet",x:father?.x??Mission.WATCH.x,y:father?.y??Mission.WATCH.y,w:90,h:124,label:"Dorian ansprechen",run:look});
    if(Mission.visiting(shop)&&child&&!ghostChild&&!father)out.push({id:"visit",x:child.x,y:child.y,w:90,h:110,label:"Ilvi ansprechen",run:visit});
   }else if(a&&Mission.searching(shop)){
    if(a==="clearing"&&!m.note)out.push({id:"note",x:Mission.MITTEN[0],y:Mission.MITTEN[1]+12,w:90,h:80,label:"Roten Fäustling aufheben",run:mitten});
@@ -164,11 +164,12 @@ const MissionUI=(()=>{
 
  // ---------- Übersicht ----------
  function card(){
-  const k=Mission.stage(shop);if(!Mission.active(shop))return waiting()?'<article class="story-card"><span class="eyebrow">JEMAND BRAUCHT DICH</span><h3>Dorian und Ilvi</h3><p>Dorian wartet im Laden. Es ist etwas mit seiner Tochter.</p></article>':"";
+  if(FaehreUI.speaks())return FaehreUI.card();
+  const k=Mission.stage(shop);if(!Mission.own(shop))return waiting()?'<article class="story-card"><span class="eyebrow">JEMAND BRAUCHT DICH</span><h3>Dorian und Ilvi</h3><p>Dorian wartet im Laden. Es ist etwas mit seiner Tochter.</p></article>':"";
   const m=st(),text={forest:goal()+".",home:"Du hast "+(m.flower==="whole"?"die ganze Frostglocke":"eine Frostblüte")+". Braue daraus am Kessel etwas, das Ilvi wärmt.",brewing:"„Heimweg“ ist im Kessel.",ready:"„Heimweg“ ist fertig. Bring es zu Ilvi."}[k];
   return '<article class="story-card"><span class="eyebrow">ILVI SCHLÄFT</span><h3>Die Frostglocke</h3><p>'+text+'</p>'+(m.note?'<p class="story-clue">Ilvis Zettel: Sieben klingeln. Eine hört zu.</p>':"")+(k==="forest"?'<p class="story-clue">Ilvi summt: erst hoch, dann tief, dann in der Mitte.</p>'+(world?.inForest?'<button type="button" class="btn block secondary" data-talk="mission-help">'+["Ich brauche eine Andeutung","Etwas genauer","Zeig es mir","Noch einmal"][m.help]+'</button>':uiButton("go:forest","Zum Wald",false,"block")):k==="ready"?'<button type="button" class="btn block" data-talk="mission-chip">Zu Ilvi</button>':uiButton("go:brew","Zum Kessel",false,"block"))+'<p class="caption">Keine Frist. Die Zeit im Laden steht still.</p></article>';
  }
- const history=()=>{const m=shop.mission;if(!Mission.done(shop))return "";return '<h3>Missionstage</h3>'+row("♢","Ilvi und die Frostglocke","Tag "+m.doneDay+" · "+(m.flower==="whole"?"Du hast die ganze Blume ausgegraben. Der Wald ist dort still geworden.":"Du hast eine Blüte genommen. Die Blume läutet weiter."))};
+ const history=()=>{const m=shop.mission;if(!Mission.done(shop))return "";return '<h3>Missionstage</h3>'+FaehreUI.history()+row("♢","Ilvi und die Frostglocke","Tag "+m.doneDay+" · "+(m.flower==="whole"?"Du hast die ganze Blume ausgegraben. Der Wald ist dort still geworden.":"Du hast eine Blüte genommen. Die Blume läutet weiter."))};
  // Testmodus: Voraussetzungen herstellen und Dorian hereinschicken.
  function test(){if(!TEST_MODE)return false;s.onboarding.step=INTRO_COUNT;const w=Folk.person("dorian");w.step=6;w.next=0;w.choice??=0;if(!shop.story.done.includes("lantern"))shop.story.done.push("lantern");shop.story.active=null;shop.night.active=null;if(shop.devices.brew?.kind==="quest")shop.devices.brew=null;if(!s.campaign.seeds.includes(2))s.campaign.seeds.push(2);shop.day=Math.max(12,shop.day);shop.evening=false;shop.mission=Mission.fresh();father=child=null;arrivedOnce=entered=ghostChild=false;closeDrawer();if(world.childScene()||world.inCourtyard)world.goto("return");updateHUD();save();return true}
  return {waiting,meet,actors,spots,touch,use,watch,act,brewHTML,collect,card,history,test,visit,hand,goal,helpText,get father(){return father},get child(){return child}};

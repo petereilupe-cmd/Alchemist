@@ -53,7 +53,7 @@ class WorldCore{
   requestAnimationFrame(()=>{if(this.sceneRevision===revision)this.camera()});
  }
  childScene(){return this.inGarden?"garden":this.inVillage?"village":this.inAnnex?"annex":this.inForest?"forest":null}
- exteriorClamp(p){return (this.inGarden?gardenPoint:this.inVillage?villagePoint:this.inAnnex?annexPoint:this.inForest?(this.forestArea==="frost"?frostPoint:forestPoint):exteriorPoint)(p)}
+ exteriorClamp(p){return (this.inGarden?gardenPoint:this.inVillage?villagePoint:this.inAnnex?annexPoint:this.inForest?(this.forestArea==="frost"?frostPoint:this.forestArea==="lake"?Faehre.point:forestPoint):exteriorPoint)(p)}
  currentStations(){if(this.inForest)return FOREST_AREAS[this.forestArea||"clearing"].filter(st=>(!Mission.active(this.getShop())||!!FOREST_PORTALS[st.id]||st.id==="forestExit")&&(!FOREST_PORTALS[st.id]||Expedition.allowed(this.getShop(),FOREST_PORTALS[st.id].to))&&(!Night.stations[st.id]||Night.visible(this.getShop(),st.id))&&(!Night.dark(this.getShop())||!!Night.stations[st.id]||!!FOREST_PORTALS[st.id]||st.id==="forestExit"||!Night.active(this.getShop())&&!!Story.active(this.getShop())));const child=CHILD_MAPS[this.childScene()];return child?(TRAINING_MODE&&this.inVillage?child.stations.filter(st=>["market","villageExit"].includes(st.id)):child.stations):this.inCourtyard?COURTYARD_STATIONS.filter(s=>(s.id!=="visitor"||this.visitorAvailable)&&(s.id!=="forest"||(!TRAINING_MODE&&storyEnabled()))&&(!TRAINING_MODE||!["greenhouse","annex","forest"].includes(s.id))):STATIONS}
  renderStations(){
   const visible=this.currentStations();this.validLabels.clear();document.body.classList.toggle("in-shop-scene",!this.inCourtyard);

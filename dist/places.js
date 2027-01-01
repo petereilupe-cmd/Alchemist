@@ -91,7 +91,7 @@ FOREST_PORTALS.forestMistToFrost={to:"frost",spawn:[768,850]};FOREST_PORTALS.for
 FOREST_AREAS.mist.push(forestStation("forestMistToFrost","Glockenhain","❄",320,640,255,600,"Wo der Nebel aufgegangen ist"));
 FOREST_AREAS.frost=[forestStation("forestFrostBack","Zum Nebelpfad","↟",768,900,768,955,"Zurück durch den Nebel")];
 const forestAreaOf=id=>Object.keys(FOREST_AREAS).find(area=>FOREST_AREAS[area].some(st=>st.id===id));
-function forestRoutePortal(from,to){if(from==="frost"&&to!=="frost")return "forestFrostBack";if(to==="frost"&&from!=="frost")return from==="mist"?"forestMistToFrost":forestRoutePortal(from,"mist");const order=Object.keys(FOREST_AREAS),i=order.indexOf(from),j=order.indexOf(to);return i===j?null:i<j?["forestToMist","forestMistToRuins","forestRuinsToGrotto","forestGrottoToMirror"][i]:[null,"forestMistBack","forestRuinsBack","forestGrottoBack","forestMirrorBack"][i]}
+function forestRoutePortal(from,to){if(from===to)return null;if(from==="lake")return "forestLakeBack";if(to==="lake")return from==="clearing"?"forestToLake":forestRoutePortal(from,"clearing");if(from==="frost"&&to!=="frost")return "forestFrostBack";if(to==="frost"&&from!=="frost")return from==="mist"?"forestMistToFrost":forestRoutePortal(from,"mist");const order=Object.keys(FOREST_AREAS),i=order.indexOf(from),j=order.indexOf(to);return i===j?null:i<j?["forestToMist","forestMistToRuins","forestRuinsToGrotto","forestGrottoToMirror"][i]:[null,"forestMistBack","forestRuinsBack","forestGrottoBack","forestMirrorBack"][i]}
 const FOREST_HOST_HOME={x:918,y:560},FOREST_HOST_ENTRANCE={x:1210,y:630};
 const frostPoint=p=>({x:clamp(p.x,300,1240),y:clamp(p.y,455,920)}); // nicht auf den zugefrorenen Teich
 const forestPoint=p=>({x:clamp(p.x,270,1240),y:clamp(p.y,320,920)});

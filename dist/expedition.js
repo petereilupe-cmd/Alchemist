@@ -42,7 +42,7 @@ const Expedition=(()=>{
  const status=shop=>shop.story?.active?.expedition;
  const active=shop=>chapters[shop.story?.active?.id];
  const required=shop=>!!(active(shop)&&shop.story.active.stage==="gather"&&status(shop)&&!status(shop).solved);
- const allowed=(shop,area)=>Mission.active(shop)?Mission.allowed(shop,area):area==="frost"?Mission.done(shop):area==="mirror"?!!shop.night?.door:!!areas[area]&&(!areas[area].chapter||shop.story?.done?.includes(areas[area].chapter)||shop.story?.active?.id===areas[area].chapter||!!(shop.night?.active||shop.night?.done?.length));
+ const allowed=(shop,area)=>Mission.active(shop)?Mission.allowed(shop,area):area==="frost"?Mission.done(shop):area==="lake"?Faehre.done(shop):area==="mirror"?!!shop.night?.door:!!areas[area]&&(!areas[area].chapter||shop.story?.done?.includes(areas[area].chapter)||shop.story?.active?.id===areas[area].chapter||!!(shop.night?.active||shop.night?.done?.length));
  function visit(shop,area){if(!allowed(shop,area))return false;let x=Story.state(shop);x.visited??=["clearing"];if(!x.visited.includes(area))x.visited.push(area);return true}
  const at=(shop,id)=>required(shop)&&(nodes[id]||consoles[id])?.chapter===shop.story.active.id;
  function record(shop,id){const x=status(shop);if(!at(shop,id)||!nodes[id]||x.evidence.includes(id))return false;x.evidence.push(id);return true}

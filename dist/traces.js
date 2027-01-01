@@ -15,7 +15,7 @@ function forestGoal(shop){
 function forestTrace(shop,area){
  if(Mission.active(shop))return Mission.trace(shop,area);
  const goal=forestGoal(shop);if(!goal)return null;
- if(area==="frost")return FOREST_AREAS.frost[0];
+ if(area==="frost"||area==="lake")return FOREST_AREAS[area][0];
  const target=forestAreaOf(goal),here=FOREST_CHAIN.indexOf(area),there=FOREST_CHAIN.indexOf(target);if(here<0||there<0)return null;
  if(here===there)return FOREST_AREAS[area].find(st=>st.id===goal)||null;
  const next=FOREST_CHAIN[here+(there>here?1:-1)];

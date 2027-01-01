@@ -49,5 +49,5 @@
  setInterval(placeSounds,900);
  playback();
 })();
-window.alchemistPlace=()=>({rain:!world?.inForest&&typeof Find!=="undefined"&&Find.rain()&&world?.inCourtyard||Ambience.rainy(shop)&&world?.forestArea!=="grotto",indoor:!world?.inCourtyard||world?.inAnnex||world?.inGarden,night:!!world?.inForest&&(Night.dark(shop)||Mission.searching(shop)),grotto:!!world?.inForest&&world.forestArea==="grotto"});
+window.alchemistPlace=()=>({rain:!world?.inForest&&typeof Find!=="undefined"&&Find.rain()&&world?.inCourtyard||Ambience.rainy(shop)&&world?.forestArea!=="grotto",indoor:!world?.inCourtyard||world?.inAnnex||world?.inGarden,night:!!world?.inForest&&(Night.dark(shop)||Mission.searching(shop)||world.forestArea==="lake"),grotto:!!world?.inForest&&world.forestArea==="grotto"});
 Celebration.start();

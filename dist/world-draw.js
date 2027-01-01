@@ -162,7 +162,7 @@ c.restore()}
   else {a.x+=(target.x-a.x)*step/d;a.y+=(target.y-a.y)*step/d}
   return a;
  }
- syncForestArt(){const stage=Forest.shown(this.getShop()),area=this.forestArea||"clearing",key=area==="clearing"?String(stage):area;if(this.forestArt&&this.forestArt.dataset.stage!==key){this.forestArt.dataset.stage=key;this.forestArt.src=area==="clearing"?Forest.art(stage):"assets/forest-"+area+".webp";this.forestArt.alt=Expedition.areas[area].name;if(area==="clearing"&&stage<3){this.forestNextArt=new Image();this.forestNextArt.src=Forest.art(stage+1)}}}
+ syncForestArt(){const stage=Forest.shown(this.getShop()),area=this.forestArea||"clearing",key=area==="clearing"?String(stage):area;if(this.forestArt&&this.forestArt.dataset.stage!==key){this.forestArt.dataset.stage=key;this.forestArt.src=area==="clearing"?Forest.art(stage):"assets/forest-"+(area==="lake"?"mist":area)+".webp";this.forestArt.alt=Expedition.areas[area].name;if(area==="clearing"&&stage<3){this.forestNextArt=new Image();this.forestNextArt.src=Forest.art(stage+1)}}}
  drawForest(t,dt){
   const c=this.ctx,shop=this.getShop(),q=this.forestArea==="clearing"&&!Night.active(shop)&&!Mission.active(shop)?forestHostQuest(shop):null;this.syncForestArt();
   this.advanceInteriorActors(shop,this.getCustomers(),dt);c.clearRect(0,0,WORLD_W,WORLD_H);
@@ -170,11 +170,11 @@ c.restore()}
   
   for(const st of this.currentStations()){if(!Night.marked(shop,st.id)&&!Story.target(shop,st.id)&&!(Expedition.required(shop)&&Expedition.primaryNode(shop)===st.id))continue;Puzzles.trail(c,t,st.x,st.y)}
   const trace=forestTrace(shop,this.forestArea||"clearing");if(trace)Puzzles.trail(c,t,trace.x,trace.y,Night.active(shop)?"#b9c8ff":"#f5d992");
-  const wasReady=this.forestHostReady(q),people=[this.player],host=this.forestArea==="clearing"?this.advanceForestHost(q,dt):null;if(host)people.push(host);people.push(...Night.actors(shop,this.forestArea||"clearing",this.player,dt),...Puzzles.actors(shop,this.forestArea||"clearing"),...Mission.actors(shop,this.forestArea||"clearing"));if(wasReady!==this.forestHostReady(q)){refreshStory();if(drawer==="forestKeeper")renderDrawer(true)}
+  const wasReady=this.forestHostReady(q),people=[this.player],host=this.forestArea==="clearing"?this.advanceForestHost(q,dt):null;if(host)people.push(host);people.push(...Night.actors(shop,this.forestArea||"clearing",this.player,dt),...Puzzles.actors(shop,this.forestArea||"clearing"),...Mission.actors(shop,this.forestArea||"clearing"),...Extend.actors("forest",dt));if(wasReady!==this.forestHostReady(q)){refreshStory();if(drawer==="forestKeeper")renderDrawer(true)}
   if(this.forestArea==="mist")this.drawOpenGate(c,t,shop);
   Puzzles.ground(c,t,shop,this.forestArea||"clearing");
   Night.ground(c,t,shop,this.forestArea||"clearing");
-  Mission.ground(c,t,shop,this.forestArea||"clearing");
+  Extend.paint("forestGround",c,t,this.forestArea||"clearing");Mission.ground(c,t,shop,this.forestArea||"clearing");
   Ambience.ground(c,t,shop,this.forestArea||"clearing");
   people.sort((a,b)=>a.y-b.y).forEach(p=>p.prop?p.prop(c,t):this.drawSprite(p,p.color||"#517e54",p===this.player,t));
   Ambience.air(c,t,shop,this.forestArea||"clearing");
