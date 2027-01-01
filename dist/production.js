@@ -26,7 +26,7 @@ const revealed=id=>isBase(id)?TEST_MODE&&s.campaign.testUnlockAll||Forest.recipe
 const refineAvailable=r=>!!r&&sl("refinery")&&shop.rep>=r.rep&&(TRAINING_MODE||revealed(r.id));
 const refineMax=()=>1+2*sl("refinebatch");
 function startRefine(idx){if(!trainingAllows(-1))return false;let r=SPECIAL[idx],q=clamp(selectedRefineBatch,1,refineMax());if(!refineAvailable(r)||shop.devices.refine||bag(r.a)<q||bag(r.b)<q)return false;if(!bagFits(refineSpace(q),null,2*q)){toast("Rucksack zu voll für die Veredelung. Räume Elixiere ein.");return false}if(!productionAllowed("refine",q)){toast("Für heute keine weiteren Pausen-Veredelungen. Öffne den Laden oder beginne einen neuen Tag.");return false}recordProduction("refine",q);changeBag(r.a,-q);changeBag(r.b,-q);let now=Date.now();shop.devices.refine={kind:"special",id:r.id,start:now,end:now+Math.max(1800,(6500-level("crucible")*500)*Math.pow(.88,sl("crystal")))*Math.pow(q,.65),q,yield:q*(sl("apparatus")?2:1)};change("Veredelung gestartet.","refine","⚱ Start");closeDrawer();return true}
-function collectDevice(key){if(!trainingAllows(2))return false;let d=shop.devices[key];if(!d||Date.now()<d.end)return false;
+function collectDevice(key){if(!trainingAllows(2))return false;let d=shop.devices[key];if(!d||Date.now()<d.end)return false;Extend.emit("brewed",{...d,key});
  if(d.questId==="ilvi")return key==="brew"&&MissionUI.collect();
  if(d.kind==="quest"){if(key!=="brew"||!Story.finish(shop,d.questId))return false;shop.devices[key]=null;change("Sonderelixier abgeholt: "+Story.byId(d.questId).recipe+" · in der Auftragstasche",key,"✦",true);return true}
  if(d.kind==="experiment"){

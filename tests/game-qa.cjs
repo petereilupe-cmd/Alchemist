@@ -1281,5 +1281,9 @@ eachGame("0.41 Wege: neue Wege zu Fuß, bekannte dürfen kurz sein, Wald und Mis
  s.onboarding.step=INTRO_COUNT;shop.day=1;const w=Ways.normalize(null);assert(w);assert.deepEqual(JSON.parse(JSON.stringify(Ways.normalize(JSON.parse(JSON.stringify(w))))),JSON.parse(JSON.stringify(w)));
 `);
 
+// Prüfungen der Spielteile: tests/teile/*.cjs exportieren ({test,eachGame,createGame,assert})=>…
+const partTests=path.join(__dirname,'teile');
+if(fs.existsSync(partTests))for(const f of fs.readdirSync(partTests).filter(f=>f.endsWith('.cjs')).sort())require(path.join(partTests,f))({test,eachGame,createGame,assert});
+
 console.log(`\n${results.filter(x=>x[1]).length}/${results.length} QA scenarios passed.`);
 if(results.some(x=>!x[1]))process.exitCode=1;

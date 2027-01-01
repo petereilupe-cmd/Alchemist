@@ -3,6 +3,7 @@
 function returnToShop(){closeDrawer();if(world?.inCourtyard)return world.goto("return");return true}
 function processAction(a){if(a==="reloadSave"){location.reload?.();return}if(!checkSaveAuthority())return;const [type,v,extra]=a.split(":"),id=Number(v);if(PURCHASE_TYPES.has(type)&&purchaseLockActive())return;
  if(type==="skill"){Skilltree.choose(v);return}
+ if(Extend.act(type,v,a))return;
  if(type==="wishgive"){Folk.give(v,Number(extra));return}
  if(type==="foresthelp"){processForestHelp(v);return}
  if(type.startsWith("night")){processNightAction(type,v);return}
@@ -13,6 +14,7 @@ function processAction(a){if(a==="reloadSave"){location.reload?.();return}if(!ch
   if(type==="testmission"){MissionUI.test();return}
   if(type==="testcase"){CaseUI.test(v);return}
   if(type==="testlights"){Lights.test();return}
+  if(type==="exttest"){Extend.tests[id]?.[1]();return}
   if(type==="teststart"){testStart(id);return}
   if(type==="testunlockall"){testUnlockAll();return}
   if(type==="testdelete"){$("modalBody").innerHTML='<h2>Test-Spielstand löschen?</h2><p>Nur der Testmodus wird auf Tag 1 zurückgesetzt. Dein normales Spiel und der Übungsladen bleiben unverändert.</p>'+uiButton("testdeleteconfirm","Test-Spielstand löschen",false,"secondary");openGameModal();return}
@@ -115,7 +117,7 @@ function tick(){
  if(tutorialAdvance()){changed=true;drawerChanged=true}
  if(checkMilestones())changed=true;if(dailyGoal())changed=true;checkRankCelebrations();
  if(changed){updateHUD();if(TEST_MODE&&drawer==="test")drawerChanged=true;lastHUD=now}
- if(drawerChanged||drawerDirty)renderDrawer();else updateDynamic();Ways.watch();refreshDayClock();refreshGarden(now);refreshCustomerBreak();
+ if(drawerChanged||drawerDirty)renderDrawer();else updateDynamic();Ways.watch();Extend.emit("tick",now);refreshDayClock();refreshGarden(now);refreshCustomerBreak();
  if(changed||now-lastSave>6000){save();lastSave=now}
  }finally{backgroundTick=false}
 }

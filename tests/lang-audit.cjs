@@ -7,7 +7,7 @@ const DE=/[äöüßÄÖÜ]|\b(der|die|das|den|dem|des|ein|eine|einen|einem|einer
 const EN=/\b(the|and|of|to|is|a|you|your|for|in|with|on|it|he|she|not)\b/i;
 const strings=src=>{const out=[];const re=/\/\*[\s\S]*?\*\/|(^|[^:"'`\\])\/\/[^\n]*|"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'|`(?:[^`\\]|\\.)*`/g;let m;while(m=re.exec(src)){const s=m[0];if(/^["'`]/.test(s)){let v=s.slice(1,-1);if(s[0]==='`'){for(const x of v.matchAll(/\$\{((?:[^{}]|\{[^{}]*\})*)\}/g))out.push(...strings(x[1]));v=v.replace(/\$\{(?:[^{}]|\{(?:[^{}]|\{[^{}]*\})*\})*\}/g,'\u0001')}out.push(v)}}return out};
 const missing=new Map();
-for(const f of fs.readdirSync(dist).filter(f=>/\.js$/.test(f)&&!/bundle|^lang\.js|sw\.js/.test(f)).concat('index.html')){
+for(const f of fs.readdirSync(dist).filter(f=>/\.js$/.test(f)&&!/bundle|^lang\.js|sw\.js/.test(f)).concat(fs.existsSync(dist+'/teile')?fs.readdirSync(dist+'/teile').filter(f=>f.endsWith('.js')).map(f=>'teile/'+f):[]).concat('index.html')){
  const src=fs.readFileSync(path.join(dist,f),'utf8'),list=f.endsWith('html')?[src.replace(/<(script|style)[\s\S]*?<\/\1>/g,'')]:strings(src);
  for(const raw of list)for(const part of raw.replace(/\\n/g,' ').replace(/\\(["'`])/g,'$1').replace(/<[^>]*(?:title|aria-label|placeholder|alt)="([^"<>]*)"[^>]*>/g,'\u0002$1\u0002').split(/<[^>]*>?|\u0001|\u0002/)){
   const t=part.replace(/\s+/g,' ').trim();if(!/\p{L}{2}/u.test(t)||/^[a-z#.\[:][\w\-#.:,\s>()\[\]="]*$/.test(t)&&!/ /.test(t))continue;

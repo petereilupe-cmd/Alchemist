@@ -65,6 +65,7 @@ const Compass=(()=>{
   out.push(...big.filter(x=>!x.needs.every(z=>z.ok)));
   const g=goalInfo();if(!shop.evening&&!shop.dayRewarded&&g&&!g.failed)add("☀","Tagesziel: "+g.label,n(Math.min(g.progress,g.target))+"/"+n(g.target)+" geschafft.","daybook","Tagesbuch");
   const nextUp=researchEntries().ready[0];if(nextUp)add(nextUp.u.icon,nextUp.u.name,"Diese Verbesserung kannst du dir jetzt leisten.","go:research","Zum Skilltree");
+  for(const g of Extend.allGoals())out[g.first?"unshift":"push"](step(g.icon,g.title,g.detail,g.action,g.button,g.needs||[]));
   if(!out.length)add("⚗","Vorrat brauen","Es ist ruhig. Ein voller Rucksack hilft dem nächsten Kunden.","go:brew","Zum Kessel");
   return out;
  }

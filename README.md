@@ -1,5 +1,5 @@
 # ALCHEMIST – From Matter to Mastery
-**Version 0.41.0**
+**Version 0.42.0**
 
 Ein gemütlicher Alchemistenladen, hinter dem ein düsterer Wald beginnt. Eigene Mischungen entdecken, Kundschaft kennenlernen, den Laden ausbauen und Waldgeschichten lösen.
 
@@ -31,7 +31,7 @@ node tests/balance-sim.cjs   # rechnet 30 Tage in vier Läufen durch
 | icons.js, lang.js, soundscape.js, audio-prefs.js, celebration.js | Symbole, Englisch, Klänge, Erfolgskarten |
 | panels.js, hud.js, desktop.js, mobile.js, tutorial.js, testmode.js, game.js | Fenster, Anzeige, Bedienung, Einführung, Testmodus, Hauptschleife |
 
-Neue Datei: in `build.cjs` in die Liste `scripts` eintragen. Neuer deutscher Text: Paar in `lang.js` ergänzen.
+Neuer Spielteil: Datei in `dist/teile/` ablegen (wird automatisch eingebaut) und über `Extend` (extend.js) einhängen. Englische Texte dazu in `sprache/NAME.txt` als „Deutsch|English“, Prüfungen in `tests/teile/NAME.cjs`.
 
 ## Zeit
 Eine Regel, eine Stelle (`timeRules()` in brewing.js): In Geschichten, im Wald, im Skilltree und in der Ladenpause steht alles still.

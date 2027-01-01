@@ -88,7 +88,7 @@ const MissionUI=(()=>{
    if(a==="mist"&&!m.open)for(const s of Mission.STALKS)out.push({id:"stalk-"+s.id,x:s.x,y:s.y+6,w:100,h:s.h+10,label:({hoch:"Kleinen",mittel:"Mittleren",tief:"Großen"})[s.id]+" Klanghalm anschlagen",run:()=>stalk(s.id)});
    if(a==="frost"&&m.open)for(const i of Mission.bells(shop))out.push({id:"bell-"+i,x:Mission.BELLS[i][0],y:Mission.BELLS[i][1]+6,w:104,h:126,label:"Frostglocke "+(i+1)+" berühren",run:()=>flower(i)});
   }
-  out.push(...CaseUI.spots(),...Lights.spots());return out;
+  out.push(...CaseUI.spots(),...Lights.spots(),...Extend.allSpots());return out;
  }
  function look(){
   const k=Mission.stage(shop);if(k==="ready")return hand();
