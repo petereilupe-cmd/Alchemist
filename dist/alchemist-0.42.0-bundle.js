@@ -11,7 +11,7 @@
 // Extend.spots(()=>[{id,x,y,w,h,label,run}]) -> Antippbares in der Welt (wie MissionUI.spots)
 // Extend.goal(()=>null|{icon,title,detail,action,button,first}) -> Ziel im Wegweiser
 // Extend.card(()=>html)                    -> Karte im Fenster „Aufträge“
-// Extend.on("dayStart|dayEnd|tick|served|brewed",daten=>…)
+// Extend.on("dayStart|dayEnd|tick|served|brewed|picked|drawer",daten=>…)
 // Extend.test("Beschriftung",()=>…)        -> Knopf im Testmodus
 const Extend=(()=>{
  const saves={},drawers={},actions={},talks=[],draws={},people={},spots=[],goals=[],cards=[],events={},tests=[];
@@ -2508,7 +2508,7 @@ function processStoryAction(type,v,extra){
  if(type==="story"){lastStoryEnding=null;openDrawer("story");return true}
  const q=Story.active(shop);
  if(type==="storyaccept"&&["story","forestKeeper"].includes(drawer)&&(drawer!=="forestKeeper"||world.forestHostReady(storyOffer()))&&Story.accept(shop,v,TEST_MODE&&s.campaign.testUnlockAll)){lastStoryEnding=null;change("Sonderauftrag angenommen: "+Story.active(shop).title);return true}
- if(type==="storyinspect"&&drawer===v&&world.inForest&&near(v)){const clue=q?.investigate[v];if(!clue||Story.state(shop).active.stage!=="gather")return false;if(!Story.inspect(shop,v,Number(extra))){storyWrong=v;renderDrawer(true);window.alchemistPlayEffect?.("click");return false}storyWrong=null;window.alchemistPlayEffect?.("garden");change("Spur verstanden · "+forestNodeName(v),v,"✧");return true}
+ if(type==="storyinspect"&&drawer===v&&world.inForest&&near(v)){const clue=q?.investigate[v];if(!clue||Story.state(shop).active.stage!=="gather")return false;if(!Story.inspect(shop,v,Number(extra))){storyWrong=v;renderDrawer(true);window.alchemistPlayEffect?.("click");return false}storyWrong=null;window.alchemistPlayEffect?.("richtig");change("Spur verstanden · "+forestNodeName(v),v,"✧");return true}
  if(type==="storyritual"&&drawer===v&&world.inForest&&near(v)){const step=Story.nextRitual(shop);if(!step||!Story.perform(shop,v))return false;window.alchemistPlayEffect?.("garden");change(step.label,v,"✧",true);return true}
  if(type==="storyharvest"&&drawer===v&&world.inForest&&near(v)){const count=Forest.harvest(shop,s.materials,v);if(!count)return false;window.alchemistPlayEffect?.("garden");change("Waldvorrat: +"+count+" "+M[Forest.nodes[v].material].name,v,"+"+count);return true}
  if(type==="storygather"&&drawer===v&&world.inForest&&near(v)){const count=Story.collect(shop,v);if(count){window.alchemistPlayEffect?.("garden");change(count+" × "+Story.nodes[v].name+" für "+q.recipe+" gesammelt",v,"+"+count+" "+Story.nodes[v].icon);return true}}
@@ -2575,7 +2575,7 @@ function processExpeditionAction(type,id,extra){
  else if(type==="storyhint")success=Expedition.hint(shop,id);
  else if(type==="storysolve"){success=Expedition.solve(shop,id);if(!success){save();renderDrawer(true);window.alchemistPlayEffect?.("wrong");return false}}
  if(!success)return false;
- if(type==="storyevidence"){window.alchemistPlayEffect?.("garden");change("Inschrift im Fundjournal · "+Expedition.nodes[id].name,id,"✧")}
+ if(type==="storyevidence"){window.alchemistPlayEffect?.("fund");change("Inschrift im Fundjournal · "+Expedition.nodes[id].name,id,"✧")}
  else if(type==="storysolve"){window.alchemistPlayEffect?.("solve");change("Mechanismus geöffnet · Die Auftragszutaten sind erreichbar",id,"✧",true)}
  else{save();refreshStory();renderDrawer(true);window.alchemistPlayEffect?.("click")}
  return true;
@@ -2638,7 +2638,7 @@ const NightScene=(()=>{
  }
  function close(){const d=el("nightCinema");if(d)d.hidden=true;document.body.classList.remove("scene-open");const after=own?.done;own=null;flushNotices();after?.()}
  function choose(n){const o=lines[i]?.ask?.[n];if(!o)return;if(own)own.answer?.(o.id);else Night.answer_(shop,key+":"+i,o.trust);save();const again=o.again?[{...lines[i],ask:lines[i].ask.filter(x=>x!==o)}]:[];lines=[...lines.slice(0,i),["Du",o.say.replace(/[„“]/g,"")],...o.reply,...again,...lines.slice(i+1)];render()}
- function next(){if(lines[i]?.ask)return;i++;if(i>=lines.length+(outro?1:0))close();else render()}
+ function next(){if(lines[i]?.ask)return;i++;window.alchemistPlayEffect?.("seite");if(i>=lines.length+(outro?1:0))close();else render()}
  function show(head,script,end="",id=head,handlers=null){if(!el("nightCinema"))return;title=head;key=id;own=handlers;lines=script.filter((l,n)=>own||!l.ask||!Night.state(shop).asked.includes(id+":"+n));outro=end;i=0;el("nightCinema").hidden=false;document.body.classList.add("scene-open");Talk.close();render();world?.keys.clear();el("nightCinemaClose")?.focus?.()}
  $("nightCinemaClose")?.addEventListener("click",next);$("nightCinemaSkip")?.addEventListener("click",close);
  $("nightCinemaChoices")?.addEventListener("click",e=>{const b=e.target.closest?.("[data-answer]");if(b){e.stopPropagation?.();choose(Number(b.dataset.answer))}});
@@ -2654,11 +2654,11 @@ function processNightAction(type,v){
   if(!["story","forestKeeper","forestJournal"].includes(drawer)||!Night.accept(shop,v,nightAll()))return false;
   const q=Night.active(shop);closeDrawer();Night.echo(false);nightGoForest();nightRefreshWorld();change("Die lange Nacht · "+q.title);NightScene.show(q.title,q.scene);return true;
  }
- if(type==="nightexamine"){if(!here(v)||!Night.examine(shop,v))return false;window.alchemistPlayEffect?.("garden");nightRefreshWorld();change("Fund · "+Night.stations[v].name,v,"✧");NightScene.show(Night.stations[v].name,Night.active(shop).evidence[v].talk);return true}
+ if(type==="nightexamine"){if(!here(v)||!Night.examine(shop,v))return false;window.alchemistPlayEffect?.("fund");nightRefreshWorld();change("Fund · "+Night.stations[v].name,v,"✧");NightScene.show(Night.stations[v].name,Night.active(shop).evidence[v].talk);return true}
  if(type==="nightreplay"){const q=Night.active(shop);if(!q?.evidence[v])return false;NightScene.show(Night.stations[v].name,q.evidence[v].talk);return true}
  if(type==="nightplace"||type==="nightclear"){
   if(!here("nightCircle"))return false;const ok=type==="nightplace"?Night.place(shop,v):Night.clearCircle(shop);if(!ok)return false;
-  window.alchemistPlayEffect?.("click");save();nightRefreshWorld();if(Night.state(shop).active.solved)change("Die Nacht ist geordnet","nightCircle","◎",true);else renderDrawer(true);return true;
+  window.alchemistPlayEffect?.(Night.state(shop).active.solved?"solve":"click");save();nightRefreshWorld();if(Night.state(shop).active.solved)change("Die Nacht ist geordnet","nightCircle","◎",true);else renderDrawer(true);return true;
  }
  if(type==="nightdecide"){
   const q=Night.active(shop);if(!q||!here(q.decide.at))return false;
@@ -2764,7 +2764,7 @@ function place(){world?.hideVillagers?.();const inShop=!!world&&!world.inCourtya
  if(inShop&&ninja&&g.step===0&&!announced&&!drawer&&!Talk.current&&dist(ninja,HOME)<9){announced=true;offer()}}
 function dig(){const g=state(),p=spot();
  if(dist(world.player,p)>120){world.moveTo(p);toast("Geh zur trockenen Stelle und drücke noch einmal.");return}
- g.step=3;g.rainDay=shop.day;s.campaign.seeds.push(2);s.materials[2]=(s.materials[2]||0)+5;if(!s.campaign.scrolls.includes(2))s.campaign.scrolls.push(2);shop.ownMixes=(shop.ownMixes||[]).filter(x=>x!==2);
+ g.step=3;g.rainDay=shop.day;window.alchemistPlayEffect?.("fund");s.campaign.seeds.push(2);s.materials[2]=(s.materials[2]||0)+5;if(!s.campaign.scrolls.includes(2))s.campaign.scrolls.push(2);shop.ownMixes=(shop.ownMixes||[]).filter(x=>x!==2);
  say("Du hast ihn gefunden! Hier sind fünf Glutsteine und das Rezept für "+ITEMS[2].name+". Es steht jetzt in deinem Rezeptbuch am Kessel.");place();}
 function act(id){if(id.startsWith("weed")){clean(Number(id.slice(4)));return}const g=state();if(has())return;if(id==="open"){offer();return}
  if(id==="yes"&&g.step===0){g.step=1;say("Gut. Braue sie und behalte sie im Rucksack.")}
@@ -3325,7 +3325,7 @@ const MissionUI=(()=>{
  }
  function kettle(id){
   if(drawer!=="brew"||!near("brew"))return;if(id==="stir"){stir();return}
-  if(k_(id,"pick"))Mission.pick(shop,id.slice(5));else if(k_(id,"tone"))Mission.tone(shop,id.slice(5));
+  if(k_(id,"pick")){Mission.pick(shop,id.slice(5));Extend.emit("picked",0)}else if(k_(id,"tone"))Mission.tone(shop,id.slice(5));
   else{if(shop.devices.brew)return;const r=Mission.brew(shop);if(r==="ok"){const now=Date.now();shop.devices.brew={kind:"quest",id:-1,questId:"ilvi",start:now,end:now+Mission.DURATION,q:1,yield:0,reservedSpace:0,mode:st().mode};change("„Heimweg“ wird gebraut","brew","⚗ Start");document.querySelector(".stir-card")?.scrollIntoView?.({block:"start"});return}if(r)window.alchemistPlayEffect?.("wrong")}
   save();renderDrawer(true);
  }
@@ -3363,7 +3363,7 @@ const CaseUI=(()=>{
  const scene=(title,lines,id,handlers)=>NightScene.show(title,lines,"","case-"+id,handlers||{done:()=>{}});
  // ---------- Fundstücke ----------
  function found(k){
-  if(!Case.find(shop,k))return false;const q=Case.active(shop);window.alchemistPlayEffect?.("solve");log("Spur notiert: "+q.clues[k].name);
+  if(!Case.find(shop,k))return false;const q=Case.active(shop);window.alchemistPlayEffect?.("fund");log("Spur notiert: "+q.clues[k].name);
   toast("Spur notiert: "+q.clues[k].name+(st().clues.length===2?" · Die Akte ist offen.":""));
   if(st().open==="glaeser"&&Case.open(shop,"brief"))setTimeout(()=>toast("Im Briefkasten klappert etwas."),2600);
   refresh();return true;
@@ -3496,7 +3496,7 @@ const CaseUI=(()=>{
  function change_(r,col,value){
   const x=Case.set(shop,r,col,value);if(x===null)return false;
   message={locked:"Zwei Zeilen stimmen. Die Tinte trocknet.",solved:"",open:"Noch passt nicht alles zusammen. Lies die Spuren noch einmal.",set:""}[x]||"";
-  if(x==="locked"||x==="solved"){window.alchemistPlayEffect?.("solve");toast(x==="solved"?"Alle Zeilen stimmen.":message)}
+  if(x==="locked"||x==="solved"){window.alchemistPlayEffect?.(x==="solved"?"solve":"richtig");toast(x==="solved"?"Alle Zeilen stimmen.":message)}
   hintText="";document.activeElement?.blur?.();save();renderDrawer(true);updateHUD();return true;
  }
  // Ziel für den Wegweiser, ohne zu verraten, was es dort zu sehen gibt.
@@ -3646,6 +3646,172 @@ const People=(()=>{
    +(CaseUI.historyHTML()?'<h3>Gelöste Fragen</h3>'+CaseUI.historyHTML():"")+MissionUI.history();
  }
  return {html,hint,ROLE};
+})();
+
+
+// ----- teile/klang.js -----
+"use strict";
+// Klänge und Musik aus dem Rechner (WebAudio). soundscape.js verwaltet Einstellungen und Aufnahmen und ruft Klang.start(host).
+// Neuer Klang: Eintrag in KINDS, danach window.alchemistPlayEffect("name") oder Klang.play("name").
+// Alles läuft über ein Pult (desk): weiche Begrenzung statt Übersteuern, ein leises Echo, ein Rauschpuffer.
+const Klang=(()=>{
+ const rnd=(a,b)=>a+Math.random()*(b-a),pickOf=a=>a[Math.floor(Math.random()*a.length)%a.length],hz=m=>440*Math.pow(2,(m-69)/12),now=()=>typeof Date==="function"?Date.now():0;
+ // ---- Pult und Bausteine (auch für OfflineAudioContext) ----
+ function desk(c){
+  const out=c.createGain(),soft=c.createWaveShaper(),curve=new Float32Array(2049);
+  for(let i=0;i<2049;i++){const x=i/1024-1,a=Math.abs(x);curve[i]=Math.sign(x)*(a<.4?a:.4+.35*Math.tanh((a-.4)/.35))}
+  soft.curve=curve;out.connect(soft).connect(c.destination);
+  const noise=c.createBuffer(1,Math.floor(c.sampleRate*5),c.sampleRate),d=noise.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+  const echo=c.createGain(),delay=c.createDelay(1),back=c.createGain(),damp=c.createBiquadFilter();
+  delay.delayTime.value=.41;back.gain.value=.32;damp.type="lowpass";damp.frequency.value=1500;echo.connect(delay).connect(damp).connect(back).connect(delay);damp.connect(out);
+  return {c,out,noise,echo,busy:0};
+ }
+ // Jede Hüllkurve beginnt und endet bei null, damit nichts knackt.
+ function envelope(g,t,v,a,len){g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+a);g.gain.exponentialRampToValueAtTime(Math.max(1e-6,v*.002),t+len);g.gain.linearRampToValueAtTime(0,t+len+.012)}
+ function done(d,node,...rest){d.busy++;node.onended=()=>{d.busy--;for(const n of [node,...rest])try{n.disconnect()}catch{}}}
+ function tone(d,to,t,f,{end=f,len=.3,v=.05,a=.008,type="sine",bend=.5,wet=0}={}){
+  const o=d.c.createOscillator(),g=d.c.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(end!==f)o.frequency.exponentialRampToValueAtTime(end,t+len*bend);
+  envelope(g,t,v,Math.min(a,len*.5),len);o.connect(g).connect(to);let send=null;if(wet){send=d.c.createGain();send.gain.value=wet;g.connect(send).connect(d.echo)}
+  o.start(t);o.stop(t+len+.02);done(d,o,g,...(send?[send]:[]));
+ }
+ function hiss(d,to,t,f,{end=f,len=.1,v=.05,a=.006,type="bandpass",q=.8}={}){
+  const s=d.c.createBufferSource(),b=d.c.createBiquadFilter(),g=d.c.createGain();s.buffer=d.noise;s.loop=true;b.type=type;b.Q.value=q;b.frequency.setValueAtTime(f,t);if(end!==f)b.frequency.exponentialRampToValueAtTime(end,t+len);
+  envelope(g,t,v,Math.min(a,len*.5),len);s.connect(b).connect(g).connect(to);s.start(t,Math.random()*4);s.stop(t+len+.02);done(d,s,b,g);
+ }
+ // Glasiger Ton: Grundton und zwei schwache Obertöne.
+ const glass=(d,o,t,f,v,len,wet=.3)=>{tone(d,o,t,f,{len,v,a:.01,wet});tone(d,o,t,f*2.76,{len:len*.45,v:v*.16,a:.006});tone(d,o,t,f*5.4,{len:len*.2,v:v*.05,a:.004})};
+ const pluck=(d,o,t,f,v,len=1.5)=>{tone(d,o,t,f,{len,v,a:.012,wet:.45});tone(d,o,t,f*3,{len:len*.25,v:v*.12,a:.006})};
+ // ---- Effekte: [Kanal, Mindestabstand in ms, Beschriftung, (d,o,t,k,p,x)=>…]  k = Lautstärke, p = kleine Abweichung der Tonhöhe ----
+ const SALT=[[520,.05],[1250,.02],[300,.07],[820,.03],[640,.05]];
+ const KINDS={
+  holz:["clicks",170,"",(d,o,t,k,p)=>{tone(d,o,t,150*p,{end:82,len:.085,v:.034*k,a:.004,type:"triangle"});hiss(d,o,t,620*p,{len:.045,v:.03*k,a:.003})}],
+  teppich:["clicks",170,"",(d,o,t,k,p)=>{hiss(d,o,t,260*p,{type:"lowpass",len:.11,v:.06*k,a:.014});tone(d,o,t,100*p,{end:64,len:.08,v:.02*k})}],
+  stein:["clicks",170,"",(d,o,t,k,p)=>{hiss(d,o,t,1500*p,{len:.04,v:.036*k,a:.003,q:1.1});tone(d,o,t,210*p,{end:120,len:.05,v:.022*k,a:.003,type:"triangle"})}],
+  laub:["clicks",170,"",(d,o,t,k,p)=>{for(let i=0;i<3;i++)hiss(d,o,t+i*.032+rnd(0,.012),rnd(1900,3300)*p,{len:.05,v:(.03-.006*i)*k,a:.008});hiss(d,o,t,240,{type:"lowpass",len:.09,v:.05*k,a:.01})}],
+  moos:["clicks",170,"",(d,o,t,k,p)=>{hiss(d,o,t,420*p,{type:"lowpass",len:.13,v:.075*k,a:.02});hiss(d,o,t+.05,1300*p,{len:.06,v:.01*k,a:.02})}],
+  nass:["clicks",170,"",(d,o,t,k,p)=>{hiss(d,o,t,900*p,{end:420,len:.09,v:.05*k,a:.008});if(Math.random()<.4)tone(d,o,t+.05,620*p,{end:980,len:.07,v:.012*k,wet:.4})}],
+  schnee:["clicks",170,"",(d,o,t,k,p)=>{hiss(d,o,t,1100*p,{end:760,len:.08,v:.05*k,a:.014,q:1.4});hiss(d,o,t+.06,1700*p,{end:1100,len:.07,v:.032*k,a:.012,q:1.6})}],
+  zutat:["clicks",90,"Kessel – Zutat",(d,o,t,k,p,x)=>{const [f,s]=SALT[(Number(x)||0)%SALT.length];tone(d,o,t+.02,f*p,{end:f*.45,len:.13,v:.075*k,bend:.7});tone(d,o,t+.13,f*.7*p,{end:f*1.35,len:.11,v:.045*k,bend:.8,wet:.2});hiss(d,o,t+.05,2600,{end:1200,len:.22,v:s*.5*k,a:.03})}],
+  blubb:["ambience",240,"",(d,o,t,k,p)=>{const f=rnd(170,330);tone(d,o,t,f*p,{end:f*rnd(1.7,2.3),len:rnd(.06,.11),v:.05*k,a:.012,bend:.9});if(Math.random()<.35)tone(d,o,t+rnd(.09,.16),f*1.3,{end:f*2.4,len:.07,v:.03*k,a:.01,bend:.9})}],
+  collect:["clicks",250,"Elixier – Abgefüllt",(d,o,t,k,p)=>{tone(d,o,t,330*p,{end:620,len:.06,v:.07*k,bend:.9});for(let i=0;i<4;i++)tone(d,o,t+.09+i*.06,(420+i*70)*p,{end:(520+i*80)*p,len:.07,v:.026*k,a:.012});glass(d,o,t+.36,1568*p,.045*k,.55)}],
+  fertig:["clicks",6000,"Kessel – Fertig",(d,o,t,k)=>{glass(d,o,t,hz(81),.034*k,.8);glass(d,o,t+.17,hz(84),.03*k,1)}],
+  sale:["clicks",200,"Verkauf – Münzen",(d,o,t,k,p,x)=>{const n=Math.max(2,Math.min(5,1+(Number(x)||1)));for(let i=0;i<n;i++){const f=rnd(2050,2750)*p,s=t+i*rnd(.055,.085);tone(d,o,s,f,{len:.2,v:.032*k,a:.003});tone(d,o,s,f*1.52,{len:.11,v:.014*k,a:.003});hiss(d,o,s,4200,{len:.018,v:.014*k,a:.002})}}],
+  tuer:["clicks",7000,"Laden – Türglocke",(d,o,t,k,p)=>{glass(d,o,t,1175*p,.04*k,.9,.2);glass(d,o,t+.13,988*p,.034*k,1.1,.2);glass(d,o,t+.31,1175*p,.014*k,.7,.2)}],
+  seite:["clicks",220,"Buch – Seite",(d,o,t,k,p)=>{hiss(d,o,t,900*p,{end:3200,len:.17,v:.034*k,a:.07,q:.7});hiss(d,o,t+.15,2300*p,{end:800,len:.11,v:.026*k,a:.02,q:.7})}],
+  fund:["clicks",400,"Fund – Etwas glitzert",(d,o,t,k)=>{[74,79,81,86].forEach((m,i)=>pluck(d,o,t+i*.085,hz(m),(.05-.006*i)*k,.9+i*.15))}],
+  richtig:["clicks",250,"Rätsel – Das stimmt",(d,o,t,k)=>{pluck(d,o,t,hz(74),.05*k,.7);pluck(d,o,t+.12,hz(81),.05*k,1)}],
+  solve:["clicks",600,"Rätsel – Es geht auf",(d,o,t,k)=>{[62,69,74,77,81].forEach((m,i)=>pluck(d,o,t+i*.1,hz(m),.045*k,1.4));tone(d,o,t,hz(50),{len:1.6,v:.04*k,a:.1,type:"triangle"})}],
+  wrong:["clicks",300,"Rätsel – Noch nicht",(d,o,t,k,p)=>{tone(d,o,t,196*p,{end:185,len:.24,v:.05*k,a:.02,type:"triangle"});tone(d,o,t+.17,156*p,{end:147,len:.34,v:.05*k,a:.02,type:"triangle"})}],
+  brew:["clicks",300,"Kessel – Anheizen",(d,o,t,k,p)=>{hiss(d,o,t,300,{end:1100,len:.5,v:.05*k,a:.18,q:.6});for(let i=0;i<3;i++)tone(d,o,t+.18+i*.1,(210+i*45)*p,{end:(400+i*80)*p,len:.08,v:.04*k,a:.012,bend:.9})}],
+  Ruhe:["clicks",300,"Kessel – Ruhe",(d,o,t,k,p)=>{KINDS.brew[3](d,o,t,k*.7,p*.8);tone(d,o,t,196*p,{end:147,len:.8,v:.045*k,a:.08,wet:.2})}],
+  Fluss:["clicks",300,"Kessel – Fluss",(d,o,t,k,p)=>{KINDS.brew[3](d,o,t,k*.8,p);tone(d,o,t,220*p,{end:330,len:.6,v:.045*k,a:.05,wet:.2})}],
+  Impuls:["clicks",300,"Kessel – Impuls",(d,o,t,k,p)=>{KINDS.brew[3](d,o,t,k*.9,p*1.25);tone(d,o,t,130*p,{end:520,len:.28,v:.05*k,a:.02,wet:.2})}],
+  garden:["clicks",200,"Garten – Handgriff",(d,o,t,k,p)=>{for(let i=0;i<4;i++)hiss(d,o,t+i*.055+rnd(0,.02),rnd(1500,2900)*p,{len:.07,v:.03*k,a:.015});tone(d,o,t+.2,360*p,{end:540,len:.1,v:.03*k})}],
+  "klang-hoch":["clicks",120,"Klanghalm – hoch",(d,o,t,k)=>glass(d,o,t,1318,.055*k,1.2)],
+  "klang-mittel":["clicks",120,"Klanghalm – Mitte",(d,o,t,k)=>glass(d,o,t,880,.06*k,1.3)],
+  "klang-tief":["clicks",120,"Klanghalm – tief",(d,o,t,k)=>glass(d,o,t,523,.07*k,1.5)],
+  morgen:["clicks",3000,"Tag – Der Laden öffnet",(d,o,t,k)=>{[65,69,72].forEach((m,i)=>pluck(d,o,t+i*.16,hz(m),.045*k,1.2))}],
+  abend:["clicks",3000,"Tag – Feierabend",(d,o,t,k)=>{[69,65,62].forEach((m,i)=>pluck(d,o,t+i*.24,hz(m),.045*k,1.6))}],
+  // Ereignisse im Wald: selten und weit weg.
+  eule:["ambience",9000,"Wald – Eule",(d,o,t,k,p)=>{for(const [s,l,f] of [[0,.34,1],[.62,.16,1],[.84,.5,.94]])tone(d,o,t+s,392*f*p,{end:360*f*p,len:l,v:.034*k,a:l*.3,wet:.5,bend:1})}],
+  zweig:["ambience",5000,"Wald – Ein Zweig",(d,o,t,k,p)=>{hiss(d,o,t,1900*p,{len:.035,v:.06*k,a:.002,q:1.5});tone(d,o,t,420*p,{end:240,len:.05,v:.03*k,a:.002,type:"triangle",wet:.5});hiss(d,o,t+rnd(.09,.2),1300*p,{len:.03,v:.03*k,a:.002})}],
+  boe:["ambience",9000,"Wald – Windstoß",(d,o,t,k,p)=>{hiss(d,o,t,260*p,{end:620,len:3.4,v:.07*k,a:1.5,q:.7});hiss(d,o,t+.6,2400,{end:1500,len:2.6,v:.010*k,a:1.1,q:.5})}],
+  knarren:["ambience",9000,"Wald – Altes Holz",(d,o,t,k,p)=>{let s=t;for(let i=0;i<11;i++){tone(d,o,s,(120+i*5)*p,{end:96,len:.05,v:.03*k,a:.004,type:"triangle",wet:.3});hiss(d,o,s,700+i*35,{len:.025,v:.016*k,a:.003,q:3});s+=.05+.03*Math.abs(5-i)/5+rnd(0,.012)}}],
+  tropfen:["ambience",500,"",(d,o,t,k)=>{const f=rnd(850,1700);tone(d,o,t,f,{end:f*1.55,len:.13,v:.032*k,a:.005,bend:.4,wet:.6})}],
+  eis:["ambience",5000,"Wald – Eis klirrt",(d,o,t,k)=>{for(let i=0;i<4;i++)glass(d,o,t+i*rnd(.08,.16),hz(pickOf([93,96,98,101])),.012*k,.5)}],
+  fern:["ambience",12000,"Wald – Weit weg eine Glocke",(d,o,t,k)=>{tone(d,o,t,294,{len:3.2,v:.022*k,a:.02,wet:.5});tone(d,o,t,294*2.4,{len:1.4,v:.007*k,a:.02});tone(d,o,t,147,{len:3.6,v:.018*k,a:.03})}]
+ };
+ // ---- Orte ----
+ const inside=(p,x,y,X,Y)=>p.x>x&&p.x<X&&p.y>y&&p.y<Y;
+ function surface(w){
+  if(!w)return "holz";const p=w.player||{x:0,y:0};
+  if(w.inForest)return {clearing:"laub",mist:"moos",ruins:"stein",grotto:"nass",frost:"schnee",mirror:inside(p,516,404,1028,624)?"teppich":"holz"}[w.forestArea]||"laub";
+  if(w.inGarden||w.inVillage||w.inAnnex||w.inCourtyard)return typeof alchemistPlace==="function"&&!w.inGarden&&!w.inAnnex&&alchemistPlace().rain?"nass":"stein";
+  return inside(p,508,640,1028,852)?"teppich":"holz";
+ }
+ const dusk=()=>typeof Ambience!=="undefined"?shop.evening?1:Ambience.evening(shop):0;
+ const gloom=w=>!!w?.inForest&&!!(Night.dark(shop)||Mission.searching(shop));
+ function mood(w){
+  if(!w)return "laden";
+  if(w.inForest)return gloom(w)?"nacht":{grotto:"grotte",frost:"frost",mirror:"spiegel"}[w.forestArea]||"wald";
+  const late=shop.evening?"abend":"";if(w.inVillage||w.inCourtyard&&!w.childScene())return late||"dorf";
+  return w.inGarden?late||"garten":late||"laden";
+ }
+ // chords: Notennummern; every: Sekunden je Akkord (von, bis); v: Lautstärke; cut: Helligkeit; notes/chance: einzelne Töne
+ const MOODS={
+  laden:{chords:[[41,57,60,64],[38,57,60,65],[46,58,62,65],[48,55,60,64],[38,53,57,64],[46,57,62,65]],every:[9,12],v:.019,cut:820,notes:[65,67,69,72,74,77],chance:.55,count:5,pv:.022},
+  dorf:{chords:[[43,62,67,69],[41,60,65,67],[48,60,64,67],[45,60,64,69],[38,57,62,69]],every:[8,11],v:.016,cut:1150,notes:[67,69,72,74,76,79,81],chance:.6,count:6,pv:.02},
+  garten:{chords:[[41,60,65,69],[45,60,64,67],[46,58,65,69],[43,58,62,67]],every:[10,13],v:.013,cut:1000,notes:[72,74,77,79,81,84],chance:.5,count:6,pv:.017},
+  abend:{chords:[[38,57,60,65],[46,58,62],[41,57,60]],every:[13,18],v:.013,cut:560,notes:[62,65,67,69],chance:.35,count:3,pv:.016},
+  wald:{chords:[[38,50,57],[38,53,57],[34,50,53],[36,48,55]],every:[16,23],v:.014,cut:430,notes:[62,65,69,72],chance:.28,count:3,pv:.014,rest:.25},
+  grotte:{chords:[[38,50,57],[41,53,60],[36,50,55]],every:[18,25],v:.011,cut:480,notes:[74,77,81,86],chance:.4,count:3,pv:.012,rest:.2},
+  frost:{chords:[[50,57,62],[46,58,65]],every:[18,26],v:.009,cut:700,notes:[81,84,86,89],chance:.35,count:3,pv:.009,rest:.3},
+  spiegel:{chords:[[41,57,60,63],[38,57,60,64]],every:[17,23],v:.011,cut:520,notes:[65,68,72],chance:.25,count:2,pv:.011,cents:-38,rest:.25},
+  nacht:{chords:[[38,45],[38,50],[34,45]],every:[24,38],v:.007,cut:300,notes:[62,69],chance:.12,count:1,pv:.006,rest:.45}
+ };
+ // Ein Abschnitt Musik: weicher Akkord, darüber wenige Töne. Gibt die Dauer bis zum nächsten zurück.
+ function phrase(d,to,name,t,i,late=0){
+  const m=MOODS[name],every=rnd(...m.every),off=m.cents||0;if(i&&Math.random()<(m.rest||0))return every;
+  const chord=m.chords[(i+(Math.random()<.25?1:0))%m.chords.length],f=d.c.createBiquadFilter(),rise=Math.min(4.5,every*.35),len=every+4,v=m.v*(1-.25*late);
+  f.type="lowpass";f.Q.value=.3;f.frequency.setValueAtTime(m.cut*.7,t);f.frequency.linearRampToValueAtTime(m.cut*(1.1-.35*late),t+every*.5);f.frequency.linearRampToValueAtTime(m.cut*.6,t+len);f.connect(to);
+  chord.forEach((n,k)=>{for(const cents of [-4,4]){const o=d.c.createOscillator(),g=d.c.createGain(),s=t+k*rnd(.1,.35);o.type="triangle";o.frequency.value=hz(n);o.detune.value=cents+off+rnd(-1.5,1.5);
+   g.gain.setValueAtTime(0,s);g.gain.linearRampToValueAtTime(v,s+rise);g.gain.linearRampToValueAtTime(v*.75,t+every*.8);g.gain.linearRampToValueAtTime(0,t+len);o.connect(g).connect(f);o.start(s);o.stop(t+len+.05);o.onended=()=>{o.disconnect();g.disconnect()}}});
+  const step=every/(m.count+1);let last=null;for(let k=0;k<m.count;k++)if(Math.random()<m.chance*(1-.35*late)){const near=m.notes.filter(n=>last===null||n!==last&&Math.abs(n-last)<=7),n=pickOf(near.length?near:m.notes);last=n;pluckTo(d,to,t+1+k*step+rnd(0,step*.5),hz(n)*Math.pow(2,off/1200),m.pv*rnd(.7,1.1))}
+  return every;
+ }
+ const pluckTo=(d,o,t,f,v)=>{tone(d,o,t,f,{len:2.2,v,a:.02});tone(d,o,t+.42,f,{len:1.6,v:v*.28,a:.03});tone(d,o,t,f*3,{len:.4,v:v*.09,a:.01})};
+ // ---- Laufbetrieb ----
+ let host=null,live=null,layer=null,bed=null,nextEvent=0,nextBubble=0,run=0,lastStep=0,phase={name:"",since:0,tape:true};
+ const last={};
+ function pult(){const c=host?.context();if(!c)return null;if(!live||live.c!==c){live=desk(c);layer=bed=null}return live}
+ const out=()=>pult()?.out||null;
+ function play(name,{x,k=1,quiet=false}={}){
+  const e=KINDS[name];if(!e||!host?.active())return false;const [ch,gap,label,fn]=e,g=host.gain(ch,1),n=now();
+  if(!g||last[name]!==undefined&&n-last[name]<gap&&n>=last[name])return false;
+  const d=pult();if(!d||d.busy>48)return false;last[name]=n;
+  try{fn(d,d.out,d.c.currentTime+.012,g*k*rnd(.88,1.06),rnd(.96,1.04),x)}catch{return false}
+  if(label&&!quiet)host.log?.(label+" · gespielt");return true;
+ }
+ // Schritte werden beim längeren Gehen leiser; Musik und Umgebung bleiben im Vordergrund.
+ function step(){const n=now();run=n-lastStep<900?run+1:0;lastStep=n;return play(surface(typeof world==="undefined"?null:world),{k:(run%2?.86:1)*Math.max(.55,1-run*.035)})}
+ let coins=1;
+ function effect(kind){if(kind==="step")return step();if(kind==="sale"){const n=coins;coins=1;return play("sale",{x:n})}return Object.hasOwn(KINDS,kind)&&play(kind)}
+ const AREA={clearing:["eule","zweig","boe"],mist:["zweig","boe","fern"],ruins:["knarren","boe","tropfen"],grotto:["tropfen","fern"],mirror:["knarren","fern"],frost:["eis","boe","knarren"]};
+ const BED={mist:[260,.035],frost:[520,.03],mirror:[180,.03],grotto:[700,.016],ruins:[300,.018],clearing:[280,.014]};
+ // Alle 900 ms: Musik nachlegen, Windbett, Blubbern, seltene Waldereignisse.
+ function tick(){
+  if(!host?.active())return;const w=typeof world==="undefined"?null:world,n=now(),amb=host.gain("ambience",1),mus=host.gain("music",1),name=mood(w);
+  if(phase.name!==name)phase={name,since:n,tape:name==="laden"};else if(name==="laden"&&n-phase.since>(phase.tape?87000:170000))phase={name,since:n,tape:!phase.tape};
+  const synth=mus>0&&!phase.tape;
+  if(layer&&(!synth||layer.name!==name)){const old=layer;layer=null;old.g.gain.cancelScheduledValues(old.d.c.currentTime);old.g.gain.setTargetAtTime(0,old.d.c.currentTime,1.3);setTimeout(()=>{try{old.g.disconnect()}catch{}},16000)}
+  if(synth){const d=pult();if(d){const t=d.c.currentTime;if(!layer){const g=d.c.createGain();g.gain.setValueAtTime(0,t);g.connect(d.out);layer={name,g,d,next:t+1.2,i:0};host.log?.("Ruhige Musik · gespielt")}
+   layer.g.gain.setTargetAtTime(mus,t,1.1);if(layer.next<t+2){const s=Math.max(layer.next,t+.1);layer.next=s+phrase(d,layer.g,name,s,layer.i++,w?.inForest?0:dusk())}}}
+  if(amb&&w?.inForest||bed){const d=pult();if(d){if(!bed){const s=d.c.createBufferSource(),f=d.c.createBiquadFilter(),g=d.c.createGain();s.buffer=d.noise;s.loop=true;f.type="bandpass";f.Q.value=.5;g.gain.value=0;s.connect(f).connect(g).connect(d.out);s.start();bed={f,g}}
+   const b=w?.inForest?BED[w.forestArea]||BED.clearing:null,t=d.c.currentTime;if(b)bed.f.frequency.setTargetAtTime(b[0]*rnd(.8,1.35),t,2.2);bed.g.gain.setTargetAtTime(b?amb*b[1]*rnd(.45,1.1)*(name==="nacht"?.6:1):0,t,b?1.8:.7)}}
+  if(!amb)return;
+  if(w&&!w.inCourtyard&&shop.devices.brew&&shop.devices.brew.end>n&&n>nextBubble){nextBubble=n+rnd(500,2400);play("blubb",{k:drawer==="brew"?1:.6,quiet:true})}
+  if(w?.inForest){if(!nextEvent)nextEvent=n+rnd(7000,14000);if(n>nextEvent){const dark=name==="nacht",list=AREA[w.forestArea]||AREA.clearing;nextEvent=n+(dark?rnd(38000,80000):rnd(17000,42000));const late=dark||dusk()>.5;play(pickOf(list.filter(k=>k!=="eule"||late)),{k:dark?.7:1})}}else nextEvent=0;
+ }
+ // Anteile der vorhandenen Aufnahmen: Im dunklen Wald und in der Grotte singen keine Vögel, abends wird es leiser.
+ function mix(scene){
+  const w=typeof world==="undefined"?null:world;let ambience=1;
+  try{const e=dusk();if(scene==="forest")ambience=gloom(w)?0:({clearing:.8,mist:.25,ruins:.5}[w?.forestArea]||0)*(1-.8*e);else if(scene==="courtyard"||scene==="village")ambience=1-(shop.evening?.65:.35*e)}catch{}
+  return {music:phase.tape&&scene!=="forest"?1:0,ambience};
+ }
+ // ---- Ereignisse aus dem Spiel ----
+ const BOOKS=new Set(["codex","daybook","story","forestJournal","letters","contracts","mailbox","case","people","goals","villageBoard","nightDiary"]);
+ let guests=null,cooking={};
+ function watch(){
+  const ids=shop.queue.map(q=>q.uid),inShop=!!world&&!world.inCourtyard;if(guests&&inShop&&ids.some(id=>!guests.has(id)))play("tuer");guests=new Set(ids);
+  for(const k of ["brew","refine"]){const d=shop.devices[k],busy=!!d&&d.end>now();if(cooking[k]&&d&&!busy&&inShop)play("fertig");cooking[k]=busy}
+ }
+ Extend.on("tick",watch);
+ Extend.on("served",q=>{coins=q.qty;});
+ Extend.on("picked",id=>play("zutat",{x:id}));
+ Extend.on("drawer",id=>{if(BOOKS.has(id))play("seite")});
+ Extend.on("dayStart",()=>play("morgen"));
+ Extend.on("dayEnd",()=>play("abend"));
+ return {KINDS,MOODS,desk,phrase,surface,mood,mix,play,effect,tick,out,start:h=>{host=h},has:k=>k==="step"||Object.hasOwn(KINDS,k)};
 })();
 
 
@@ -4289,7 +4455,7 @@ function declineCustomer(uid){if(!trainingAllows(-1))return;let q=shop.queue.fin
 "use strict";
 // Fenster und ihre Inhalte.
 function resetDrawerScroll(){for(const id of ["drawer","drawerScroll","drawerBody","recipeList"]){let el=$(id);if(el)el.scrollTop=0}}
-function openDrawer(id){window.alchemistCloseDesktopLayers?.();Ways.arrive();const changed=drawer!==id||$("drawer").hidden;if(changed){window.alchemistStopVoice?.();recipeExpanded=false;recipeQuery="";if($("recipeSearch"))$("recipeSearch").value="";recipeListKey=null;drawerHTMLCache=null;drawerKey=null;resetDrawerScroll()}drawer=id;if(changed&&id==="research")Skilltree.opened();$("drawer").classList.toggle("visitor-sheet",id==="visitor");$("drawer").classList.toggle("skill-sheet",id==="research"&&!TRAINING_MODE);$("drawer").hidden=false;document.body.classList.add("drawer-open");renderDrawer(true);if(id==="customer"&&Talk.current&&!Talk.current.hold&&!Talk.current.actions.length&&Talk.current.name===selectedOrder()?.name)Talk.close();if(changed){resetDrawerScroll();if(world){world.easeCamera?.();world.camera()}}}
+function openDrawer(id){window.alchemistCloseDesktopLayers?.();Ways.arrive();const changed=drawer!==id||$("drawer").hidden;if(changed){window.alchemistStopVoice?.();recipeExpanded=false;recipeQuery="";if($("recipeSearch"))$("recipeSearch").value="";recipeListKey=null;drawerHTMLCache=null;drawerKey=null;resetDrawerScroll()}drawer=id;if(changed&&id==="research")Skilltree.opened();if(changed)Extend.emit("drawer",id);$("drawer").classList.toggle("visitor-sheet",id==="visitor");$("drawer").classList.toggle("skill-sheet",id==="research"&&!TRAINING_MODE);$("drawer").hidden=false;document.body.classList.add("drawer-open");renderDrawer(true);if(id==="customer"&&Talk.current&&!Talk.current.hold&&!Talk.current.actions.length&&Talk.current.name===selectedOrder()?.name)Talk.close();if(changed){resetDrawerScroll();if(world){world.easeCamera?.();world.camera()}}}
 
 function closeDrawer(){const wasOpen=!!drawer;Ways.arrive();if(drawer==="forestKeeper"&&lastStoryEnding){lastStoryEnding=null;refreshStory()}window.alchemistStopVoice?.();$("drawer").classList.remove("visitor-sheet","skill-sheet");drawer=null;drawerKey=null;drawerHTMLCache=null;recipeExpanded=false;recipeQuery="";recipeListKey=null;drawerDirty=false;$("drawer").hidden=true;document.body.classList.remove("drawer-open");resetDrawerScroll();window.alchemistSyncDrawerPrimary?.();renderTutorial();if(wasOpen&&world){world.easeCamera?.();world.camera()}}
 function near(id){if(world?.inCourtyard)return !!world.nearExterior(id);let st=STATIONS.find(x=>x.id===id);return st&&world&&dist(world.player,st)<=110}
@@ -4647,7 +4813,7 @@ function processAction(a){if(a==="reloadSave"){location.reload?.();return}if(!ch
  if(type==="confirmReset"){clearTimeout(purchaseTimer);purchaseLockedUntil=0;purchaseDrawer=null;if(saveConflict){toast("Ein anderer Tab hat gespeichert. Bitte Seite neu laden.");$("modal").close();return}if(world?.inCourtyard)world.exitCourtyard();s=initial();shop=s.shop;Celebration.clear();announcedRank=rankName(ranks,s.xp);announcedShopRank=rankName(shopRanks,shop.rep);selectedUid=null;selectedRefineBatch=1;selectedBatch=1;stockQty=5;previousArrivals="";closeDrawer();$("modal").close();if(world){Object.assign(world.player,PLAYER_START);world.clerkActor=null;if(world.clearCustomer)world.clearCustomer();if(world.cancelRoute)world.cancelRoute();world.path=[];world.destination=null;world.npc.clear();world.departures=[];world.camera()}spawnCustomer();change("Neuer Laden eröffnet.");return}
  // Station operations are never available remotely.
  if(type==="harvest"&&drawer==="herbs"&&near("herbs")){gatherAtStation();return}
- if(drawer==="brew"&&near("brew")){if(type==="pick"&&!shop.devices.brew&&unlocked(id)){if(s.selection.length===2)s.selection=[];s.selection.push(id);const r=currentRecipe();if(r&&template(r.id)&&resonanceKnown(r.id))s.mode=r.mode}else if(type==="remove"&&!shop.devices.brew)s.selection.splice(id,1);else if(type==="clearSelection"&&!shop.devices.brew)s.selection=[];else if(type==="batch"&&!shop.devices.brew&&Number.isInteger(id)&&id>=1&&id<=maxBatch())selectedBatch=id;else if(type==="mode"&&!shop.devices.brew&&modes.includes(v))s.mode=v;else if(type==="repeatbrew"){repeatBrew();return}else if(type==="start"){startBase();return}else if(type==="collect"&&v==="brew"){collectDevice("brew");return}}
+ if(drawer==="brew"&&near("brew")){if(type==="pick"&&!shop.devices.brew&&unlocked(id)){if(s.selection.length===2)s.selection=[];s.selection.push(id);Extend.emit("picked",id);const r=currentRecipe();if(r&&template(r.id)&&resonanceKnown(r.id))s.mode=r.mode}else if(type==="remove"&&!shop.devices.brew)s.selection.splice(id,1);else if(type==="clearSelection"&&!shop.devices.brew)s.selection=[];else if(type==="batch"&&!shop.devices.brew&&Number.isInteger(id)&&id>=1&&id<=maxBatch())selectedBatch=id;else if(type==="mode"&&!shop.devices.brew&&modes.includes(v))s.mode=v;else if(type==="repeatbrew"){repeatBrew();return}else if(type==="start"){startBase();return}else if(type==="collect"&&v==="brew"){collectDevice("brew");return}}
  if(drawer==="refine"&&near("refine")){if(type==="refinebatch"&&Number.isInteger(id)&&id>=1&&id<=refineMax())selectedRefineBatch=id;if(type==="refine"){startRefine(id);return}if(type==="collect"&&v==="refine"){collectDevice("refine");return}}
  if(drawer==="shelf"&&near("shelf")){if(type==="stock"){stock(id,stockQty);return}if(type==="unstock"){unstock(id);return}if(type==="stockorders"){stockOrders();return}if(type==="stockall"){stockAll();return}if(type==="stockqty"&&[1,5,10].includes(id))stockQty=id}
  if(type==="serve"&&((drawer==="counter"&&near("counter"))||(drawer==="customer"&&v===selectedUid&&nearOrder(v)))){serve(v);return}
@@ -4972,7 +5138,7 @@ shop.position={x:world.player.x,y:world.player.y};if(TEST_MODE){document.body.cl
 "use strict";
 // Shared, backward-compatible audio controls for the title screen and the game.
 window.AlchemistAudioPrefs=(()=>{
- const labels={music:"Fantasy-Musik",ambience:"Raumgeräusche",clicks:"Tastenklicks & Aktionen",celebrations:"Erfolgsklänge",voices:"Besucherstimmen"};
+ const labels={music:"Musik",ambience:"Umgebung",clicks:"Effekte & Schritte",celebrations:"Erfolgsklänge",voices:"Besucherstimmen"};
  const ids=Object.keys(labels);
  function load(key){const p={volume:{}};let old=null;try{old=JSON.parse(localStorage.getItem(key)||"null")}catch{}for(const id of ids){p[id]=typeof old?.[id]==="boolean"?old[id]:true;const v=old?.volume?.[id];p.volume[id]=typeof v==="number"&&Number.isFinite(v)?Math.max(0,Math.min(100,v)):100}return p}
  function save(key,p){try{localStorage.setItem(key,JSON.stringify(p))}catch{}}
@@ -4994,30 +5160,36 @@ window.AlchemistAudioPrefs=(()=>{
  music.loop=true;music.preload="none";achievement.preload="auto";watch("Fantasy-Musik",music);watch("Erfolgsklang",achievement);
  function watch(label,track){for(const event of ["playing","pause","ended"])track.addEventListener(event,()=>window.alchemistTestSound?.(label+" · "+(event==="playing"?"spielt":event==="pause"?"pausiert":"beendet")))}
  const gainFor=(id,original)=>settings[id]?original*settings.volume[id]/100:0;
- let started=false,ctx=null,scene="shop",lastEffect=0,musicPending=new WeakSet();const button=document.getElementById("audioSettings");
- function setTrack(track,active,volume){track.volume=volume;if(active&&volume>0){if(track.paused&&!musicPending.has(track)){musicPending.add(track);try{Promise.resolve(track.play()).catch(()=>{}).finally(()=>musicPending.delete(track))}catch{musicPending.delete(track)}}}else if(!track.paused||musicPending.has(track))track.pause()}
- function playback(){const active=started&&!document.hidden;setTrack(music,active,gainFor("music",.28));for(const [id,track] of Object.entries(tracks))setTrack(track,active&&id===scene,gainFor("ambience",id==="shop"?.26:.27));achievement.volume=gainFor("celebrations",.30);
+ let started=false,ctx=null,scene="shop",musicPending=new WeakSet();const button=document.getElementById("audioSettings");
+ // Aufnahmen werden weich ein- und ausgeblendet; der Regler in den Einstellungen wirkt sofort.
+ const fade=new Map(),retry=new Map();
+ function setTrack(track,active,volume,share,slow){let f=fade.get(track)||0;const goal=active&&volume>0?share:0;f=Math.abs(goal-f)<=slow?goal:f+Math.sign(goal-f)*slow;if(!active||!volume)f=0;fade.set(track,f);track.volume=Math.max(0,Math.min(1,volume*f*f));
+  if(f>0||goal>0){if(track.paused&&!musicPending.has(track)&&Date.now()>=(retry.get(track)||0)){musicPending.add(track);try{Promise.resolve(track.play()).catch(()=>retry.set(track,Date.now()+4000)).finally(()=>musicPending.delete(track))}catch{musicPending.delete(track)}}}else if(!track.paused||musicPending.has(track))track.pause()}
+ function mixTracks(){const active=started&&!document.hidden,part=Klang.mix(scene);setTrack(music,active,gainFor("music",.28),part.music,.03);for(const [id,track] of Object.entries(tracks))setTrack(track,active,gainFor("ambience",id==="shop"?.26:.27),id===scene?part.ambience:0,.07)}
+ function playback(){mixTracks();achievement.volume=gainFor("celebrations",.85);if(ctx&&(document.hidden||!prefs.ids.some(id=>gainFor(id,1))))ctx.suspend().catch(()=>{});else if(ctx&&started&&ctx.state!=="running")ctx.resume().catch(()=>{});
   if(!achievement.volume||document.hidden)window.alchemistStopCelebration();
   if(button){const on=prefs.ids.some(id=>settings[id]&&settings.volume[id]>0);button.classList.toggle("muted",!on);button.textContent=on?"♫":"♪";button.setAttribute("aria-label",on?"Klangeinstellungen":"Ton aus · Klangeinstellungen")}
  }
  window.alchemistRoomChanged=id=>{if(rooms[id]&&scene!==id){scene=id;playback()}};
  window.alchemistStopCelebration=()=>{try{achievement.pause();achievement.currentTime=0}catch{}};
  window.alchemistPlayCelebration=()=>{if(!gainFor("celebrations",1)||!started||document.hidden)return;try{achievement.currentTime=0;achievement.play().catch(()=>{})}catch{}};
- function context(){const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return null;if(!ctx)ctx=new AC();if(ctx.state==="suspended")ctx.resume().catch(()=>{});return ctx}
- function clickSound(){const volume=gainFor("clicks",.085);if(!volume||document.hidden)return;try{if(!context())return;const count=Math.max(1,Math.floor(ctx.sampleRate*.045)),buffer=ctx.createBuffer(1,count,ctx.sampleRate),samples=buffer.getChannelData(0);for(let i=0;i<count;i++)samples[i]=(Math.random()*2-1)*Math.exp(-i/(count*.14));const src=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),gain=ctx.createGain();src.buffer=buffer;filter.type="lowpass";filter.frequency.value=1700;gain.gain.value=volume;src.connect(filter).connect(gain).connect(ctx.destination);src.start();window.alchemistTestSound?.("Tastenklick · gespielt")}catch{}}
- // Short original non-musical action cues, quieter than the UI. Never play for other rooms.
- window.alchemistPlayEffect=(kind)=>{if(kind==="step"){const v=gainFor("clicks",.05);if(!started||!v||document.hidden)return;try{if(!context())return;const t=ctx.currentTime,o=ctx.createOscillator(),g=ctx.createGain();o.type="triangle";o.frequency.setValueAtTime(95+Math.random()*30,t);o.frequency.exponentialRampToValueAtTime(48,t+.07);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+.09);o.connect(g).connect(ctx.destination);o.start(t);o.stop(t+.1)}catch{}return}const volume=gainFor("clicks",.075);if(!started||!volume||document.hidden||Date.now()-lastEffect<180)return;const presets={sale:[880,1320,.18,"Verkauf · Münzen"],brew:[150,370,.27,"Kessel · Anheizen"],Ruhe:[196,147,.6,"Kessel · Ruhe"],Fluss:[220,330,.45,"Kessel · Fluss"],Impuls:[110,660,.2,"Kessel · Impuls"],solve:[392,784,.7,"Rätsel · Es geht auf"],wrong:[180,120,.3,"Rätsel · Noch nicht"],collect:[540,950,.22,"Elixier · Abholen"],garden:[300,600,.18,"Garten · Handgriff"],"klang-hoch":[1318,1310,1.1,"Klanghalm · hoch"],"klang-tief":[523,520,1.3,"Klanghalm · tief"],"klang-mittel":[880,875,1.2,"Klanghalm · Mitte"]},p=presets[kind];if(!p)return;try{if(!context())return;lastEffect=Date.now();const [a,b,d,label]=p,t=ctx.currentTime,o=ctx.createOscillator(),g=ctx.createGain();o.type="sine";o.frequency.setValueAtTime(a,t);o.frequency.exponentialRampToValueAtTime(b,t+d*.55);g.gain.setValueAtTime(.001,t);g.gain.linearRampToValueAtTime(volume,t+.018);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(ctx.destination);o.start(t);o.stop(t+d);window.alchemistTestSound?.(label.replace(" · "," – ")+" · gespielt")}catch{}};
+ function context(){const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return null;if(!ctx)ctx=new AC();if(ctx.state!=="running"&&!document.hidden)ctx.resume().catch(()=>{});return ctx}
+ function clickSound(){const volume=gainFor("clicks",.085);if(!volume||document.hidden)return;try{if(!context())return;const count=Math.max(1,Math.floor(ctx.sampleRate*.045)),buffer=ctx.createBuffer(1,count,ctx.sampleRate),samples=buffer.getChannelData(0);for(let i=0;i<count;i++)samples[i]=(Math.random()*2-1)*Math.exp(-i/(count*.14));const src=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),gain=ctx.createGain();src.buffer=buffer;filter.type="lowpass";filter.frequency.value=1700;gain.gain.value=volume*(.85+Math.random()*.15);src.connect(filter).connect(gain).connect(Klang.out());src.start();window.alchemistTestSound?.("Tastenklick · gespielt")}catch{}}
+ // Effekte, Schritte und die erzeugte Musik stehen in teile/klang.js.
+ window.alchemistPlayEffect=kind=>{Klang.effect(kind)};
  let voiceTimer=null,voiceText=null,voiceFull="",voiceLabel="",voiceNodes=new Set();
  window.alchemistStopVoice=()=>{clearInterval(voiceTimer);voiceTimer=null;if(voiceText){voiceText.textContent=voiceFull;voiceText.style.minHeight="";voiceText.closest(".visitor-dialogue")?.querySelector("[data-voice-skip]")?.setAttribute("hidden","")}voiceText=null;for(const node of voiceNodes){try{node.stop()}catch{}}voiceNodes.clear();if(voiceLabel){window.alchemistTestSound?.(voiceLabel+" · beendet");voiceLabel=""}};
- function syllable(id,i){let volume=gainFor("voices",.045);if(!volume||!started||document.hidden)return;try{if(!context())return;let hash=[...id].reduce((a,c)=>((a*31+c.charCodeAt(0))>>>0),0),base=120+hash%190,t=ctx.currentTime;const o=ctx.createOscillator(),g=ctx.createGain(),f=ctx.createBiquadFilter();o.type="triangle";o.frequency.setValueAtTime(base*(1+(i%5)*.045),t);o.frequency.exponentialRampToValueAtTime(base*.82,t+.09);f.type="lowpass";f.frequency.value=900+hash%1100;g.gain.setValueAtTime(.001,t);g.gain.linearRampToValueAtTime(volume,t+.015);g.gain.exponentialRampToValueAtTime(.001,t+.10);o.connect(f).connect(g).connect(ctx.destination);voiceNodes.add(o);o.onended=()=>voiceNodes.delete(o);o.start(t);o.stop(t+.11)}catch{}}
+ function syllable(id,i){let volume=gainFor("voices",.045);if(!volume||!started||document.hidden)return;try{if(!context())return;let hash=[...id].reduce((a,c)=>((a*31+c.charCodeAt(0))>>>0),0),base=120+hash%190,t=ctx.currentTime;const o=ctx.createOscillator(),g=ctx.createGain(),f=ctx.createBiquadFilter();o.type="triangle";o.frequency.setValueAtTime(base*(1+(i%5)*.045),t);o.frequency.exponentialRampToValueAtTime(base*.82,t+.09);f.type="lowpass";f.frequency.value=900+hash%1100;g.gain.setValueAtTime(.001,t);g.gain.linearRampToValueAtTime(volume,t+.015);g.gain.exponentialRampToValueAtTime(.001,t+.10);o.connect(f).connect(g).connect(Klang.out());voiceNodes.add(o);o.onended=()=>voiceNodes.delete(o);o.start(t);o.stop(t+.11)}catch{}}
  window.alchemistMumble=(id,i)=>syllable(String(id),i);
  window.alchemistAnimateDialogue=(target)=>{window.alchemistStopVoice();const box=target?.closest?.(".visitor-dialogue[data-speaker]")||document.querySelector(".visitor-dialogue[data-speaker]"),p=box?.querySelector("p");if(!p)return;voiceText=p;voiceFull=window.alchTr?window.alchTr(p.textContent):p.textContent;const full=voiceFull,id=box.dataset.speaker;let i=0,reduced=window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;if(!reduced){p.style.minHeight=Math.ceil(p.getBoundingClientRect().height)+"px";p.textContent="";box.querySelector("[data-voice-skip]")?.removeAttribute("hidden")}if(gainFor("voices",1)&&started){voiceLabel="Besucherstimme – "+(box.dataset.name||id);window.alchemistTestSound?.(voiceLabel+" · spielt")}if(reduced&&!voiceLabel){window.alchemistStopVoice();return}voiceTimer=setInterval(()=>{if(!p.isConnected||document.hidden){window.alchemistStopVoice();return}i=Math.min(full.length,i+3);if(!reduced)p.textContent=full.slice(0,i);if(i%9===3)syllable(id,i);if(i>=full.length)window.alchemistStopVoice()},45)};
  document.addEventListener("click",e=>{if(e.target.closest?.("[data-voice-replay]"))window.alchemistAnimateDialogue(e.target);if(e.target.closest?.("[data-voice-skip]"))window.alchemistStopVoice()});
  function openSound(){const modal=document.getElementById("modal");document.getElementById("modalBody").innerHTML='<h2>Klänge</h2>'+prefs.render(settings);if(typeof openGameModal==="function")openGameModal();else{if(!modal.open)modal.showModal();document.getElementById("modalBody").scrollTop=0;}}
  if(button)button.addEventListener("click",openSound);
- const changed=id=>{if(id==="voices"&&!gainFor("voices",1))window.alchemistStopVoice();playback()};
+ const changed=id=>{if(id==="clicks")Klang.play("collect");if(id==="voices"&&!gainFor("voices",1))window.alchemistStopVoice();playback()};
  document.addEventListener("input",e=>prefs.interact(e,settings,key,changed));
- document.addEventListener("click",e=>{const target=e.target.closest?.("button,a,summary");if(target?.disabled)return;if(!started){started=true;scene=document.getElementById("world")?.dataset.scene||"shop";playback()}if(prefs.interact(e,settings,key,changed))return;if(target)clickSound()},true);
+ function begin(){if(started)return;started=true;scene=document.getElementById("world")?.dataset.scene||"shop";context();playback()}
+ document.addEventListener("keydown",e=>{if(e.isTrusted&&!["Escape","Tab","Shift","Control","Alt","Meta"].includes(e.key))begin()},true);
+ document.addEventListener("click",e=>{const target=e.target.closest?.("button,a,summary");if(target?.disabled)return;begin();retry.clear();if(prefs.interact(e,settings,key,changed))return;if(target)clickSound()},true);
  document.addEventListener("visibilitychange",()=>{playback();if(document.hidden)window.alchemistStopVoice()});
  window.addEventListener("pagehide",()=>{music.pause();for(const t of Object.values(tracks))t.pause();window.alchemistStopCelebration();window.alchemistStopVoice()});
 // Leise Ortsklänge aus dem Rechner: Regen, Tropfen in der Grotte, das Brummen der langen Nacht.
@@ -5025,13 +5197,15 @@ window.AlchemistAudioPrefs=(()=>{
  function placeSounds(){
   const now=window.alchemistPlace?.()||{},base=started&&!document.hidden?gainFor("ambience",1):0;if(!layers&&!(base&&(now.rain||now.night||now.grotto)))return;
   try{if(!context())return;if(!layers){const len=ctx.sampleRate*2,buf=ctx.createBuffer(1,len,ctx.sampleRate),d=buf.getChannelData(0);for(let i=0;i<len;i++)d[i]=Math.random()*2-1;
-    const noise=ctx.createBufferSource(),f=ctx.createBiquadFilter(),rain=ctx.createGain();noise.buffer=buf;noise.loop=true;f.type="bandpass";f.frequency.value=2600;f.Q.value=.4;rain.gain.value=0;noise.connect(f).connect(rain).connect(ctx.destination);noise.start();
-    const o1=ctx.createOscillator(),o2=ctx.createOscillator(),night=ctx.createGain();o1.frequency.value=55;o2.frequency.value=58.3;night.gain.value=0;o1.connect(night);o2.connect(night);night.connect(ctx.destination);o1.start();o2.start();layers={rain,night}}
-   const t=ctx.currentTime;layers.rain.gain.setTargetAtTime(now.rain?base*.035*(now.indoor?.35:1):0,t,.8);layers.night.gain.setTargetAtTime(now.night?base*.05:0,t,1.5);
-   if(base&&now.grotto&&Math.random()<.55){const o=ctx.createOscillator(),g=ctx.createGain(),h=900+Math.random()*900;o.frequency.setValueAtTime(h,t);o.frequency.exponentialRampToValueAtTime(h*1.6,t+.05);g.gain.setValueAtTime(base*.05,t);g.gain.exponentialRampToValueAtTime(.001,t+.25);o.connect(g).connect(ctx.destination);o.start(t);o.stop(t+.3)}
+    const noise=ctx.createBufferSource(),f=ctx.createBiquadFilter(),rain=ctx.createGain();noise.buffer=buf;noise.loop=true;f.type="bandpass";f.frequency.value=2600;f.Q.value=.4;rain.gain.value=0;noise.connect(f).connect(rain).connect(Klang.out());noise.start();
+    const o1=ctx.createOscillator(),o2=ctx.createOscillator(),night=ctx.createGain();o1.frequency.value=55;o2.frequency.value=58.3;night.gain.value=0;o1.connect(night);o2.connect(night);night.connect(Klang.out());o1.start();o2.start();layers={rain,night}}
+   const t=ctx.currentTime;layers.rain.gain.setTargetAtTime(now.rain?base*.035*(now.indoor?.35:1):0,t,.8);layers.night.gain.setTargetAtTime(now.night?base*.025:0,t,1.5);
+   if(base&&now.grotto&&Math.random()<.35)Klang.play("tropfen");
   }catch{}
  }
- setInterval(placeSounds,900);
+ Klang.start({context,gain:gainFor,active:()=>started&&!document.hidden,log:t=>window.alchemistTestSound?.(t)});
+ setInterval(()=>{if(started&&!document.hidden)mixTracks()},120);
+ setInterval(()=>{placeSounds();try{Klang.tick()}catch(e){console.error(e)}},900);
  playback();
 })();
 window.alchemistPlace=()=>({rain:!world?.inForest&&typeof Find!=="undefined"&&Find.rain()&&world?.inCourtyard||Ambience.rainy(shop)&&world?.forestArea!=="grotto",indoor:!world?.inCourtyard||world?.inAnnex||world?.inGarden,night:!!world?.inForest&&(Night.dark(shop)||Mission.searching(shop)),grotto:!!world?.inForest&&world.forestArea==="grotto"});

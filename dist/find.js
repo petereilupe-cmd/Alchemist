@@ -33,7 +33,7 @@ function place(){world?.hideVillagers?.();const inShop=!!world&&!world.inCourtya
  if(inShop&&ninja&&g.step===0&&!announced&&!drawer&&!Talk.current&&dist(ninja,HOME)<9){announced=true;offer()}}
 function dig(){const g=state(),p=spot();
  if(dist(world.player,p)>120){world.moveTo(p);toast("Geh zur trockenen Stelle und drücke noch einmal.");return}
- g.step=3;g.rainDay=shop.day;s.campaign.seeds.push(2);s.materials[2]=(s.materials[2]||0)+5;if(!s.campaign.scrolls.includes(2))s.campaign.scrolls.push(2);shop.ownMixes=(shop.ownMixes||[]).filter(x=>x!==2);
+ g.step=3;g.rainDay=shop.day;window.alchemistPlayEffect?.("fund");s.campaign.seeds.push(2);s.materials[2]=(s.materials[2]||0)+5;if(!s.campaign.scrolls.includes(2))s.campaign.scrolls.push(2);shop.ownMixes=(shop.ownMixes||[]).filter(x=>x!==2);
  say("Du hast ihn gefunden! Hier sind fünf Glutsteine und das Rezept für "+ITEMS[2].name+". Es steht jetzt in deinem Rezeptbuch am Kessel.");place();}
 function act(id){if(id.startsWith("weed")){clean(Number(id.slice(4)));return}const g=state();if(has())return;if(id==="open"){offer();return}
  if(id==="yes"&&g.step===0){g.step=1;say("Gut. Braue sie und behalte sie im Rucksack.")}

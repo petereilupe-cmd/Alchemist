@@ -9,7 +9,7 @@
 // Extend.spots(()=>[{id,x,y,w,h,label,run}]) -> Antippbares in der Welt (wie MissionUI.spots)
 // Extend.goal(()=>null|{icon,title,detail,action,button,first}) -> Ziel im Wegweiser
 // Extend.card(()=>html)                    -> Karte im Fenster „Aufträge“
-// Extend.on("dayStart|dayEnd|tick|served|brewed",daten=>…)
+// Extend.on("dayStart|dayEnd|tick|served|brewed|picked|drawer",daten=>…)
 // Extend.test("Beschriftung",()=>…)        -> Knopf im Testmodus
 const Extend=(()=>{
  const saves={},drawers={},actions={},talks=[],draws={},people={},spots=[],goals=[],cards=[],events={},tests=[];

@@ -156,7 +156,7 @@ const MissionUI=(()=>{
  }
  function kettle(id){
   if(drawer!=="brew"||!near("brew"))return;if(id==="stir"){stir();return}
-  if(k_(id,"pick"))Mission.pick(shop,id.slice(5));else if(k_(id,"tone"))Mission.tone(shop,id.slice(5));
+  if(k_(id,"pick")){Mission.pick(shop,id.slice(5));Extend.emit("picked",0)}else if(k_(id,"tone"))Mission.tone(shop,id.slice(5));
   else{if(shop.devices.brew)return;const r=Mission.brew(shop);if(r==="ok"){const now=Date.now();shop.devices.brew={kind:"quest",id:-1,questId:"ilvi",start:now,end:now+Mission.DURATION,q:1,yield:0,reservedSpace:0,mode:st().mode};change("„Heimweg“ wird gebraut","brew","⚗ Start");document.querySelector(".stir-card")?.scrollIntoView?.({block:"start"});return}if(r)window.alchemistPlayEffect?.("wrong")}
   save();renderDrawer(true);
  }

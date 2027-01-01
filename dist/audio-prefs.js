@@ -1,7 +1,7 @@
 "use strict";
 // Shared, backward-compatible audio controls for the title screen and the game.
 window.AlchemistAudioPrefs=(()=>{
- const labels={music:"Fantasy-Musik",ambience:"Raumgeräusche",clicks:"Tastenklicks & Aktionen",celebrations:"Erfolgsklänge",voices:"Besucherstimmen"};
+ const labels={music:"Musik",ambience:"Umgebung",clicks:"Effekte & Schritte",celebrations:"Erfolgsklänge",voices:"Besucherstimmen"};
  const ids=Object.keys(labels);
  function load(key){const p={volume:{}};let old=null;try{old=JSON.parse(localStorage.getItem(key)||"null")}catch{}for(const id of ids){p[id]=typeof old?.[id]==="boolean"?old[id]:true;const v=old?.volume?.[id];p.volume[id]=typeof v==="number"&&Number.isFinite(v)?Math.max(0,Math.min(100,v)):100}return p}
  function save(key,p){try{localStorage.setItem(key,JSON.stringify(p))}catch{}}

@@ -16,7 +16,7 @@ const CaseUI=(()=>{
  const scene=(title,lines,id,handlers)=>NightScene.show(title,lines,"","case-"+id,handlers||{done:()=>{}});
  // ---------- Fundstücke ----------
  function found(k){
-  if(!Case.find(shop,k))return false;const q=Case.active(shop);window.alchemistPlayEffect?.("solve");log("Spur notiert: "+q.clues[k].name);
+  if(!Case.find(shop,k))return false;const q=Case.active(shop);window.alchemistPlayEffect?.("fund");log("Spur notiert: "+q.clues[k].name);
   toast("Spur notiert: "+q.clues[k].name+(st().clues.length===2?" · Die Akte ist offen.":""));
   if(st().open==="glaeser"&&Case.open(shop,"brief"))setTimeout(()=>toast("Im Briefkasten klappert etwas."),2600);
   refresh();return true;
@@ -149,7 +149,7 @@ const CaseUI=(()=>{
  function change_(r,col,value){
   const x=Case.set(shop,r,col,value);if(x===null)return false;
   message={locked:"Zwei Zeilen stimmen. Die Tinte trocknet.",solved:"",open:"Noch passt nicht alles zusammen. Lies die Spuren noch einmal.",set:""}[x]||"";
-  if(x==="locked"||x==="solved"){window.alchemistPlayEffect?.("solve");toast(x==="solved"?"Alle Zeilen stimmen.":message)}
+  if(x==="locked"||x==="solved"){window.alchemistPlayEffect?.(x==="solved"?"solve":"richtig");toast(x==="solved"?"Alle Zeilen stimmen.":message)}
   hintText="";document.activeElement?.blur?.();save();renderDrawer(true);updateHUD();return true;
  }
  // Ziel für den Wegweiser, ohne zu verraten, was es dort zu sehen gibt.

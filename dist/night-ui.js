@@ -53,7 +53,7 @@ const NightScene=(()=>{
  }
  function close(){const d=el("nightCinema");if(d)d.hidden=true;document.body.classList.remove("scene-open");const after=own?.done;own=null;flushNotices();after?.()}
  function choose(n){const o=lines[i]?.ask?.[n];if(!o)return;if(own)own.answer?.(o.id);else Night.answer_(shop,key+":"+i,o.trust);save();const again=o.again?[{...lines[i],ask:lines[i].ask.filter(x=>x!==o)}]:[];lines=[...lines.slice(0,i),["Du",o.say.replace(/[„“]/g,"")],...o.reply,...again,...lines.slice(i+1)];render()}
- function next(){if(lines[i]?.ask)return;i++;if(i>=lines.length+(outro?1:0))close();else render()}
+ function next(){if(lines[i]?.ask)return;i++;window.alchemistPlayEffect?.("seite");if(i>=lines.length+(outro?1:0))close();else render()}
  function show(head,script,end="",id=head,handlers=null){if(!el("nightCinema"))return;title=head;key=id;own=handlers;lines=script.filter((l,n)=>own||!l.ask||!Night.state(shop).asked.includes(id+":"+n));outro=end;i=0;el("nightCinema").hidden=false;document.body.classList.add("scene-open");Talk.close();render();world?.keys.clear();el("nightCinemaClose")?.focus?.()}
  $("nightCinemaClose")?.addEventListener("click",next);$("nightCinemaSkip")?.addEventListener("click",close);
  $("nightCinemaChoices")?.addEventListener("click",e=>{const b=e.target.closest?.("[data-answer]");if(b){e.stopPropagation?.();choose(Number(b.dataset.answer))}});
@@ -69,11 +69,11 @@ function processNightAction(type,v){
   if(!["story","forestKeeper","forestJournal"].includes(drawer)||!Night.accept(shop,v,nightAll()))return false;
   const q=Night.active(shop);closeDrawer();Night.echo(false);nightGoForest();nightRefreshWorld();change("Die lange Nacht · "+q.title);NightScene.show(q.title,q.scene);return true;
  }
- if(type==="nightexamine"){if(!here(v)||!Night.examine(shop,v))return false;window.alchemistPlayEffect?.("garden");nightRefreshWorld();change("Fund · "+Night.stations[v].name,v,"✧");NightScene.show(Night.stations[v].name,Night.active(shop).evidence[v].talk);return true}
+ if(type==="nightexamine"){if(!here(v)||!Night.examine(shop,v))return false;window.alchemistPlayEffect?.("fund");nightRefreshWorld();change("Fund · "+Night.stations[v].name,v,"✧");NightScene.show(Night.stations[v].name,Night.active(shop).evidence[v].talk);return true}
  if(type==="nightreplay"){const q=Night.active(shop);if(!q?.evidence[v])return false;NightScene.show(Night.stations[v].name,q.evidence[v].talk);return true}
  if(type==="nightplace"||type==="nightclear"){
   if(!here("nightCircle"))return false;const ok=type==="nightplace"?Night.place(shop,v):Night.clearCircle(shop);if(!ok)return false;
-  window.alchemistPlayEffect?.("click");save();nightRefreshWorld();if(Night.state(shop).active.solved)change("Die Nacht ist geordnet","nightCircle","◎",true);else renderDrawer(true);return true;
+  window.alchemistPlayEffect?.(Night.state(shop).active.solved?"solve":"click");save();nightRefreshWorld();if(Night.state(shop).active.solved)change("Die Nacht ist geordnet","nightCircle","◎",true);else renderDrawer(true);return true;
  }
  if(type==="nightdecide"){
   const q=Night.active(shop);if(!q||!here(q.decide.at))return false;
