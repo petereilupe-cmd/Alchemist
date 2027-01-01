@@ -2,7 +2,7 @@
 // Ausbauten kaufen.
 function cost(u){return {gold:Math.ceil(.75*u.price*Math.pow(u.step,level(u.id))),rp:Math.ceil(u.rp*Math.pow(u.step,level(u.id)))}}
 function allowed(u){return shop.rep>=(u.rep||0)&&u.requires.every(id=>level(id)>0)&&(!u.all||recipes.every(r=>s.known.includes(r.id)))}
-const PURCHASE_TYPES=new Set(["buy","shopbuy","staffhire","stafftrain","gardenbuild","gardenextend","buildannex","marketbuy","showcase"]);
+const PURCHASE_TYPES=new Set(["buy","shopbuy","staffhire","stafftrain","gardenbuild","gardenextend","buildannex","marketbuy","showcase","moebel"]);
 let purchaseLockedUntil=0,purchaseDrawer=null,purchaseTimer=null;
 const purchaseLockActive=()=>REAL_NOW()<purchaseLockedUntil;
 function syncPurchaseLock(){

@@ -143,7 +143,7 @@ class WorldCore{
  customerInfo(uid){return this.getCustomers().find(q=>q.uid===uid)||null}
  customerTarget(uid){const i=this.getCustomers().findIndex(q=>q.uid===uid);return i<0?null:CUSTOMER_TARGETS[Math.min(i,CUSTOMER_TARGETS.length-1)]}
  nearCustomer(maxDistance=NPC_RANGE,selectedFirst=true){if(this.inCourtyard)return null;const live=new Map(this.getCustomers().map(q=>[q.uid,q]));const nearby=[...this.npc.entries()].filter(([uid])=>live.has(uid)).map(([uid,p])=>({uid,p,d:dist(this.player,p),customer:live.get(uid)})).filter(a=>a.d<=maxDistance&&directClear(this.player,a.p)).sort((a,b)=>a.d-b.d);return (selectedFirst?nearby.find(a=>a.uid===this.selectedCustomer):null)||nearby[0]||null}
- orderText(p){if(p.wish)return "❋ Ein Anliegen";const r=ITEMS[p.item];return (r?.icon||"?")+" "+(r?.name||"Elixier")+" ×"+p.qty}
+ orderText(p){if(p.wish)return "❋ Ein Anliegen";const own=Kunden.title(shop.queue.find(q=>q.uid===p.uid));if(own)return own;const r=ITEMS[p.item];return (r?.icon||"?")+" "+(r?.name||"Elixier")+" ×"+p.qty}
  orderBubbleWidth(p){this.ctx.save();this.ctx.font="bold 19px AlchText,sans-serif";let w=clamp(this.ctx.measureText(this.orderText(p)).width+20,112,220);this.ctx.restore();return w}
  customerSignGeometry(p){let bw=this.orderBubbleWidth(p),x=p.x,top=p.y-160,dir="",visible=true;
   const w=this.viewport.clientWidth,h=this.viewport.clientHeight,sc=this.scale;
