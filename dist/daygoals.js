@@ -21,7 +21,7 @@ function goalStatus(){const g=goalInfo();return shop.dayRewarded?"Tagesbonus kas
 function dailyGoal(finalize=false){const g=goalInfo();if(guidedPractice()||shop.evening||shop.dayRewarded||!g.met||(g.perfect&&!finalize))return false;shop.dayRewarded=true;const {gold,rp}=g.bonus;s.gold+=gold;amountLedger("income",gold);s.rp+=rp;rewardNotice("Tagesziel geschafft: "+rewardText({gold,rp}));return true}
 
 // A stale tab must never continue mutating a save or overwrite it on pagehide.
-let lastSavedRaw=loadedSaveRaw,saveConflict=false,saveSequence=0;
+let lastSavedRaw=loadedSaveRaw,saveConflict=damagedSave!==null,saveSequence=0;
 const saveSession=typeof crypto!=="undefined"&&crypto.randomUUID?crypto.randomUUID():REAL_NOW().toString(36)+"-"+Math.random().toString(36).slice(2);
 function lockStaleTab(){
  if(saveConflict)return false;saveConflict=true;storageOK=false;
@@ -42,7 +42,7 @@ function save(){
  if(!checkSaveAuthority())return false;
  try{
   s.brewBatch=selectedBatch;s.lastAt=Date.now();s.revision=saveSession+"-"+(++saveSequence);
-  const raw=JSON.stringify(s);localStorage.setItem(KEY,raw);lastSavedRaw=raw;storageOK=true;rememberSaved();
+  const raw=JSON.stringify(s);try{localStorage.setItem(KEY,raw)}catch(e){if(!Rescue.yieldSpace())throw e;localStorage.setItem(KEY,raw)}lastSavedRaw=raw;storageOK=true;rememberSaved();
  }catch(e){storageOK=false}
  if($("saveText"))$("saveText").textContent=storageOK?(TRAINING_MODE?"Übungsstand gespeichert":"Lokal gespeichert"):"Speichern nicht möglich";
  return storageOK;

@@ -1,0 +1,11 @@
+Dieser Spielstand ist beschädigt|This save is damaged
+Er lässt sich nicht öffnen. Zum Glück liegt eine Kopie im Regal. Bis du wählst, wird nichts verändert.|It cannot be opened. Luckily there is a copy on the shelf. Nothing changes until you choose.
+Er lässt sich nicht öffnen, und eine Kopie gibt es noch nicht. Bis du wählst, wird nichts verändert.|It cannot be opened, and there is no copy yet. Nothing changes until you choose.
+Er lässt sich nicht öffnen. Zum Glück liegt eine Kopie im Regal.|It cannot be opened. Luckily there is a copy on the shelf.
+Er lässt sich nicht öffnen, und eine Kopie gibt es noch nicht.|It cannot be opened, and there is no copy yet.
+Bis du wählst, wird nichts verändert.|Nothing changes until you choose.
+Sicherung laden · Beginn von|Load the copy · start of
+Wirklich neu beginnen? Der alte Stand ist dann fort.|Really start over? The old save is then gone.
+Neu beginnen|Start over
+Zum Hauptmenü|To the main menu
+Die Sicherung ließ sich nicht laden.|The copy could not be loaded.

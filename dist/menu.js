@@ -6,6 +6,8 @@
  const fmt=n=>Math.max(0,Math.floor(Number(n)||0)).toLocaleString("de-DE");
  let chosen=1;
  function readSlot(i){try{const raw=localStorage.getItem(key(i));if(raw===null)return null;const p=JSON.parse(raw);return p?.version===1&&Array.isArray(p.materials)&&p.materials.length>=5&&Array.isArray(p.potions)&&p.potions.length>=15?p:{invalid:true}}catch{return {invalid:true}}}
+ // Zu einem unlesbaren Stand bietet das Spiel selbst die Sicherung an.
+ const hasCopy=i=>{try{return !!localStorage.getItem(key(i)+"-sicherung")}catch{return false}};
  const nameKey=i=>"alchemist-slot-name-"+i;
  const slotName=i=>{try{return localStorage.getItem(nameKey(i))||"Spielstand "+i}catch{return "Spielstand "+i}};
  function el(tag,props){return Object.assign(document.createElement(tag),props||{})}
@@ -18,7 +20,7 @@
  const worlds=()=>{const a=[];for(let i=1;i<=WORLDS;i++){const p=readSlot(i);if(p)a.push({i,p,name:slotName(i)})}return a};
  function openWorld(name,say){name=name.trim();if(!name){say("Bitte zuerst einen Namen eintippen.");return}
   const hit=worlds().find(w=>w.name.toLowerCase()===name.toLowerCase());
-  if(hit){if(hit.p.invalid){say("Dieser Stand ist nicht lesbar. Er wird nicht überschrieben.");return}go(hit.i);return}
+  if(hit){if(hit.p.invalid&&!hasCopy(hit.i)){say("Dieser Stand ist nicht lesbar. Er wird nicht überschrieben.");return}go(hit.i);return}
   let i=1;while(i<=WORLDS&&readSlot(i))i++;if(i>WORLDS){say("Alle "+WORLDS+" Plätze sind belegt.");return}
   chosen=i;try{localStorage.setItem(nameKey(i),name)}catch{}$("modeHeading").textContent="Neue Welt: "+name;page("mode")}
  function renderSlots(){const list=$("slotList");list.replaceChildren();

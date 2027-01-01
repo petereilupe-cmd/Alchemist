@@ -29,7 +29,7 @@ const Talk=(()=>{
 const Gifts=(()=>{
  const EVERY=4;
  const fresh=()=>({sales:0,count:0,day:0,pending:null});
- const normalize=raw=>{const g=fresh();if(!raw||typeof raw!=="object")return g;for(const k of ["sales","count","day","lastRecipe"])g[k]=Math.max(0,Math.floor(Number(raw[k])||0));if(raw.visits&&typeof raw.visits==="object")g.visits={...raw.visits};const p=raw.pending;if(p&&typeof p==="object"&&typeof p.name==="string")g.pending={name:p.name.slice(0,60),src:String(p.src||""),trust:!!p.trust};return g};
+ const normalize=raw=>{const g=fresh();if(!raw||typeof raw!=="object")return g;for(const k of ["sales","count","day","lastRecipe"])if(k!=="lastRecipe"||raw[k]!=null)g[k]=Math.max(0,Math.floor(Number(raw[k])||0));if(raw.visits&&typeof raw.visits==="object")g.visits={...raw.visits};const p=raw.pending;if(p&&typeof p==="object"&&typeof p.name==="string")g.pending={name:p.name.slice(0,60),src:String(p.src||""),trust:!!p.trust};return g};
  const state=()=>shop.gifts||(shop.gifts=fresh());
  // Höchstens ein Geschenk pro Spieltag, nur nach selbst bedienten Verkäufen.
  function sale(q){const g=state();g.sales++;g.visits||={};g.visits[q.name]=(g.visits[q.name]||0)+1;if(g.pending||g.day===shop.day||g.sales<EVERY)return false;g.sales=0;g.day=shop.day;g.pending={name:q.name,src:portrait(q),trust:g.visits[q.name]>=2};return true}

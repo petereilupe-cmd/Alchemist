@@ -2708,7 +2708,7 @@ const Talk=(()=>{
 const Gifts=(()=>{
  const EVERY=4;
  const fresh=()=>({sales:0,count:0,day:0,pending:null});
- const normalize=raw=>{const g=fresh();if(!raw||typeof raw!=="object")return g;for(const k of ["sales","count","day","lastRecipe"])g[k]=Math.max(0,Math.floor(Number(raw[k])||0));if(raw.visits&&typeof raw.visits==="object")g.visits={...raw.visits};const p=raw.pending;if(p&&typeof p==="object"&&typeof p.name==="string")g.pending={name:p.name.slice(0,60),src:String(p.src||""),trust:!!p.trust};return g};
+ const normalize=raw=>{const g=fresh();if(!raw||typeof raw!=="object")return g;for(const k of ["sales","count","day","lastRecipe"])if(k!=="lastRecipe"||raw[k]!=null)g[k]=Math.max(0,Math.floor(Number(raw[k])||0));if(raw.visits&&typeof raw.visits==="object")g.visits={...raw.visits};const p=raw.pending;if(p&&typeof p==="object"&&typeof p.name==="string")g.pending={name:p.name.slice(0,60),src:String(p.src||""),trust:!!p.trust};return g};
  const state=()=>shop.gifts||(shop.gifts=fresh());
  // Höchstens ein Geschenk pro Spieltag, nur nach selbst bedienten Verkäufen.
  function sale(q){const g=state();g.sales++;g.visits||={};g.visits[q.name]=(g.visits[q.name]||0)+1;if(g.pending||g.day===shop.day||g.sales<EVERY)return false;g.sales=0;g.day=shop.day;g.pending={name:q.name,src:portrait(q),trust:g.visits[q.name]>=2};return true}
@@ -3649,6 +3649,43 @@ const People=(()=>{
 })();
 
 
+// ----- teile/technik.js -----
+"use strict";
+// Zweite Sicherung: Zu jedem Tagesbeginn liegt eine Kopie des Spielstands bereit.
+// Ist der Stand beim Laden unlesbar, bleibt er unberührt, bis der Spieler entscheidet.
+const Rescue=(()=>{
+ const key=()=>KEY+"-sicherung";
+ const read=()=>{try{return localStorage.getItem(key())}catch(e){return null}};
+ // Erst nach dem Speichern des eigentlichen Stands. Reicht der Platz nicht, entfällt nur die Kopie.
+ function keep(){
+  if(TRAINING_MODE||saveConflict||!storageOK||!lastSavedRaw)return false;
+  try{localStorage.setItem(key(),lastSavedRaw);return true}catch(e){return false}
+ }
+ // Der Spielstand geht vor: Ist der Speicher voll, weicht die Kopie.
+ function yieldSpace(){try{if(localStorage.getItem(key())===null)return false;localStorage.removeItem(key());return true}catch(e){return false}}
+ function first(){if(read()===null)keep()}
+ // Nur anbieten, was sich wirklich laden lässt.
+ function offer(){const raw=read(),state=raw?restore(raw):null;return state?{raw,day:state.shop.day}:null}
+ function use(){const o=offer();if(!o)return false;try{localStorage.setItem(KEY,o.raw)}catch(e){return false}location.reload?.();return true}
+ function fresh(){try{localStorage.setItem(KEY,JSON.stringify(initial()))}catch(e){return false}location.reload?.();return true}
+ let sure=false;
+ const html=o=>'<div style="display:grid;gap:10px"><h2 id="rescueTitle">Dieser Spielstand ist beschädigt</h2><p>'+(o?"Er lässt sich nicht öffnen. Zum Glück liegt eine Kopie im Regal.":"Er lässt sich nicht öffnen, und eine Kopie gibt es noch nicht.")+' Bis du wählst, wird nichts verändert.</p>'
+  +(o?'<button type="button" class="btn block" data-rescue="use">Sicherung laden · Beginn von <span>Tag '+n(o.day)+'</span></button>':"")
+  +'<button type="button" class="btn block secondary" data-rescue="new">'+(sure?"Wirklich neu beginnen? Der alte Stand ist dann fort.":"Neu beginnen")+'</button><a class="btn block ghost" style="display:flex;align-items:center;justify-content:center;text-decoration:none" href="index.html?menu=1">Zum Hauptmenü</a></div>';
+ function show(){
+  if(damagedSave===null||typeof document==="undefined"||!document.body?.appendChild)return false;
+  let p=$("rescuePanel");
+  if(!p){p=document.createElement("section");p.id="rescuePanel";p.className="save-conflict-panel rescue-panel";p.setAttribute("role","alertdialog");p.setAttribute("aria-modal","true");p.setAttribute("aria-labelledby","rescueTitle");p.addEventListener("click",e=>{const k=e.target.closest?.("[data-rescue]")?.dataset.rescue;if(k==="use"){if(!use())toast("Die Sicherung ließ sich nicht laden.")}else if(k==="new"){if(sure)fresh();else{sure=true;p.innerHTML=html(offer());p.querySelector?.('[data-rescue="new"]')?.focus?.()}}});document.body.appendChild(p)}
+  p.innerHTML=html(offer());p.hidden=false;if($("modal")?.open)$("modal").close();
+  for(const el of document.body.children||[])if(el!==p)el.inert=true;
+  p.querySelector?.("button")?.focus?.();return true;
+ }
+ Extend.on("dayStart",keep);
+ if(typeof setTimeout==="function")setTimeout(()=>{if(damagedSave!==null)show();else first()},0);
+ return {key,keep,yieldSpace,offer,use,fresh,show,first};
+})();
+
+
 // ----- savegame.js -----
 "use strict";
 // Spielstand anlegen, laden, umziehen.
@@ -3661,7 +3698,7 @@ function failureKey(mix,mode){return Array.isArray(mix)&&mix.length===2&&mix.eve
 // Einzige Tabelle für die Geduld. Alle Hinweise im Spiel lesen diese Zahlen.
 const PATIENCE_GRACE=2,PATIENCE=Object.freeze({grace:120000,regular:75000,urgent:45000,stockup:90000,gift:80000,patient:120000,large:180000});
 function patienceFor(day,profile){return day<=PATIENCE_GRACE?PATIENCE.grace:PATIENCE[profile]||PATIENCE.regular}
-let loadedSaveRaw=null;
+let loadedSaveRaw=null,damagedSave=null;
 // Als Datei geöffnet, liefert mancher Browser beim Neuladen kurz einen leeren Speicher.
 // Dann noch einmal laden, statt den Spielstand mit einem neuen Spiel zu überschreiben.
 const fileHistory=()=>typeof location!=="undefined"&&location.protocol==="file:"&&typeof history!=="undefined"&&typeof history.replaceState==="function";
@@ -3675,16 +3712,41 @@ function emptyByAccident(raw){
   history.replaceState({saved:KEY,tries:state.tries+1},"");return true;
  }catch(e){return false}
 }
-function load(){let first=null;try{first=localStorage.getItem(KEY)}catch(e){}if(emptyByAccident(first)){location.reload();throw new Error("empty-storage-reload")}try{const raw=loadedSaveRaw=localStorage.getItem(KEY),d=raw&&JSON.parse(raw);if(d?.version===1&&Array.isArray(d.materials)&&d.materials.length>=5&&Array.isArray(d.potions)&&d.potions.length>=15){let base={...initial(),...d};base.shop={...freshShop(),...(d.shop||{})};base.shop.devices={brew:null,refine:null,...base.shop.devices};base.shop.story=Story.normalize(d.shop?.story);base.shop.forest=Forest.normalize(d.shop?.forest);base.shop.night=Night.normalize(d.shop?.night);base.shop.mission=Mission.normalize(d.shop?.mission);base.shop.gifts=Gifts.normalize(d.shop?.gifts);base.shop.folk=Folk.normalize(d.shop?.folk);base.shop.cases=Case.normalize(d.shop?.cases);Extend.normalize(base.shop,d.shop);base.shop.lights=Lights.normalize(d.shop?.lights);base.shop.ways=Ways.normalize(d.shop?.ways,Number(d.shop?.day)||1);base.shop.weeds=(d.shop?.weeds||[]).map(Number);base.shop.ownMixes=(d.shop?.ownMixes||[]).map(Number);base.shop.reserveDone=!!d.shop?.reserveDone;base.shop.find=d.shop?.find?{step:Number(d.shop.find.step)||0,tried:(d.shop.find.tried||[]).map(Number)}:null;const questJob=base.shop.devices.brew;Mission.repair(base.shop);if(questJob?.kind==="quest"&&questJob.questId!=="ilvi"&&(base.shop.story.active?.stage!=="brewing"||base.shop.story.active.id!==questJob.questId))base.shop.devices.brew=null;if(base.shop.story.active?.stage==="brewing"&&base.shop.devices.brew?.kind!=="quest")base.shop.story.active.stage="gather";base.shop.enterprise=Enterprise.normalize(d.shop?.enterprise,base.shop.up);base.shop.village=Village.normalize(d.shop?.village,base.shop.up);
- if(!TRAINING_MODE&&d.shop?.enterprise?.version!==2){if(!base.shop.dayRewarded&&!base.shop.evening)base.shop.dayTarget=Math.min(base.shop.dayTarget||2,targetForDay(base.shop.rep));base.shop.spawnTimer=Math.max(15000,base.shop.spawnTimer||0);base.shop.queue=base.shop.queue.map(q=>({...q,patience:Math.max(q.patience||0,300000)}));}base.materials=padded(d.materials,M.length);base.potions=padded(d.potions,ITEMS.length);base.shop.stock=padded(d.shop?.stock,ITEMS.length);base.shop.special=padded(d.shop?.special,SPECIAL.length);if(!TRAINING_MODE&&d.shop?.resourceVersion!==2){let converted=0;for(let i=0;i<base.shop.enterprise.garden.plots.length;i++){const p=base.shop.enterprise.garden.plots[i];if(p&&!isPlant(p.material)){const q=Enterprise.cropYield(p.material,base.shop.up.greenhouse||0,p.watered);base.materials[p.material]+=q;converted+=q;base.shop.enterprise.garden.plots[i]=null}}base.shop.resourceVersion=2;if(converted)base.logs.unshift({text:"Gartenumstellung: "+converted+" Mineralien aus alten Beeten geerntet und sicher in den Rucksack gelegt.",time:Date.now()});}base.shop.dayElapsed=d.shop?.dayElapsed??((d.shop?.activeMs||0)%210000);base.campaign=Campaign.normalize(d.campaign,{...snapshot(d),legacy:!d.campaign&&!TRAINING_MODE,testMode:TEST_MODE});if(TEST_MODE&&base.campaign.testUnlockAll&&d.materials.length<11){for(const i of [8,9,10])base.materials[i]=Math.max(8,base.materials[i]||0);base.known=[...new Set([...(base.known||[]),...Forest.recipes.map(r=>r.id)])]}if(!TRAINING_MODE&&d.shop&&!d.shop.supplyVersion){for(let i=0;i<5;i++)if(base.xp>=M[i].xp)base.materials[i]+=12;base.logs.unshift({text:"Neue Versorgung: 12 zusätzliche Rohstoffe je freigeschaltetem Material zum Update.",time:Date.now()});base.shop.supplyVersion=1}if(!d.shop?.dayTarget)base.shop.dayTarget=targetForDay(base.shop.rep);if(!d.campaign&&!TRAINING_MODE)base.logs.unshift({text:"Neue Reise: Besuche den Hof. Dein Labor, Ruf und alle bisherigen Entdeckungen bleiben erhalten.",time:Date.now()});if(!TRAINING_MODE){base.onboarding=normalizeOnboarding(d);if(PRACTICE_MODE&&!d.onboarding&&d.tutorial)base.onboarding.step=Math.max(0,Math.min(INTRO_COUNT,Math.floor(Number(d.tutorial.step)||0)));if(base.shop.enterprise.garden.built&&!base.campaign.seeds.includes(5))base.campaign.seeds.push(5);if(base.shop.up.refinery&&!base.campaign.scrolls.includes(15))base.campaign.scrolls.push(15)}base.shop.resonanceVerified=Array.isArray(d.shop?.resonanceVerified)?[...new Set(d.shop.resonanceVerified.filter(isBase))]:[];if(d.last?.perfect&&isBase(d.last.id)&&!base.shop.resonanceVerified.includes(d.last.id))base.shop.resonanceVerified.push(d.last.id);base.shop.resonanceHints=d.shop?.resonanceHints&&typeof d.shop.resonanceHints==="object"?d.shop.resonanceHints:{};base.shop.byproducts={slag:Math.max(0,Math.floor(Number(d.shop?.byproducts?.slag)||0)),odd:Math.max(0,Math.floor(Number(d.shop?.byproducts?.odd)||0))};base.shop.failedExperiments=Math.max(0,Math.floor(Number(d.shop?.failedExperiments)||0));base.shop.failedMixes=normalizeFailedMixes(d.shop?.failedMixes);base.shop.dayProductSales=padded(d.shop?.dayProductSales,ITEMS.length);if(!d.shop?.dayGoal||!["customers","product","revenue","perfect"].includes(d.shop.dayGoal.kind)||(d.shop.dayGoal.kind==="product"&&!ITEMS[d.shop.dayGoal.item]))base.shop.dayGoal={kind:"customers"};if(!d.shop?.patienceVersion)base.shop.queue=base.shop.queue.map(q=>({...q,patience:Math.max(1,Math.min(Number(q.patience)||patienceFor(base.shop.day,q.profile),patienceFor(base.shop.day,q.profile)))}));if((d.shop?.patienceVersion||0)<2)base.shop.queue=base.shop.queue.map(q=>q.qty>=5?({...q,patience:Math.max(Number(q.patience)||0,180000)}):q);base.shop.patienceVersion=2;base.gold=Math.max(0,Number(base.gold)||0);
+function load(){let first=null;try{first=localStorage.getItem(KEY)}catch(e){}if(emptyByAccident(first)){location.reload();throw new Error("empty-storage-reload")}
+ let raw=null;try{raw=loadedSaveRaw=localStorage.getItem(KEY)}catch(e){console.warn("Speicher nicht lesbar",e)}
+ const base=restore(raw);if(base)return base;
+ // Ein vorhandener, aber unlesbarer Stand bleibt liegen, bis der Spieler entscheidet (teile/technik.js).
+ if(raw!==null&&raw!=="")damagedSave=raw;
+ return initial();
+}
+// Ein einzelnes kaputtes Feld darf nicht den ganzen Laden kosten: falsche Arten werden durch den Anfangswert ersetzt.
+const kindOf=v=>v===null?"null":Array.isArray(v)?"list":typeof v==="number"&&!Number.isFinite(v)?"null":typeof v;
+function heal(target,fresh){for(const k in fresh)if(fresh[k]!==null&&fresh[k]!==undefined&&kindOf(target[k])!==kindOf(fresh[k]))target[k]=fresh[k]}
+function healDetails(base){
+ const shop=base.shop,ids=(l,ok)=>[...new Set(l.filter(i=>Number.isInteger(i)&&ok(i)))],whole=(o,k,min=0)=>{o[k]=Math.max(min,Math.floor(o[k]))};
+ for(const k of ["rp","xp","sold","contracts"])whole(base,k);for(const k of ["rep","served","missed","customerIndex","daySales","dayRevenue","revenue","dayLost"])whole(shop,k);whole(shop,"day",1);whole(shop,"dayTarget",1);
+ base.known=ids(base.known,isBase);shop.discovered=ids(shop.discovered,i=>!!ITEMS[i]&&!isBase(i));base.selection=base.selection.filter(i=>Number.isInteger(i)&&M[i]).slice(0,2);
+ if(!["Ruhe","Fluss","Impuls"].includes(base.mode))base.mode="Fluss";
+ base.logs=base.logs.filter(e=>e&&typeof e.text==="string").slice(0,30);
+ const seen=new Set();shop.queue=shop.queue.filter(q=>q&&typeof q.uid==="string"&&typeof q.name==="string"&&(q.wish||ITEMS[q.item]&&Number.isInteger(q.qty)&&q.qty>0)&&!seen.has(q.uid)&&seen.add(q.uid));
+ for(const q of shop.queue)if(!Number.isFinite(q.patience))q.patience=patienceFor(shop.day,q.profile);
+ for(const k of ["brew","refine"]){const d=shop.devices[k];if(d&&!(Number.isFinite(d.start)&&Number.isFinite(d.end)&&Number.isFinite(d.yield)&&(d.kind==="quest"||d.kind==="experiment"||ITEMS[d.id])))shop.devices[k]=null}
+ if(!Number.isFinite(shop.position.x)||!Number.isFinite(shop.position.y))shop.position={...PLAYER_START};
+ if(base.autoRecipe!==null&&!isBase(base.autoRecipe))base.autoRecipe=null;
+ shop.dayHistory=shop.dayHistory.filter(d=>d&&Number.isFinite(d.day)&&Number.isFinite(d.revenue));
+ for(const o of [base.up,shop.up])for(const k in o)o[k]=Math.max(0,Math.floor(Number(o[k])||0));
+}
+// Liest und prüft einen Spielstand. null heißt: leer oder unbrauchbar.
+function restore(raw){try{const d=raw&&JSON.parse(raw);if(d?.version===1&&Array.isArray(d.materials)&&d.materials.length>=5&&Array.isArray(d.potions)&&d.potions.length>=15){let base={...initial(),...d};base.shop={...freshShop(),...(d.shop||{})};base.shop.devices={brew:null,refine:null,...base.shop.devices};base.shop.story=Story.normalize(d.shop?.story);base.shop.forest=Forest.normalize(d.shop?.forest);base.shop.night=Night.normalize(d.shop?.night);base.shop.mission=Mission.normalize(d.shop?.mission);base.shop.gifts=Gifts.normalize(d.shop?.gifts);base.shop.folk=Folk.normalize(d.shop?.folk);base.shop.cases=Case.normalize(d.shop?.cases);Extend.normalize(base.shop,d.shop);base.shop.lights=Lights.normalize(d.shop?.lights);base.shop.ways=Ways.normalize(d.shop?.ways,Number(d.shop?.day)||1);base.shop.weeds=(d.shop?.weeds||[]).map(Number);base.shop.ownMixes=(d.shop?.ownMixes||[]).map(Number);base.shop.reserveDone=!!d.shop?.reserveDone;base.shop.find=d.shop?.find?{step:Number(d.shop.find.step)||0,tried:(d.shop.find.tried||[]).map(Number)}:null;const questJob=base.shop.devices.brew;Mission.repair(base.shop);if(questJob?.kind==="quest"&&questJob.questId!=="ilvi"&&(base.shop.story.active?.stage!=="brewing"||base.shop.story.active.id!==questJob.questId))base.shop.devices.brew=null;if(base.shop.story.active?.stage==="brewing"&&base.shop.devices.brew?.kind!=="quest")base.shop.story.active.stage="gather";base.shop.enterprise=Enterprise.normalize(d.shop?.enterprise,base.shop.up);base.shop.village=Village.normalize(d.shop?.village,base.shop.up);
+ if(!TRAINING_MODE&&d.shop?.enterprise?.version!==2){if(!base.shop.dayRewarded&&!base.shop.evening)base.shop.dayTarget=Math.min(base.shop.dayTarget||2,targetForDay(base.shop.rep));base.shop.spawnTimer=Math.max(15000,base.shop.spawnTimer||0);base.shop.queue=base.shop.queue.map(q=>({...q,patience:Math.max(q.patience||0,300000)}));}base.materials=padded(d.materials,M.length);base.potions=padded(d.potions,ITEMS.length);base.shop.stock=padded(d.shop?.stock,ITEMS.length);base.shop.special=padded(d.shop?.special,SPECIAL.length);if(!TRAINING_MODE&&d.shop?.resourceVersion!==2){let converted=0;for(let i=0;i<base.shop.enterprise.garden.plots.length;i++){const p=base.shop.enterprise.garden.plots[i];if(p&&!isPlant(p.material)){const q=Enterprise.cropYield(p.material,base.shop.up.greenhouse||0,p.watered);base.materials[p.material]+=q;converted+=q;base.shop.enterprise.garden.plots[i]=null}}base.shop.resourceVersion=2;if(converted)base.logs.unshift({text:"Gartenumstellung: "+converted+" Mineralien aus alten Beeten geerntet und sicher in den Rucksack gelegt.",time:Date.now()});}base.shop.dayElapsed=d.shop?.dayElapsed??((d.shop?.activeMs||0)%210000);base.campaign=Campaign.normalize(d.campaign,{...snapshot(d),legacy:!d.campaign&&!TRAINING_MODE,testMode:TEST_MODE});if(TEST_MODE&&base.campaign.testUnlockAll&&d.materials.length<11){for(const i of [8,9,10])base.materials[i]=Math.max(8,base.materials[i]||0);base.known=[...new Set([...(base.known||[]),...Forest.recipes.map(r=>r.id)])]}if(!TRAINING_MODE&&d.shop&&!d.shop.supplyVersion){for(let i=0;i<5;i++)if(base.xp>=M[i].xp)base.materials[i]+=12;base.logs.unshift({text:"Neue Versorgung: 12 zusätzliche Rohstoffe je freigeschaltetem Material zum Update.",time:Date.now()});base.shop.supplyVersion=1}if(!d.shop?.dayTarget)base.shop.dayTarget=targetForDay(base.shop.rep);if(!d.campaign&&!TRAINING_MODE)base.logs.unshift({text:"Neue Reise: Besuche den Hof. Dein Labor, Ruf und alle bisherigen Entdeckungen bleiben erhalten.",time:Date.now()});if(!TRAINING_MODE){base.onboarding=normalizeOnboarding(d);if(PRACTICE_MODE&&!d.onboarding&&d.tutorial)base.onboarding.step=Math.max(0,Math.min(INTRO_COUNT,Math.floor(Number(d.tutorial.step)||0)));if(base.shop.enterprise.garden.built&&!base.campaign.seeds.includes(5))base.campaign.seeds.push(5);if(base.shop.up.refinery&&!base.campaign.scrolls.includes(15))base.campaign.scrolls.push(15)}base.shop.resonanceVerified=Array.isArray(d.shop?.resonanceVerified)?[...new Set(d.shop.resonanceVerified.filter(isBase))]:[];if(d.last?.perfect&&isBase(d.last.id)&&!base.shop.resonanceVerified.includes(d.last.id))base.shop.resonanceVerified.push(d.last.id);base.shop.resonanceHints=d.shop?.resonanceHints&&typeof d.shop.resonanceHints==="object"?d.shop.resonanceHints:{};base.shop.byproducts={slag:Math.max(0,Math.floor(Number(d.shop?.byproducts?.slag)||0)),odd:Math.max(0,Math.floor(Number(d.shop?.byproducts?.odd)||0))};base.shop.failedExperiments=Math.max(0,Math.floor(Number(d.shop?.failedExperiments)||0));base.shop.failedMixes=normalizeFailedMixes(d.shop?.failedMixes);base.shop.dayProductSales=padded(d.shop?.dayProductSales,ITEMS.length);if(!d.shop?.dayGoal||!["customers","product","revenue","perfect","mood"].includes(d.shop.dayGoal.kind)||(["product","mood"].includes(d.shop.dayGoal.kind)&&!ITEMS[d.shop.dayGoal.item]))base.shop.dayGoal={kind:"customers"};if(!d.shop?.patienceVersion)base.shop.queue=base.shop.queue.map(q=>({...q,patience:Math.max(1,Math.min(Number(q.patience)||patienceFor(base.shop.day,q.profile),patienceFor(base.shop.day,q.profile)))}));if((d.shop?.patienceVersion||0)<2)base.shop.queue=base.shop.queue.map(q=>q.qty>=5?({...q,patience:Math.max(Number(q.patience)||0,180000)}):q);base.shop.patienceVersion=2;base.gold=Math.max(0,Number(base.gold)||0);
  let memory=d.lastBrew,oldJob=base.shop.devices.brew,oldRecipe=oldJob&&baseRecipe(oldJob.id);
  if(!memory&&oldRecipe&&["Ruhe","Fluss","Impuls"].includes(oldJob.mode))memory={mix:[oldRecipe.a,oldRecipe.b],mode:oldJob.mode,batch:oldJob.q};
  base.lastBrew=memory&&Array.isArray(memory.mix)&&memory.mix.length===2&&memory.mix.every(i=>Number.isInteger(i)&&M[i])&&["Ruhe","Fluss","Impuls"].includes(memory.mode)?{mix:memory.mix.slice(),mode:memory.mode,batch:Math.max(1,Math.min(50,Math.floor(Number(memory.batch)||1)))}:null;
  base.brewBatch=Math.max(1,Math.min(50,Math.floor(Number(d.brewBatch)||base.lastBrew?.batch||1)));
  if(!d.lastBrew&&base.lastBrew&&!base.selection?.length){base.selection=base.lastBrew.mix.slice();base.mode=base.lastBrew.mode}
-base.autoLimits=base.autoLimits&&typeof base.autoLimits==="object"?base.autoLimits:{};base.shop.unpaidStaff=Array.isArray(base.shop.unpaidStaff)?base.shop.unpaidStaff:[];base.shop.unpaidNext=Array.isArray(base.shop.unpaidNext)?base.shop.unpaidNext:[];base.shop.wageStatement=Array.isArray(base.shop.wageStatement)?base.shop.wageStatement:[];base.shop.ledger=base.shop.ledger&&typeof base.shop.ledger==="object"?base.shop.ledger:{};return base}}catch(e){console.warn("Spielstand konnte nicht gelesen werden",e)}return initial()}
+base.autoLimits=base.autoLimits&&typeof base.autoLimits==="object"?base.autoLimits:{};base.shop.unpaidStaff=Array.isArray(base.shop.unpaidStaff)?base.shop.unpaidStaff:[];base.shop.unpaidNext=Array.isArray(base.shop.unpaidNext)?base.shop.unpaidNext:[];base.shop.wageStatement=Array.isArray(base.shop.wageStatement)?base.shop.wageStatement:[];heal(base,initial());heal(base.shop,freshShop());healDetails(base);return base}}catch(e){console.warn("Spielstand konnte nicht gelesen werden",e)}return null}
 
-let s=load(),shop=s.shop,drawer=null,world=null,storageOK=true,toastTimer,selectedBatch=s.brewBatch||1,stockQty=5,lastWall=Date.now(),lastHUD=0,lastSave=0,needsDrawer=false,previousArrivals="",selectedUid=null,selectedRefineBatch=1,focusedRefine=null,drawerHTMLCache=null,drawerKey=null,backgroundTick=false,drawerDirty=false,drawerInteractionUntil=0,recipeExpanded=false,recipeQuery="",recipeListKey=null;
+let s=load(),shop=s.shop,drawer=null,world=null,storageOK=damagedSave===null,toastTimer,selectedBatch=s.brewBatch||1,stockQty=5,lastWall=Date.now(),lastHUD=0,lastSave=0,needsDrawer=false,previousArrivals="",selectedUid=null,selectedRefineBatch=1,focusedRefine=null,drawerHTMLCache=null,drawerKey=null,backgroundTick=false,drawerDirty=false,drawerInteractionUntil=0,recipeExpanded=false,recipeQuery="",recipeListKey=null;
 const modes=["Ruhe","Fluss","Impuls"],ranks=[[0,"Lehrling"],[35,"Adept"],[75,"Geselle"],[125,"Forscher"],[200,"Magister"],[350,"Meister"],[600,"Großalchemist"],[1000,"Hochmeister"],[1800,"Runengelehrter"],[3000,"Erzalchemist"],[5000,"Sphärenmeister"],[8000,"Großmagister"],[13000,"Hüter der Materie"]],shopRanks=[[0,"Kleiner Laden"],[5,"Bekannte Apotheke"],[12,"Beliebtes Atelier"],[25,"Gildenhaus"],[50,"Meisterapotheke"],[90,"Königlicher Alchemist"],[150,"Legendäre Manufaktur"],[200,"Sphärenkontor"],[260,"Akademie"],[350,"Großgilde"],[500,"Hof der Meister"]];
 // Derived ranks are initialized from the saved progress, so a reload does not replay old ranks.
 const rankName=(table,score,served=shop.served)=>table.filter((r,i)=>score>=r[0]&&(table!==ranks||served>=(i===0?0:i===1?1:5))).at(-1)[1];
@@ -3814,7 +3876,7 @@ function goalStatus(){const g=goalInfo();return shop.dayRewarded?"Tagesbonus kas
 function dailyGoal(finalize=false){const g=goalInfo();if(guidedPractice()||shop.evening||shop.dayRewarded||!g.met||(g.perfect&&!finalize))return false;shop.dayRewarded=true;const {gold,rp}=g.bonus;s.gold+=gold;amountLedger("income",gold);s.rp+=rp;rewardNotice("Tagesziel geschafft: "+rewardText({gold,rp}));return true}
 
 // A stale tab must never continue mutating a save or overwrite it on pagehide.
-let lastSavedRaw=loadedSaveRaw,saveConflict=false,saveSequence=0;
+let lastSavedRaw=loadedSaveRaw,saveConflict=damagedSave!==null,saveSequence=0;
 const saveSession=typeof crypto!=="undefined"&&crypto.randomUUID?crypto.randomUUID():REAL_NOW().toString(36)+"-"+Math.random().toString(36).slice(2);
 function lockStaleTab(){
  if(saveConflict)return false;saveConflict=true;storageOK=false;
@@ -3835,7 +3897,7 @@ function save(){
  if(!checkSaveAuthority())return false;
  try{
   s.brewBatch=selectedBatch;s.lastAt=Date.now();s.revision=saveSession+"-"+(++saveSequence);
-  const raw=JSON.stringify(s);localStorage.setItem(KEY,raw);lastSavedRaw=raw;storageOK=true;rememberSaved();
+  const raw=JSON.stringify(s);try{localStorage.setItem(KEY,raw)}catch(e){if(!Rescue.yieldSpace())throw e;localStorage.setItem(KEY,raw)}lastSavedRaw=raw;storageOK=true;rememberSaved();
  }catch(e){storageOK=false}
  if($("saveText"))$("saveText").textContent=storageOK?(TRAINING_MODE?"Übungsstand gespeichert":"Lokal gespeichert"):"Speichern nicht möglich";
  return storageOK;
