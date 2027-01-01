@@ -1,0 +1,18 @@
+.kessel-box{margin:0 0 12px;text-align:center}
+#kesselView{display:block;width:100%;height:250px;border:2px solid var(--brass);border-radius:var(--r);background:#17110c;cursor:pointer;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}
+#kesselView:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.kessel-say{margin:10px 0 2px;min-height:2.9em;font-weight:600;color:var(--bright)}.kessel-say.good{color:var(--good);min-height:0}
+.kessel-box .caption{margin:2px 0 0}
+body.mobile-ui .kessel-key{display:none}
+.kessel-option{display:block;width:100%;min-height:var(--tap);margin:10px 0}
+.kessel-result{padding-bottom:12px;border-bottom:1px solid var(--edge)}.kessel-result #kesselView{height:130px;margin-bottom:8px;cursor:default;touch-action:auto}.kessel-result h3{margin:4px 0}.kessel-result p{margin:4px 0}
+.kessel-tries{display:flex;gap:8px;margin:8px 0}.kessel-tries>span{flex:1;padding:6px 4px;border:1px solid var(--brass);border-radius:var(--r);background:var(--wood-2);color:var(--gold)}.kessel-tries small{display:block;color:var(--ink)}.kessel-tries .no{border-color:var(--edge);color:var(--mute);opacity:.75}
+#kesselFund{position:fixed;inset:0;z-index:400;display:grid;place-items:center;padding:12px;background:#0b0704e6;cursor:pointer;animation:fundDark .5s both}
+.fund-card{display:flex;flex-direction:column;align-items:center;width:min(420px,100%);max-height:100%;text-align:center}
+.fund-card canvas{width:min(400px,100%);height:auto;min-height:0;flex:0 1 auto;object-fit:contain}
+.fund-text{opacity:0;transform:translateY(14px)}.lit .fund-text{opacity:1;transform:none;transition:opacity .6s .25s,transform .6s .25s}
+.fund-text small{color:var(--gold);letter-spacing:.12em;text-transform:uppercase}.fund-text h2{margin:2px 0 6px;font-size:34px;color:var(--bright)}.fund-text p{margin:4px 0;color:var(--ink)}.fund-text .fund-won{color:var(--good);font-weight:600}.fund-text .btn{min-height:var(--tap);min-width:160px;margin-top:10px}
+@keyframes fundDark{from{background:#0b070400}}
+@media(max-width:759px) and (orientation:portrait){#kesselView{height:230px}}
+@media (orientation:landscape) and (max-height:500px){#kesselView{height:150px}.kessel-say{min-height:0;margin:6px 0 0}.kessel-result #kesselView{height:96px}.fund-card{flex-direction:row;width:min(760px,100%);gap:12px}.fund-card canvas{width:46%}.fund-text{flex:1}.fund-text h2{font-size:28px}}
+@media(prefers-reduced-motion:reduce){#kesselFund{animation:none}.lit .fund-text{transition:none}}

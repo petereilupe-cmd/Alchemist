@@ -4,7 +4,7 @@
 const estate=()=>Enterprise.state(shop),gardenState=()=>estate().garden;
 const customerCapacity=()=>introActive()||guidedPractice()?1:Enterprise.capacity(shop);
 const rolePower=role=>Enterprise.power(shop,role);
-const storyPause=()=>!!(world?.inForest||Mission.active(shop)||drawer==="story"||typeof $("nightCinema")?.hidden==="boolean"&&!$("nightCinema").hidden||typeof $("forestCinema")?.hidden==="boolean"&&!$("forestCinema").hidden||drawer==="visitor"||drawer==="research"||Talk.dialogue());
+const storyPause=()=>!!(world?.inForest||Kessel.showing()||Mission.active(shop)||drawer==="story"||typeof $("nightCinema")?.hidden==="boolean"&&!$("nightCinema").hidden||typeof $("forestCinema")?.hidden==="boolean"&&!$("forestCinema").hidden||drawer==="visitor"||drawer==="research"||Talk.dialogue());
 const customerBreak=()=>storyPause()||estate().paused||!!world?.inCourtyard;
 const targetForDay=rep=>Math.min(5,2+Math.floor(rep/55));
 function toggleCustomerBreak(){if(TRAINING_MODE||introActive()||shop.evening)return false;estate().paused=!estate().paused;if(!estate().paused)shop.spawnTimer=Math.max(shop.spawnTimer,12000);change(estate().paused?"Ladenpause: Neue Kunden, Wartezeiten und Geschäftsuhr pausieren.":"Ladenpause beendet. Willkommen zurück!");return true}

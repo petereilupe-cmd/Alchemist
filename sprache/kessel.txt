@@ -1,0 +1,59 @@
+# Hand am Kessel
+Der Kessel braut ab jetzt allein. Im Kesselfenster kannst du wieder mithelfen.|The cauldron brews alone from now on. You can lend a hand again in the cauldron window.
+Kurz übergeschäumt. Atme mit.|It foamed over a little. Breathe along.
+Daneben. Der nächste kommt schon.|Missed. The next one is on its way.
+Genau so.|Just like that.
+Genau getroffen!|Right on time!
+Fast am Rand.|Almost at the rim.
+Knapp, aber es zischt.|Close, but it fizzes.
+Halte den Kessel gedrückt, bis der Ring den Rand berührt. Dann lass los. Dreimal.|Press and hold the cauldron until the ring touches the rim. Then let go. Three times.
+Oder halte die Leertaste.|Or hold the space bar.
+Rühre im Kreis, ruhig und gleichmäßig, bis der Sud von selbst mitläuft.|Stir in circles, calm and steady, until the brew follows by itself.
+Oder tippe die Leertaste im Takt.|Or tap the space bar in rhythm.
+Tippe einmal, dann fällt etwas in den Kessel. Tippe wieder, sobald es den Sud trifft. Viermal.|Tap once and something falls into the cauldron. Tap again the moment it hits the brew. Four times.
+Oder nimm die Leertaste.|Or use the space bar.
+Gelingt es, ist der Sud sofort fertig. Du kannst auch einfach warten.|Do it well and the brew is ready at once. You can also simply wait.
+Etwas ist übergeschäumt. Dem Trank schadet es nicht.|Something foamed over. It does the potion no harm.
+Der Sud atmet ruhig.|The brew breathes calmly.
+Der Sud liegt still wie ein Teich. Selbst der Löffel traut sich nicht.|The brew lies still as a pond. Even the spoon does not dare.
+Der Sud ist aus dem Tritt gekommen. Dem Trank schadet es nicht.|The brew lost its step. It does the potion no harm.
+Der Sud läuft rund.|The brew runs smoothly.
+Der Sud dreht sich allein weiter. Du hast den Löffel längst weggelegt.|The brew keeps turning on its own. You put the spoon down long ago.
+Es hat gespritzt, mehr nicht. Dem Trank schadet es nicht.|It splashed, nothing more. It does the potion no harm.
+Der Sud ist wach.|The brew is awake.
+Jeder Schlag saß. Im Regal klirrt etwas Beifall.|Every beat landed. Something on the shelf clinks its applause.
+Sofort fertig.|Ready at once.
+Und ein Elixier mehr im Kessel.|And one more elixir in the cauldron.
+Und deine ruhige Hand zahlt sich aus: ein Elixier mehr, oder eine gerettete Zutat, falls es misslingt.|And your steady hand pays off: one more elixir, or one rescued ingredient if it fails.
+× möglich.|× possible.
+Heute noch|Today still
+Kessel: halten und loslassen|Cauldron: hold and let go
+Kessel: gleichmäßig rühren|Cauldron: stir steadily
+Kessel: im richtigen Moment tippen|Cauldron: tap at the right moment
+Hier regte sich etwas|Something stirred here
+Passt nicht dazu|Does not fit
+Am Kessel mithelfen|Lend a hand at the cauldron
+mit sich selbst|with itself
+Blick in den Kessel|A look into the cauldron
+DEIN VERSUCH|YOUR ATTEMPT
+Da regt sich etwas|Something is stirring
+Die Zutaten passen. Nur die Resonanz noch nicht.|The ingredients fit. Only the resonance does not yet.
+Die beiden bleiben sich fremd|The two stay strangers
+Hier hilft keine Resonanz. Nimm eine andere Zutat.|No resonance helps here. Take another ingredient.
+✗ versucht|✗ tried
+offen|open
+liegt im Rucksack.|is in your backpack.
+Notiert. Auch im Kodex unter Fehlversuche.|Noted. Also in the codex under failed attempts.
+Gerettet:|Rescued:
+Langsamer, es schwappt.|Slower, it is sloshing.
+Etwas schneller, der Sud wird träge.|A little faster, the brew is getting sluggish.
+Gut so, genau dieses Tempo.|Good, keep exactly this pace.
+Jetzt loslassen|Let go now
+Halten …|Hold …
+Noch einmal halten.|Hold once more.
+Gleich fällt etwas …|Something is about to fall …
+Neue Entdeckung|New discovery
+Neues Meisterelixier|New master elixir
+Deine eigene Entdeckung. Kein Buch kennt sie, also merk sie dir gut.|Your own discovery. No book knows it, so remember it well.
+Elixiere entdeckt|elixirs discovered
+Entdeckung am Kessel zeigen|Show a cauldron discovery

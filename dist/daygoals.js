@@ -52,7 +52,7 @@ function log(text){s.logs.unshift({text,time:Date.now()});s.logs=s.logs.slice(0,
 // Record notices immediately; never overwrite a reward before its display time.
 const rewardText=w=>[["gold","Gold"],["rp","Forschung"],["xp","EP"],["rep","Ruf"]].filter(([k])=>w[k]>0).map(([k,label])=>"+"+n(w[k])+" "+label).concat((w.materials||[]).map(m=>"+"+m.qty+" "+M[m.id].name)).join(" · ");
 const quantityLabel=(qty,singular,plural)=>qty+" "+(qty===1?singular:plural);
-const sceneOpen=()=>["nightCinema","forestCinema"].some(id=>typeof $(id)?.hidden==="boolean"&&!$(id).hidden);
+const sceneOpen=()=>Kessel.showing()||["nightCinema","forestCinema"].some(id=>typeof $(id)?.hidden==="boolean"&&!$(id).hidden);
 function flushNotices(){if(!currentNotice&&noticesPending.length&&!sceneOpen())showNotice(noticesPending.shift())}
 const noticesPending=[],noticeHistory=[];let currentNotice=null;
 function showNotice(entry){

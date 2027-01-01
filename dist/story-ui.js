@@ -97,7 +97,7 @@ function processStoryAction(type,v,extra){
  if(type==="storymode"&&drawer==="brew"&&near("brew")&&Story.choose(shop,v)){save();renderDrawer(true);return true}
  if(type==="storybrew"&&drawer==="brew"&&near("brew")&&!shop.devices.brew&&productionAllowed("brew",1)&&q?.id===v){
   if(!Story.begin(shop,s.materials,v)){save();renderDrawer(true);return false}
-  recordProduction("brew",1);const now=Date.now();shop.devices.brew={kind:"quest",id:-1,questId:q.id,start:now,end:now+q.duration,q:1,yield:0,reservedSpace:0,mode:q.mode};change(q.recipe+" wird gebraut","brew","⚗ Start");closeDrawer();return true
+  recordProduction("brew",1);const now=Date.now();shop.devices.brew={kind:"quest",id:-1,questId:q.id,start:now,end:now+q.duration,q:1,yield:0,reservedSpace:0,mode:q.mode};change(q.recipe+" wird gebraut","brew","⚗ Start");closeDrawer();Extend.emit("brewStart");return true
  }
  if(type==="storydeliver"&&drawer==="forestKeeper"&&world.inForest&&near("forestKeeper")&&world.forestHostReady(q)){
   const result=Story.deliver(shop,v);if(!result)return false;

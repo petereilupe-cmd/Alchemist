@@ -15,7 +15,7 @@ const {VERSION,scripts:scriptFiles}=require('../build.cjs');
 const bundle=fs.readFileSync(path.join(ROOT,`alchemist-${VERSION}-bundle.js`),'utf8');
 assert.equal(bundle,scriptFiles.map(n=>'\n// ----- '+n+' -----\n'+fs.readFileSync(path.join(ROOT,n),'utf8')+'\n').join(''),'built bundle matches source');
 assert(html.includes(`src="alchemist-${VERSION}-bundle.js"`));
-assert.equal(fs.readFileSync(path.join(ROOT,`alchemist-${VERSION}-style.css`),'utf8'),fs.readFileSync(path.join(ROOT,'style.css'),'utf8'));
+assert.equal(fs.readFileSync(path.join(ROOT,`alchemist-${VERSION}-style.css`),'utf8'),fs.readFileSync(path.join(ROOT,'style.css'),'utf8')+(fs.existsSync(path.join(ROOT,'teile'))?fs.readdirSync(path.join(ROOT,'teile')).filter(f=>f.endsWith('.css')).sort().map(f=>'\n/* teile/'+f+' */\n'+fs.readFileSync(path.join(ROOT,'teile',f),'utf8')).join(''):''),'built style matches source');
 const code=[new vm.Script(bundle,{filename:`alchemist-${VERSION}-bundle.js`})];
 const localIds = [...html.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]);
 assert.equal(new Set(localIds).size,localIds.length,'HTML IDs must be unique');
